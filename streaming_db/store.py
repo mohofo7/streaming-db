@@ -100,16 +100,16 @@ class VideoStore:
                 if (profile != 1 or mode not in (1, 2) or slots != len(self.source.segments)
                         or root_slot != 2):
                     raise IntegrityError('Unsupported bootstrap or duration mismatch')
+                root = self.source.packet(root_slot)
+                if (root.kind != 2 or root.snapshot != packet.snapshot
+                        or hashlib.sha256(root.payload).digest() != digest):
+                    raise IntegrityError('Root identity or digest mismatch')
                 bootstrap = packet
                 break
             except IntegrityError:
                 continue
         if bootstrap is None:
             raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
-        root = self.source.packet(root_slot)
-        if (root.kind != 2 or root.snapshot != bootstrap.snapshot
-                or hashlib.sha256(root.payload).digest() != digest):
-            raise IntegrityError('Root identity or digest mismatch')
         bounds = decode_root(root.payload)
         previous = None
         for last_key, leaf_slot, leaf_digest in bounds:

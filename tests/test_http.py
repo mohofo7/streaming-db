@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import pytest
 
 from streaming_db.media import HLSSource, MediaError
+from streaming_db.packet import IntegrityError
 from streaming_db.store import VideoStore, encode
 
 
@@ -89,3 +90,28 @@ def test_corrupt_bootstrap_uses_only_bounded_backup(hybrid):
             assert reader.stats.segment_slots == [0, 1, 2, 4, 17]
     finally:
         slot.write_bytes(original)
+
+
+@pytest.mark.parametrize('usable_backup', [True, False])
+def test_stale_bootstrap_is_rejected_before_selecting_a_copy(hybrid, cover, tmp_path, usable_backup):
+    other = tmp_path / 'other'
+    encode(cover, {'a': b'another snapshot'}, other)
+    originals = [(hybrid / f'seg-{slot:06}.ts').read_bytes() for slot in (0, 1)]
+    try:
+        for slot in ((0,) if usable_backup else (0, 1)):
+            (hybrid / f'seg-{slot:06}.ts').write_bytes((other / f'seg-{slot:06}.ts').read_bytes())
+        allowed = {'/seg-000000.ts', '/seg-000001.ts', '/seg-000002.ts',
+                   '/seg-000004.ts', '/seg-000017.ts'}
+        with serve(hybrid, allowed) as (base, transfers):
+            reader = VideoStore(base + '/video.m3u8', mode='embedded')
+            if usable_backup:
+                assert reader.get('z') == b'last'
+                assert reader.stats.segment_slots == [0, 2, 1, 2, 4, 17]
+            else:
+                with pytest.raises(IntegrityError):
+                    reader.get('z')
+                assert reader.stats.segment_slots == [0, 2, 1, 2]
+            assert reader.stats.bytes_received == sum(count for _, count in transfers)
+    finally:
+        for slot, raw in enumerate(originals):
+            (hybrid / f'seg-{slot:06}.ts').write_bytes(raw)
