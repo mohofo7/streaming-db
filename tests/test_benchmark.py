@@ -232,6 +232,8 @@ def test_non_one_second_hls_muxing_fails_case_instead_of_reader_unsupported(
     assert case['status'] == 'failed'
     assert case['reason'] == 'benchmark HLS muxing produced non-1 s segments'
     assert case['hls_windows']['extinf'] != ['1.000000'] * 18
+    assert 'reads' not in case
+    assert json.loads((tmp_path / 'run' / 'pairs.json').read_text())['pairs'] == []
 
 
 @pytest.mark.skipif(b'libx265' not in subprocess.run(

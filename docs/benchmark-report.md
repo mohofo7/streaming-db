@@ -43,9 +43,11 @@ so clean and marked outputs keep identical frame counts.
 | `av1` | libaom-av1 CRF32 `-b:v 0`, cpu-used 8 | Matroska |
 
 The primary cases are `baseline`, `crf18` and `crf23`. Optional encoders that
-are not installed become `unsupported` with a reason. `unsupported` is used only
-for a missing encoder or `ffmpeg`/`ffprobe` executable and for media outside the
-native reader profile; any other missing file is a benchmark `failed`.
+are not installed become `unsupported` with a reason. `unsupported` means a
+missing encoder or `ffmpeg`/`ffprobe` executable, media outside the native
+reader profile, a reader `UnsupportedRandomAccess` (for example an unsupported
+HLS feature) or, as `transport_status`, VP9/AV1 offline-only output; any other
+missing file is a benchmark `failed`.
 
 After encoding, every HLS output (clean and marked) must have exactly one
 `EXTINF:1.0` entry per slot. Otherwise the case is `failed` with reason
