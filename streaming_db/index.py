@@ -163,7 +163,8 @@ class Directory:
             raise IntegrityError('Sidecar is too large')
         try:
             obj = json.loads(raw)
-            if (obj['version'] != 1 or obj['profile'] != 'dct-v1' or obj['mode'] not in MODES
+            if (type(obj['version']) is not int or obj['version'] != 1
+                    or obj['profile'] != 'dct-v1' or obj['mode'] not in MODES
                     or not isinstance(obj['entries'], list)
                     or not 1 <= len(obj['entries']) <= MAX_RECORDS):
                 raise IntegrityError('Unsupported directory profile')

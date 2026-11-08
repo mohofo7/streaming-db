@@ -42,3 +42,16 @@ def test_missing_file_and_symlink_escape_are_rejected(tmp_path):
     (tmp_path / 'a.ts').symlink_to('/etc/passwd')
     with pytest.raises(MediaError):
         source.packet(0)
+
+
+def test_request_budget_allows_bounded_fallback_for_max_size_record(tmp_path):
+    path = tmp_path / 'video.m3u8'
+    path.write_text(playlist('#EXTINF:1,', 'a.ts'))
+    (tmp_path / 'a.ts').write_bytes(b'x')
+    source = HLSSource(path)
+    source.begin_read()
+    # Two attempts of a 25-window record plus index/identity reads fit, not an unbounded scan.
+    for _ in range(64):
+        assert source.fetch(str(tmp_path / 'a.ts'), 10) == b'x'
+    with pytest.raises(MediaError):
+        source.fetch(str(tmp_path / 'a.ts'), 10)

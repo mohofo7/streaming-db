@@ -77,11 +77,13 @@ class VideoStore:
         elif str(self.sidecar).startswith(('http://', 'https://')):
             raw = self.source.fetch(str(self.sidecar), MAX_SIDECAR)
         else:
+            self.stats.requests.append(Path(self.sidecar).name)
             try:
                 with Path(self.sidecar).open('rb') as source:
                     raw = source.read(MAX_SIDECAR + 1)
             except OSError as exc:
                 raise IntegrityError('Cannot read sidecar') from exc
+            self.stats.bytes_received += len(raw)
         directory = Directory.from_bytes(raw)
         if directory.slots != len(self.source.segments):
             raise IntegrityError('Directory and media duration disagree')

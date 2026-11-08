@@ -81,7 +81,7 @@ class HLSSource:
         self._request_base = len(self.stats.requests)
 
     def fetch(self, location: str, limit: int) -> bytes:
-        if len(self.stats.requests) - self._request_base >= 40:
+        if len(self.stats.requests) - self._request_base >= 64:
             raise MediaError('Per-lookup request budget exceeded')
         self.stats.requests.append(urlsplit(location).path if self.remote else Path(location).name)
         try:
@@ -152,18 +152,28 @@ class HLSSource:
         with tempfile.TemporaryDirectory(prefix='video-db-read-') as folder:
             path = Path(folder) / 'window.ts'
             path.write_bytes(raw)
-            probe(path)
+            metadata = probe(path)
+            try:
+                frame_rate = Fraction(metadata['streams'][0]['avg_frame_rate'])
+                if not 1 <= frame_rate <= 60:
+                    raise ValueError('Frame rate outside profile')
+            except (ValueError, KeyError, ZeroDivisionError) as exc:
+                raise MediaError('Invalid window frame rate') from exc
             try:
                 result = subprocess.run([
                     'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
                     '-protocol_whitelist', 'file,pipe', '-i', str(path), '-an',
-                    '-vf', f'fps={SAMPLES_PER_WINDOW},extractplanes=y',
-                    '-frames:v', str(SAMPLES_PER_WINDOW), '-threads', '1',
+                    '-vf', 'extractplanes=y', '-t', '1', '-vsync', '0',
+                    '-frames:v', '60', '-threads', '1',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], capture_output=True, check=True, timeout=20)
                 frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(-1, HEIGHT, WIDTH)
                 self.stats.frames_decoded += len(frames)
-                return self.codec.decode(frames)
+                if not len(frames):
+                    raise MediaError('Window contains no video frames')
+                indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
+                                      dtype=int)
+                return self.codec.decode(frames[indices])
             except (subprocess.SubprocessError, OSError, ValueError) as exc:
                 raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
 

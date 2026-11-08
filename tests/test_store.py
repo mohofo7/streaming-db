@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import pytest
 
@@ -34,6 +35,29 @@ def test_late_record_reads_only_index_and_its_window(snapshot):
     assert reader.stats.frames_decoded <= 32
 
 
+def test_frame_statistics_count_source_frames_not_upsampled_duplicates(snapshot):
+    folder, mode = snapshot
+    if mode == 'embedded':
+        return
+    reader = VideoStore(folder / 'video.m3u8', mode='external')
+    assert reader.get('z') == b'last record'
+    assert reader.stats.frames_decoded == 4  # The source fixture is four frames/second.
+
+
+def test_explicit_sidecar_is_included_in_read_statistics(snapshot, tmp_path):
+    folder, mode = snapshot
+    if mode == 'embedded':
+        return
+    sidecar = tmp_path / 'cached-index.json'
+    sidecar.write_bytes((folder / 'index.json').read_bytes())
+    reader = VideoStore(folder / 'video.m3u8', mode='external', sidecar=sidecar)
+    assert reader.get('z') == b'last record'
+    assert reader.stats.bytes_received == sum(path.stat().st_size for path in
+                                             (folder / 'video.m3u8', sidecar,
+                                              folder / 'seg-000017.ts'))
+    assert len(reader.stats.requests) == 3
+
+
 def test_hybrid_survives_invalid_or_absent_sidecar(snapshot):
     folder, mode = snapshot
     if mode != 'hybrid':
@@ -63,3 +87,16 @@ def test_encode_never_overwrites_existing_output(cover, tmp_path):
     with pytest.raises(FileExistsError):
         encode(cover, RECORDS, folder)
     assert sentinel.read_text() == 'keep'
+
+
+def test_audio_remains_playable_after_embedding(cover, tmp_path):
+    audible = tmp_path / 'audible.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', str(cover), '-f', 'lavfi', '-i',
+                    'sine=frequency=440:duration=18', '-c:v', 'copy', '-c:a', 'aac',
+                    '-shortest', str(audible)], check=True, timeout=30)
+    manifest = encode(audible, {'a': b'with audio'}, tmp_path / 'snapshot')
+    result = subprocess.run(['ffmpeg', '-v', 'error', '-protocol_whitelist', 'file,crypto,data',
+                             '-i', str(manifest), '-map', '0:a:0', '-t', '1', '-f', 's16le',
+                             'pipe:1'], capture_output=True, check=True, timeout=30)
+    assert len(result.stdout) > 8000 and any(result.stdout)
+    assert VideoStore(manifest).get('a') == b'with audio'

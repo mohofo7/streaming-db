@@ -1,4 +1,5 @@
 import dataclasses
+import json
 
 import pytest
 
@@ -57,3 +58,10 @@ def test_sidecar_detects_tampering_and_strictly_validates_ranges():
 def test_malformed_sidecar_is_rejected(raw):
     with pytest.raises(IntegrityError):
         Directory.from_bytes(raw)
+
+
+def test_sidecar_rejects_boolean_version():
+    obj = json.loads(build_snapshot({'a': b'x'}, 10, 'hybrid').directory.to_bytes())
+    obj['version'] = True
+    with pytest.raises(IntegrityError):
+        Directory.from_bytes(json.dumps(obj).encode())
