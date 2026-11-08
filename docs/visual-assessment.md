@@ -83,9 +83,10 @@ same assignment (and, with `+bitexact` muxing, the same file hashes).
   player; participants only watch.
 - Clip content (for example Big Buck Bunny) is recognizable, so clip identity
   is not blinded; case, transform and side are.
-- Attribution: the key's `attributions` list must be shown to participants at
-  debrief (all clips together, no per-trial mapping) to satisfy CC-BY-style
-  licenses without revealing assignments during the session.
+- Attribution: `participant/ATTRIBUTION.md` credits every source in the
+  package (attribution and license, no clip ids or per-trial mapping) to
+  satisfy CC-BY-style licenses. Clip identity is not blinded, so this reveals
+  no assignment; the key's `attributions` list keeps the per-clip mapping.
 
 ## Viewing conditions
 

@@ -152,7 +152,11 @@ def test_participant_package_contains_no_attribution_or_key(media_root, tmp_path
     forbidden = [b'synthclipx', b'baseline', b'vp9', b'offline', b'Attribution', b'CC-BY',
                  b'seed', b'marked', b'clean', b'control', b'pairs.json', b'.m3u8',
                  str(tmp_path).encode()]
+    credits = (participant / 'ATTRIBUTION.md').read_text()
+    assert ATTRIBUTION in credits and 'synthclipx' not in credits
     for path in participant.rglob('*'):
+        if path.name == 'ATTRIBUTION.md':
+            continue
         data = path.read_bytes()
         # Binary media: case-sensitive so random bitstream bytes are not false matches.
         text = path.suffix != '.mkv'

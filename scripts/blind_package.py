@@ -230,6 +230,11 @@ def export(pairs_path, output, seed, controls=None, include_offline=False, pair_
             if 'license' in pair:
                 entry['license'] = pair['license']
             attributions.setdefault(json.dumps(entry, sort_keys=True), entry)
+        # Package-level credits only: no clip ids or per-trial mapping.
+        credits = sorted({(e['attribution'], e.get('license', '')) for e in attributions.values()})
+        (participant / 'ATTRIBUTION.md').write_text(
+            '# Credits\n\nThis package contains excerpts of:\n\n'
+            + ''.join(f'- {a}{f" ({lic})" if lic else ""}\n' for a, lic in credits))
         key = {
             'schema_version': 1,
             'warning': 'Evaluator-only assignment key; never give to participants',
