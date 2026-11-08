@@ -169,12 +169,23 @@ Sample provenance: *Big Buck Bunny*, © copyright 2008, Blender Foundation / www
 Excerpt, frame-rate normalization and data embedding are modifications. Large sample media and
 generated benchmark outputs are deliberately not committed.
 
+### Corpus robustness matrix and blinded viewing package
+
+[docs/robustness-results.md](docs/robustness-results.md) has the support/limitations matrix
+and per-case measurements on a four-clip licensed corpus ([docs/corpus.md](docs/corpus.md)):
+exact recovery with bounded HLS reads after H.264 CRF 18–28, repeated re-encoding, 30 fps CFR
+and closed-GOP HEVC; failure under rescaling and cropping; VP9/AV1 offline diagnostics only.
+Run it with `python scripts/benchmark.py --corpus manifest.json --output DIR`
+([docs/benchmark-report.md](docs/benchmark-report.md)). `scripts/blind_package.py` exports
+blinded clean/marked trials for a human viewing study
+([docs/visual-assessment.md](docs/visual-assessment.md)); no participant data exists yet.
+
 ## What this does not prove
 
 No YouTube/other streaming integration has been attempted. No arbitrary codec, resolution,
 provider keyframe layout or repeated transcoding is guaranteed. The neural-watermark candidate
 has not been implemented or compared yet. Visual concealment is not encryption or authentication;
 public fixed embedding locations are not a security boundary. Only use authorized cover material.
-No blinded human perceptual assessment or production durability/concurrency claims are made.
+No blinded human perceptual assessment has been run (only the package/procedure exists), and no production durability/concurrency claims are made.
 The next useful experiments are broader covers/transforms and an independent-window neural codec,
 not adding an ORM before the media channel's limits are established.
