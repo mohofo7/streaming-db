@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "profile": {
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "duration_seconds": 12
+  },
+  "sources": {
+    "big-buck-bunny": {
+      "kind": "file",
+      "title": "Big Buck Bunny (2008), official 720p H.264 movie",
+      "url": "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_720p_h264.mov.zip",
+      "archive_member": "big_buck_bunny_720p_h264.mov",
+      "sha256_scope": "uncompressed archive member, not ZIP bytes",
+      "sha256": "45c8bafeb9a53df7f491198d2e71529701bcf1cd51805782089fac1d32869f9b",
+      "size_bytes": 416751190,
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "license_evidence_url": "https://peach.blender.org/about/",
+      "attribution": "(c) copyright 2008, Blender Foundation / www.bigbuckbunny.org",
+      "modifications": "12-second video-only excerpts, normalized to 1280x720 square-pixel 24fps H.264; audio and metadata removed."
+    },
+    "tears-of-steel": {
+      "kind": "file",
+      "title": "Tears of Steel (2012), official 720p movie",
+      "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov",
+      "sha256_scope": "complete downloaded MOV bytes",
+      "sha256": "efa9062d9cdb7a338e40ad530dfdf234806743f29ae6a1a136b97ece4e588e8f",
+      "size_bytes": 372178639,
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "license_evidence_url": "https://mango.blender.org/sharing/",
+      "attribution": "(CC) Blender Foundation | mango.blender.org",
+      "modifications": "12-second video-only excerpt, normalized to 1280x720 square-pixel 24fps H.264; audio and metadata removed."
+    },
+    "static-gray": {
+      "kind": "generated",
+      "title": "Synthetic uniform-gray static low-texture stress material",
+      "url": "urn:streaming-db:synthetic:gray-v1",
+      "generator": "color=c=gray:s=1280x720:r=24:d=12",
+      "sha256_scope": "UTF-8 bytes of the generator string, without newline; not natural media",
+      "sha256": "aec2c75d2f2d607140d237213eb2924cc7b3d82a19bd9e4ddc8eb8d9175ad82d",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "streaming-db contributors; generated uniform-gray material dedicated under CC0-1.0",
+      "modifications": "Generated locally with FFmpeg lavfi; no third-party cover input, no random seed."
+    }
+  },
+  "clips": [
+    {
+      "id": "bbb-ordinary",
+      "source_id": "big-buck-bunny",
+      "path": "bbb-ordinary.mp4",
+      "category": "ordinary-animation",
+      "start_seconds": 40,
+      "inspection": "Inspected source frames at 40, 43, 46 and 49 seconds: rabbit emerges and stretches outside a grassy burrow; textured foliage and modest character motion. Qualitative stratum, not a measured motion score.",
+      "inspected_source_seconds": [40, 43, 46, 49]
+    },
+    {
+      "id": "bbb-high-motion",
+      "source_id": "big-buck-bunny",
+      "path": "bbb-high-motion.mp4",
+      "category": "high-motion-animation",
+      "start_seconds": 410,
+      "inspection": "Inspected source frames at 410, 413, 416 and 419 seconds: flying squirrel glides past trees and a moving fruit/projectile with camera/foreground motion and motion blur. High motion relative to the ordinary excerpt; qualitative, not an optical-flow measurement.",
+      "inspected_source_seconds": [410, 413, 416, 419]
+    },
+    {
+      "id": "tos-live-action",
+      "source_id": "tears-of-steel",
+      "path": "tos-live-action.mp4",
+      "category": "live-action-vfx",
+      "start_seconds": 176,
+      "inspection": "Inspected source frames at 176, 179, 182 and 185 seconds: photographed human actors converse indoors; shot changes from medium interior to a wide overgrown doorway. Film uses VFX; not claimed to be uncomposited documentary footage.",
+      "inspected_source_seconds": [176, 179, 182, 185]
+    },
+    {
+      "id": "synthetic-static-gray",
+      "source_id": "static-gray",
+      "path": "synthetic-static-gray.mp4",
+      "category": "synthetic-low-texture-static",
+      "start_seconds": 0,
+      "inspection": "Explicit synthetic stress cover: spatially uniform gray and temporally static. Not a natural scene and not evidence of imperceptibility on natural material."
+    }
+  ]
+}
