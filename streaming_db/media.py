@@ -1,0 +1,235 @@
+import json
+import math
+import re
+import subprocess
+import tempfile
+from dataclasses import dataclass, field
+from fractions import Fraction
+from pathlib import Path
+from urllib.error import URLError
+from urllib.parse import urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, build_opener
+
+import numpy as np
+
+from .codec import HEIGHT, WIDTH, DCTCodec
+from .index import MAX_SLOTS
+from .packet import IntegrityError, Packet, encode_packet
+
+MAX_SEGMENT_BYTES = 8 * 1024 * 1024
+MAX_MANIFEST_BYTES = 128 * 1024
+SAMPLES_PER_WINDOW = 8
+
+
+class MediaError(IntegrityError):
+    """A bounded media operation failed."""
+
+
+class UnsupportedRandomAccess(MediaError):
+    """Transport/layout is outside the seekable v1 profile."""
+
+
+@dataclass
+class ReadStats:
+    bytes_received: int = 0
+    frames_decoded: int = 0
+    requests: list[str] = field(default_factory=list)
+    segment_slots: list[int] = field(default_factory=list)
+    elapsed_seconds: float = 0.0
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise MediaError('Redirects are not supported by the bounded transport')
+
+
+def probe(path: Path) -> dict:
+    try:
+        result = subprocess.run([
+            'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
+            '-select_streams', 'v:0', '-show_entries',
+            'stream=width,height,avg_frame_rate:format=duration', '-of', 'json', str(path),
+        ], capture_output=True, check=True, timeout=20)
+        obj = json.loads(result.stdout)
+        stream = obj['streams'][0]
+        if (stream['width'], stream['height']) != (WIDTH, HEIGHT):
+            raise UnsupportedRandomAccess('v1 requires 1280x720 video, without resizing')
+        return obj
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as exc:
+        raise MediaError('Cannot probe compatible local video') from exc
+
+
+class HLSSource:
+    """Constrained one-second MPEG-TS HLS VOD; media bytes never contain a DB sidecar."""
+
+    def __init__(self, manifest: str | Path):
+        self.manifest = str(manifest)
+        parsed = urlsplit(self.manifest)
+        self.remote = parsed.scheme in ('http', 'https')
+        if parsed.scheme and not self.remote:
+            raise UnsupportedRandomAccess('Only local paths or HTTP(S) HLS VOD are supported')
+        if self.remote and (not parsed.hostname or parsed.username or parsed.password):
+            raise MediaError('Invalid manifest URL')
+        if not self.remote:
+            self.manifest = str(Path(self.manifest).resolve())
+        self.stats = ReadStats()
+        self._request_base = 0
+        self.segments = self._parse(self.fetch(self.manifest, MAX_MANIFEST_BYTES))
+        self.codec = DCTCodec()
+
+    def begin_read(self):
+        self._request_base = len(self.stats.requests)
+
+    def fetch(self, location: str, limit: int) -> bytes:
+        if len(self.stats.requests) - self._request_base >= 40:
+            raise MediaError('Per-lookup request budget exceeded')
+        self.stats.requests.append(urlsplit(location).path if self.remote else Path(location).name)
+        try:
+            if self.remote:
+                original, target = urlsplit(self.manifest), urlsplit(location)
+                if (original.scheme, original.netloc) != (target.scheme, target.netloc):
+                    raise MediaError('Cross-origin playlist resources are not supported')
+                opener = build_opener(_NoRedirect())
+                with opener.open(location, timeout=10) as response:
+                    if response.status != 200:
+                        raise MediaError('Expected a complete, bounded HTTP response')
+                    raw = response.read(limit + 1)
+            else:
+                path = Path(location)
+                if path.resolve().parent != Path(self.manifest).parent:
+                    raise MediaError('Resource escapes manifest directory')
+                with path.open('rb') as source:
+                    raw = source.read(limit + 1)
+        except (OSError, URLError) as exc:
+            raise MediaError('Cannot fetch requested resource') from exc
+        self.stats.bytes_received += len(raw)
+        if len(raw) > limit:
+            raise MediaError('Resource exceeds byte budget')
+        return raw
+
+    def sibling(self, name: str) -> str:
+        return (urljoin(self.manifest, name) if self.remote
+                else str(Path(self.manifest).parent / name))
+
+    def _parse(self, raw: bytes) -> list[str]:
+        try:
+            lines = [line.strip() for line in raw.decode('utf-8').splitlines() if line.strip()]
+        except UnicodeError as exc:
+            raise MediaError('Manifest must be UTF-8') from exc
+        if not lines or lines[0] != '#EXTM3U' or lines[-1] != '#EXT-X-ENDLIST':
+            raise UnsupportedRandomAccess('A complete HLS VOD media playlist is required')
+        segments, pending = [], False
+        allowed = ('#EXT-X-VERSION:', '#EXT-X-TARGETDURATION:', '#EXT-X-PLAYLIST-TYPE:VOD',
+                   '#EXT-X-INDEPENDENT-SEGMENTS', '#EXT-X-MEDIA-SEQUENCE:0')
+        for line in lines[1:-1]:
+            if line.startswith('#EXTINF:'):
+                if pending:
+                    raise MediaError('Missing segment URI')
+                try:
+                    duration = float(line.split(':', 1)[1].split(',')[0])
+                except ValueError as exc:
+                    raise MediaError('Invalid segment duration') from exc
+                if not math.isfinite(duration) or abs(duration - 1.0) > 0.001:
+                    raise UnsupportedRandomAccess('v1 requires one-second windows')
+                pending = True
+            elif line.startswith('#'):
+                if not line.startswith(allowed):
+                    raise UnsupportedRandomAccess('Unsupported HLS feature')
+            else:
+                if not pending or not re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*\.ts', line):
+                    raise MediaError('Unsafe or unexpected segment URI')
+                segments.append(self.sibling(line))
+                pending = False
+        if pending or not 1 <= len(segments) <= MAX_SLOTS or len(set(segments)) != len(segments):
+            raise MediaError('Invalid segment count or duplicate URI')
+        return segments
+
+    def packet(self, slot: int) -> Packet:
+        if type(slot) is not int or not 0 <= slot < len(self.segments):
+            raise MediaError('Window outside media bounds')
+        raw = self.fetch(self.segments[slot], MAX_SEGMENT_BYTES)
+        self.stats.segment_slots.append(slot)
+        with tempfile.TemporaryDirectory(prefix='video-db-read-') as folder:
+            path = Path(folder) / 'window.ts'
+            path.write_bytes(raw)
+            probe(path)
+            try:
+                result = subprocess.run([
+                    'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
+                    '-protocol_whitelist', 'file,pipe', '-i', str(path), '-an',
+                    '-vf', f'fps={SAMPLES_PER_WINDOW},extractplanes=y',
+                    '-frames:v', str(SAMPLES_PER_WINDOW), '-threads', '1',
+                    '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
+                ], capture_output=True, check=True, timeout=20)
+                frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(-1, HEIGHT, WIDTH)
+                self.stats.frames_decoded += len(frames)
+                return self.codec.decode(frames)
+            except (subprocess.SubprocessError, OSError, ValueError) as exc:
+                raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
+
+
+def cover_profile(path: Path) -> tuple[int, int]:
+    obj = probe(path)
+    try:
+        fps = Fraction(obj['streams'][0]['avg_frame_rate'])
+        duration = float(obj['format']['duration'])
+        if fps.denominator != 1 or not 1 <= fps <= 60 or not math.isfinite(duration):
+            raise ValueError('Unsupported timing')
+        slots = math.floor(duration)
+        if not 1 <= slots <= MAX_SLOTS:
+            raise ValueError('Unsupported duration')
+        return int(fps), slots
+    except (ValueError, KeyError, ZeroDivisionError, OverflowError) as exc:
+        raise MediaError('Cover must have integer CFR 1..60 and 1..600 whole seconds') from exc
+
+
+def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
+                 slots: int, crf: int = 18):
+    codec = DCTCodec()
+    codewords = {slot: encode_packet(p.kind, p.snapshot, p.payload) for slot, p in packets.items()}
+    frame_size = WIDTH * HEIGHT * 3 // 2
+    with tempfile.TemporaryFile() as decode_log, tempfile.TemporaryFile() as encode_log:
+        decoder = subprocess.Popen([
+            'ffmpeg', '-v', 'error', '-threads', '1', '-protocol_whitelist', 'file,pipe',
+            '-i', str(cover), '-an', '-vf', f'fps={fps}', '-t', str(slots),
+            '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-threads', '1', 'pipe:1',
+        ], stdout=subprocess.PIPE, stderr=decode_log)
+        encoder = None
+        try:
+            encoder = subprocess.Popen([
+                'ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p',
+                '-s', f'{WIDTH}x{HEIGHT}', '-r', str(fps), '-i', 'pipe:0',
+                '-protocol_whitelist', 'file,pipe', '-i', str(cover),
+                '-map', '0:v:0', '-map', '1:a?', '-t', str(slots),
+                '-c:v', 'libx264', '-preset', 'fast', '-crf', str(crf), '-threads', '2',
+                '-g', str(fps), '-keyint_min', str(fps), '-sc_threshold', '0',
+                '-c:a', 'aac', '-b:a', '128k', '-f', 'hls', '-hls_time', '1',
+                '-hls_playlist_type', 'vod', '-hls_flags', 'independent_segments',
+                '-hls_segment_filename', str(folder / 'seg-%06d.ts'), str(folder / 'video.m3u8'),
+            ], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=encode_log)
+            for frame_no in range(fps * slots):
+                raw = decoder.stdout.read(frame_size)
+                if len(raw) != frame_size:
+                    raise MediaError('Cover ended before its declared duration')
+                slot = frame_no // fps
+                if slot in codewords:
+                    luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT)
+                    marked = codec.embed(luma.reshape(HEIGHT, WIDTH), codewords[slot])
+                    raw = marked.tobytes() + raw[WIDTH * HEIGHT:]
+                encoder.stdin.write(raw)
+            encoder.stdin.close()
+            if encoder.wait(timeout=60) != 0 or decoder.wait(timeout=30) != 0:
+                raise MediaError('FFmpeg encoding failed')
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise MediaError('FFmpeg encoding failed') from exc
+        finally:
+            if decoder.poll() is None:
+                decoder.kill()
+            decoder.wait()
+            decoder.stdout.close()
+            if encoder is not None:
+                if encoder.poll() is None:
+                    encoder.kill()
+                encoder.wait()
+                if not encoder.stdin.closed:
+                    encoder.stdin.close()
