@@ -122,7 +122,7 @@ def test_export_writes_exact_windows_with_neutral_names(media_root, tmp_path):
     key = blind.export(pairs_path, out, seed=11, controls=1, timeout=60)
     participant = out / 'participant'
     names = sorted(p.name for p in participant.iterdir())
-    assert names == ['INSTRUCTIONS.md', 'responses.csv'] + [
+    assert names == ['ATTRIBUTION.md', 'INSTRUCTIONS.md', 'responses.csv'] + [
         f'trial-{i:03d}-{s}.mkv' for i in range(1, 5) for s in 'ab']
     for trial in key['trials']:
         start = round(trial['start_seconds'] * FPS)
