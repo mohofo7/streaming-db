@@ -38,23 +38,42 @@ so clean and marked outputs keep identical frame counts.
 | `cfr30` | `fps=30` (or 24 when the cover is 30 fps), CRF23 | HLS |
 | `half-resolution` | `scale=640:360`, CRF23; never upscaled for reading | HLS |
 | `crop-rescale` | `crop=1248:688:16:16,scale=1280:720`, CRF23 | HLS |
-| `hevc` | libx265 CRF23 fast, `pools=1:frame-threads=1`, fixed keyint | HLS |
+| `hevc` | libx265 CRF23 fast, `pools=1:frame-threads=1`, fixed keyint, closed GOP (`open-gop=0`) | HLS |
 | `vp9` | libvpx-vp9 CRF32 `-b:v 0`, realtime, cpu-used 8 | Matroska |
 | `av1` | libaom-av1 CRF32 `-b:v 0`, cpu-used 8 | Matroska |
 
 The primary cases are `baseline`, `crf18` and `crf23`. Optional encoders that
-are not installed become `unsupported` with a reason.
+are not installed become `unsupported` with a reason. `unsupported` is used only
+for a missing encoder or `ffmpeg`/`ffprobe` executable and for media outside the
+native reader profile; any other missing file is a benchmark `failed`.
+
+After encoding, every HLS output (clean and marked) must have exactly one
+`EXTINF:1.0` entry per slot. Otherwise the case is `failed` with reason
+`benchmark HLS muxing produced non-1 s segments` (playlist durations are kept in
+`hls_windows`), so a benchmark muxing defect is never reported as a reader
+limitation. x265's default open GOP produced such playlists, hence `open-gop=0`.
+
+The baseline is encoded by the benchmark's own FFmpeg command (`-an`, same
+segmenting as production), not by `streaming_db.media.encode_media`. It matches
+production output for the audio-free corpus, but a `--cover` with audio, or a
+future change to production encoding, is not reflected in benchmark media.
 
 ## Status semantics
 
 Case, operation, packet and quality results use distinct statuses: `passed`,
 `failed`, `unsupported`, `timed_out`, `skipped` (not selected) and `running`
-(interrupted). A case passes only when every packet, every read operation and
-the quality measurement pass. Absence of a measurement is never success.
+(interrupted). A case passes only when every packet, the quality measurement and
+every read operation pass. Reads exist for HLS cases only; offline Matroska
+cases have `reads: null` and `transport_status: unsupported`, so their `passed`
+covers packets and quality only. Absence of a measurement is never success.
+When every packet is outside the native profile, the case also carries
+`case_reason: outside native 1280x720 profile`.
 
 Per-clip `target_status` is `passed` only when all three primary cases passed;
 `not_evaluated` when one of them was not run; otherwise `failed`. The corpus
-`target_met` additionally requires every manifest clip.
+`target_status` is `failed` if any clip failed (including a crashed clip), else
+`not_evaluated` if any clip is not evaluated or was not reached, else `passed`;
+`target_met` is true only for `passed`.
 
 Reports are rewritten after every operation, window and case, so an interrupted
 or timed-out run leaves partial measurements on disk.
@@ -74,7 +93,8 @@ or timed-out run leaves partial measurements on disk.
   scenarios `all_records`, `cold_last`, `missing_key`: operation status,
   latency, client stats, and independently counted HTTP response bodies
   (`server.body_bytes`, `requests`, per-response events). Failed operations keep
-  their measurements. VP9/AV1 have `reads: null` and
+  their measurements. An operation that fetches a segment outside the occupied
+  windows fails (`scan_error`), so no hidden full-scan dependency can pass. VP9/AV1 have `reads: null` and
   `transport_status: unsupported`: their results are offline bounded-window
   diagnostics, not HLS streaming support.
 - `packets.<slot>`: raw bit/symbol errors from observed bits against the
@@ -93,7 +113,7 @@ or timed-out run leaves partial measurements on disk.
 
 `{"schema_version": 1, "pairs": [...]}`. Each pair has `id`, `clip_id`,
 `case_id`, `clean`, `marked` (paths relative to that `pairs.json`; HLS playlist
-or Matroska file), `start_seconds` (an occupied window), `duration_seconds: 1`
+or Matroska file), `transport` (`hls` or `offline_matroska`), `start_seconds` (an occupied window), `duration_seconds: 1`
 and `attribution`. Only cases with status `passed` are exported. The corpus
 run merges per-clip pairs into the top-level `pairs.json`. This is evaluator
 input, not a participant-facing artifact.

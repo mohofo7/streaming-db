@@ -16,9 +16,8 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.benchmark_metrics import (  # noqa: E402
-    aggregate_quality as aggregate_quality, command, matched_quality, measured_server,
-    packet_diagnostic,
-    sample_codeword, save_json,
+    MissingTool, aggregate_quality as aggregate_quality, command, matched_quality,
+    measured_server, packet_diagnostic, sample_codeword, save_json,
 )
 from scripts.corpus import validate_manifest  # noqa: E402
 from streaming_db.codec import HEIGHT, WIDTH, DCTCodec  # noqa: E402
@@ -32,6 +31,8 @@ RECORDS = {'a:first': bytes(range(128)), 'm:middle': b'rarely changing records' 
 PRIMARY = ('baseline', 'crf18', 'crf23')
 CASES = ('baseline', 'crf18', 'crf23', 'crf28', 'crf23x2', 'crf23x3',
          'cfr30', 'half-resolution', 'crop-rescale', 'hevc', 'vp9', 'av1')
+NATIVE_PROFILE_REASON = 'Native 1280x720 required; no upscaling'
+MUXING_REASON = 'benchmark HLS muxing produced non-1 s segments'
 
 
 def _file_hash(path):
@@ -68,7 +69,21 @@ def load_corpus(path):
     return manifest
 
 
-def measure_operation(url, mode, scenario, ledger):
+def playlist_segments(media):
+    """Return (EXTINF duration, segment path) pairs from a local benchmark playlist."""
+    segments, duration = [], None
+    for line in media.read_text().splitlines():
+        if line.startswith('#EXTINF:'):
+            duration = line[len('#EXTINF:'):].split(',')[0]
+        elif line and not line.startswith('#'):
+            if duration is None or Path(line).name != line:
+                raise ValueError(f'Unexpected playlist entry: {line}')
+            segments.append((duration, media.parent / line))
+            duration = None
+    return segments
+
+
+def measure_operation(url, mode, scenario, ledger, occupied):
     start_index = ledger.snapshot()
     started = time.monotonic()
     reader = None
@@ -107,6 +122,11 @@ def measure_operation(url, mode, scenario, ledger):
             if result['client'] is not None else None)
         if result['body_accounting_matches'] is False:
             result.update(status='failed', accounting_error='Server/client body counts differ')
+        outside = sorted(set(result['client']['segment_slots'] if result['client'] else ())
+                         - set(occupied))
+        if outside:
+            result.update(status='failed',
+                          scan_error=f'Read slots outside occupied windows: {outside}')
     return result
 
 
@@ -127,7 +147,7 @@ def execute_cases(selected, report_path, evaluate, report=None):
                 result['status'] = 'passed'
         except subprocess.TimeoutExpired as exc:
             result.update(status='timed_out', error=str(exc))
-        except (FileNotFoundError, UnsupportedRandomAccess) as exc:
+        except (MissingTool, UnsupportedRandomAccess) as exc:
             result.update(status='unsupported', error=str(exc))
         except Exception as exc:
             result.update(status='failed', error=f'{type(exc).__name__}: {exc}')
@@ -158,7 +178,7 @@ def encoder_settings(case, fps):
     elif case == 'hevc':
         encoder, crf = 'libx265', '23'
         extra = ['-preset', 'fast', '-x265-params',
-                 f'pools=1:frame-threads=1:keyint={fps}:min-keyint={fps}:scenecut=0']
+                 f'pools=1:frame-threads=1:keyint={fps}:min-keyint={fps}:scenecut=0:open-gop=0']
     elif case == 'vp9':
         encoder, crf = 'libvpx-vp9', '32'
         extra = ['-b:v', '0', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1']
@@ -227,10 +247,11 @@ def baseline_pair(cover, output, layout, fps, slots, timeout):
 def diagnostics(media, layout, logs, timeout, checkpoint):
     results = {}
     codec = DCTCodec()
+    segments = playlist_segments(media) if media.suffix == '.m3u8' else None
     for slot, expected in layout.packets.items():
         result = results[str(slot)] = {'status': 'running', 'expected_kind': expected.kind}
         try:
-            source = media.parent / f'seg-{slot:06d}.ts' if media.suffix == '.m3u8' else media
+            source = segments[slot][1] if segments is not None else media
             input_args = ['-i', str(source)] if media.suffix == '.m3u8' else [
                 '-ss', str(slot), '-i', str(media)]
             metadata = json.loads(command(
@@ -238,7 +259,7 @@ def diagnostics(media, layout, logs, timeout, checkpoint):
                  'stream=width,height', '-of', 'json', str(source)],
                 logs, f'window-{slot}-probe', timeout))['streams'][0]
             if (metadata['width'], metadata['height']) != (WIDTH, HEIGHT):
-                result.update(status='unsupported', reason='Native 1280x720 required; no upscaling')
+                result.update(status='unsupported', reason=NATIVE_PROFILE_REASON)
                 continue
             raw = command(['ffmpeg', '-v', 'error', '-threads', '1', *input_args, '-an',
                            '-vf', 'extractplanes=y', '-t', '1', '-vsync', '0', '-frames:v', '60',
@@ -250,6 +271,8 @@ def diagnostics(media, layout, logs, timeout, checkpoint):
                           frames_sampled=sampled)
         except subprocess.TimeoutExpired as exc:
             result.update(status='timed_out', error=str(exc))
+        except MissingTool as exc:
+            result.update(status='unsupported', error=str(exc))
         except Exception as exc:
             result.update(status='failed', error=str(exc))
         finally:
@@ -324,13 +347,22 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
             result['media_overhead_ratio'] = (size['marked'] - size['clean']) / size['clean']
             save_json(report_path, report)
             if settings['container'] == 'hls':
+                windows = result['hls_windows'] = {
+                    name: [d for d, _ in playlist_segments(media)]
+                    for name, media in [('extinf', marked), ('clean_extinf', clean)]}
+                if any(len(d) != slots or any(float(x) != 1.0 for x in d)
+                       for d in windows.values()):
+                    result.update(status='failed', reason=MUXING_REASON)
+                    return
+            if settings['container'] == 'hls':
                 result['transport_status'] = 'evaluated'
                 result['reads'] = {}
                 for mode in MODES:
                     result['reads'][mode] = {}
                     for scenario in ('all_records', 'cold_last', 'missing_key'):
                         result['reads'][mode][scenario] = measure_operation(
-                            f'{base}/{marked.parent.name}/video.m3u8', mode, scenario, ledger)
+                            f'{base}/{marked.parent.name}/video.m3u8', mode, scenario, ledger,
+                            layout.packets)
                         save_json(report_path, report)
             else:
                 result.update(transport_status='unsupported',
@@ -348,6 +380,8 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
                 result['packets'] = value
                 save_json(report_path, report)
             diagnostics(marked, layout, logs, timeout, checkpoint)
+            if all(p.get('reason') == NATIVE_PROFILE_REASON for p in result['packets'].values()):
+                result['case_reason'] = 'outside native 1280x720 profile'
             statuses = [p['status'] for p in result['packets'].values()]
             statuses.append(result['quality']['status'])
             if result['reads'] is not None:
@@ -363,6 +397,8 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
                                            'clean': str(clean.relative_to(output)),
                                            'marked': str(marked.relative_to(output)),
                                            'start_seconds': slot, 'duration_seconds': 1,
+                                           'transport': 'hls' if settings['container'] == 'hls'
+                                           else 'offline_matroska',
                                            'attribution': attribution})
                 save_json(output / 'pairs.json', pairs)
         return execute_cases(selected, report_path, evaluate, report)
@@ -409,9 +445,11 @@ def run_corpus(manifest_path, output, cases=None, timeout=300):
             save_json(output / 'pairs.json', pairs)
             save_json(output / 'report.json', report)
     finally:
-        report['target_met'] = (len(report['clips']) == len(manifest['clips']) and
-                                all(r['target_met'] for r in report['clips'].values()))
-        report['target_status'] = 'passed' if report['target_met'] else 'not_met'
+        statuses = [report['clips'][c['id']].get('target_status', 'failed')
+                    if c['id'] in report['clips'] else 'not_evaluated' for c in manifest['clips']]
+        report['target_status'] = ('failed' if 'failed' in statuses else
+                                   'passed' if set(statuses) == {'passed'} else 'not_evaluated')
+        report['target_met'] = report['target_status'] == 'passed'
         save_json(output / 'report.json', report)
     return report
 

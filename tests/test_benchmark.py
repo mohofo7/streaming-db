@@ -71,19 +71,24 @@ def test_missing_key_counts_actual_http_bodies_and_bounded_identity_read(cover, 
     (folder / 'index.json').write_bytes(layout.directory.to_bytes())
     with bench.measured_server(tmp_path) as (base, ledger):
         result = bench.measure_operation(base + '/marked/video.m3u8', 'external',
-                                         'missing_key', ledger)
+                                         'missing_key', ledger, layout.packets)
+        outside = bench.measure_operation(base + '/marked/video.m3u8', 'external',
+                                          'missing_key', ledger, set(layout.packets) - {5})
     assert result['status'] == 'passed'
     assert result['missing_key_confirmed'] is True
     assert result['server']['body_bytes'] == result['client']['bytes_received'] > 0
     assert result['server']['requests'] == len(result['client']['requests']) == 3
     assert result['client']['segment_slots'] == [5]
     assert result['client']['frames_decoded'] == 4
+    assert outside['status'] == 'failed'
+    assert 'outside occupied' in outside['scan_error']
 
 
 def test_unsupported_playlist_keeps_partial_body_accounting(tmp_path):
     (tmp_path / 'bad.m3u8').write_text('invalid playlist')
     with bench.measured_server(tmp_path) as (base, ledger):
-        result = bench.measure_operation(base + '/bad.m3u8', 'embedded', 'cold_last', ledger)
+        result = bench.measure_operation(base + '/bad.m3u8', 'embedded', 'cold_last', ledger,
+                                         {0})
     assert result['status'] == 'unsupported'
     assert result['server']['body_bytes'] == len('invalid playlist')
     assert result['server']['requests'] == 1
@@ -140,6 +145,7 @@ def test_selective_synthetic_run_exports_aligned_pairs_without_claiming_full_tar
         assert pair['duration_seconds'] == 1
         assert (tmp_path / 'run' / pair['clean']).is_file()
         assert (tmp_path / 'run' / pair['marked']).is_file()
+        assert pair['transport'] == 'hls'
 
 
 def test_half_resolution_is_measured_not_upscaled_into_native_support(cover, tmp_path):
@@ -152,6 +158,7 @@ def test_half_resolution_is_measured_not_upscaled_into_native_support(cover, tmp
     assert all(op['status'] != 'passed' for mode in case['reads'].values() for op in mode.values())
     assert report['target_met'] is False
     assert json.loads((tmp_path / 'run' / 'pairs.json').read_text())['pairs'] == []
+    assert case['case_reason'] == 'outside native 1280x720 profile'
 
 
 def test_offline_vp9_never_claims_native_transport(cover, tmp_path):
@@ -162,11 +169,14 @@ def test_offline_vp9_never_claims_native_transport(cover, tmp_path):
     assert case['media']['marked'].endswith('.mkv')
     assert case['quality']['status'] == 'passed'
     assert len(case['packets']) == 10
+    pairs = json.loads((tmp_path / 'run' / 'pairs.json').read_text())['pairs']
+    assert pairs and {pair['transport'] for pair in pairs} == {'offline_matroska'}
 
 
 def test_http_404_counts_error_response_body(tmp_path):
     with bench.measured_server(tmp_path) as (base, ledger):
-        result = bench.measure_operation(base + '/absent.m3u8', 'external', 'cold_last', ledger)
+        result = bench.measure_operation(base + '/absent.m3u8', 'external', 'cold_last', ledger,
+                                         {0})
     assert result['status'] == 'failed'
     assert result['server']['body_bytes'] > 0
     assert result['server']['responses'][0]['status'] == 404
@@ -178,3 +188,82 @@ def test_partial_primary_target_cannot_pass_even_when_selected_cases_pass(tmp_pa
                                  lambda case, result: result.update(status='passed'))
     assert report['target_status'] == 'not_evaluated'
     assert report['target_met'] is False
+
+
+def test_missing_tool_is_unsupported_but_other_missing_files_fail(tmp_path):
+    def missing_tool(case, result):
+        bench.command(['definitely-missing-benchmark-tool'], tmp_path / 'logs', case, 5)
+
+    def missing_file(case, result):
+        (tmp_path / 'absent.yuv').stat()
+    tool = bench.execute_cases(['baseline'], tmp_path / 'tool.json', missing_tool)
+    other = bench.execute_cases(['baseline'], tmp_path / 'file.json', missing_file)
+    assert tool['cases']['baseline']['status'] == 'unsupported'
+    assert other['cases']['baseline']['status'] == 'failed'
+
+
+def test_diagnostics_reads_segment_paths_from_playlist(cover, tmp_path):
+    from streaming_db.media import encode_media
+    layout = bench.benchmark_layout('d' * 64, 18)
+    folder = tmp_path / 'marked'
+    folder.mkdir()
+    encode_media(cover, folder, layout.packets, 4, 18)
+    playlist = (folder / 'video.m3u8').read_text()
+    for segment in sorted(folder.glob('seg-*.ts')):
+        segment.rename(folder / segment.name.replace('seg-', 'part-'))
+    (folder / 'video.m3u8').write_text(playlist.replace('seg-', 'part-'))
+    results = bench.diagnostics(folder / 'video.m3u8', layout, tmp_path / 'logs', 60,
+                                lambda value: None)
+    assert {r['status'] for r in results.values()} == {'passed'}
+
+
+def test_non_one_second_hls_muxing_fails_case_instead_of_reader_unsupported(
+        cover, tmp_path, monkeypatch):
+    original = bench.encoder_settings
+
+    def five_fps(case, fps):
+        settings = original(case, fps)
+        if case == 'crf28':
+            settings['filters'] = ['fps=5']
+        return settings
+    monkeypatch.setattr(bench, 'encoder_settings', five_fps)
+    report = bench.run(cover, tmp_path / 'run', cases=['crf28'], timeout=60)
+    case = report['cases']['crf28']
+    assert case['status'] == 'failed'
+    assert case['reason'] == 'benchmark HLS muxing produced non-1 s segments'
+    assert case['hls_windows']['extinf'] != ['1.000000'] * 18
+
+
+@pytest.mark.skipif(b'libx265' not in subprocess.run(
+    ['ffmpeg', '-hide_banner', '-encoders'], capture_output=True).stdout,
+    reason='libx265 absent')
+def test_hevc_uses_closed_gop_one_second_hls_windows(cover, tmp_path):
+    report = bench.run(cover, tmp_path / 'run', cases=['hevc'], timeout=60)
+    case = report['cases']['hevc']
+    assert 'open-gop=0' in ' '.join(case['settings']['extra'])
+    playlist = (tmp_path / 'run' / case['media']['marked']).read_text()
+    assert playlist.count('#EXTINF:1.000000,') == playlist.count('#EXTINF') == 18
+    assert case['status'] == 'passed'
+
+
+@pytest.mark.parametrize('clips, expected', [
+    ({'a': 'passed', 'b': 'passed'}, 'passed'),
+    ({'a': 'passed', 'b': 'not_evaluated'}, 'not_evaluated'),
+    ({'a': 'failed', 'b': 'not_evaluated'}, 'failed'),
+    ({'a': 'passed', 'b': None}, 'failed'),
+])
+def test_corpus_target_status_keeps_failed_and_not_evaluated_distinct(
+        tmp_path, monkeypatch, clips, expected):
+    manifest = {'sources': {'s': {'attribution': 'test'}},
+                'clips': [{'id': clip, 'path': f'{clip}.mp4', 'source_id': 's'} for clip in clips]}
+    monkeypatch.setattr(bench, 'load_corpus', lambda path: manifest)
+
+    def fake_run(cover, output, cases, timeout, clip_id, attribution):
+        if clips[clip_id] is None:
+            raise RuntimeError('clip crashed')
+        return {'target_met': clips[clip_id] == 'passed', 'target_status': clips[clip_id]}
+    monkeypatch.setattr(bench, 'run', fake_run)
+    (tmp_path / 'manifest.json').write_text('{}')
+    report = bench.run_corpus(tmp_path / 'manifest.json', tmp_path / 'out')
+    assert report['target_status'] == expected
+    assert report['target_met'] is (expected == 'passed')

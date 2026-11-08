@@ -16,6 +16,10 @@ from streaming_db.codec import DCTCodec
 from streaming_db.packet import decode_packet, encode_packet
 
 
+class MissingTool(RuntimeError):
+    """A required media executable is not installed."""
+
+
 def save_json(path, value):
     temporary = path.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(value, indent=2, allow_nan=False) + '\n')
@@ -41,8 +45,11 @@ def command(argv, logs, label, timeout):
     except subprocess.CalledProcessError as exc:
         metadata.update(status='failed', returncode=exc.returncode)
         raise
-    except OSError as exc:
+    except FileNotFoundError as exc:
         metadata.update(status='unsupported', error=str(exc))
+        raise MissingTool(f'Executable not found: {metadata["argv"][0]}') from exc
+    except OSError as exc:
+        metadata.update(status='failed', error=str(exc))
         raise
     finally:
         metadata['elapsed_seconds'] = time.monotonic() - start
