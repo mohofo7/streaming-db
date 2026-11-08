@@ -118,18 +118,11 @@ def default_controls(count):
 
 
 def assign_trials(pairs, seed, controls):
-    """Seeded order: marked side balanced to within one per case, controls interleaved."""
+    """Seeded order: marked side by independent fair coin per trial, controls interleaved."""
     rng = random.Random(seed)
-    cases = {}
-    for pair in pairs:
-        cases.setdefault(pair['case_id'], []).append(pair)
-    trials = []
-    for case in sorted(cases):
-        group = cases[case]
-        sides = ['a', 'b'] * (len(group) // 2) + ([rng.choice('ab')] if len(group) % 2 else [])
-        rng.shuffle(sides)
-        trials += [{'pair': pair, 'control': False, 'marked_side': side}
-                   for pair, side in zip(group, sides)]
+    # Independent coins (not balancing) keep the pooled exact binomial test valid.
+    trials = [{'pair': pair, 'control': False, 'marked_side': rng.choice('ab')}
+              for pair in pairs]
     sources = []
     while len(sources) < controls:
         sources += rng.sample(pairs, len(pairs))

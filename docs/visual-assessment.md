@@ -55,10 +55,10 @@ Behavior:
   duration within half a frame of the window. Any failure aborts the run and
   deletes the whole `--output` directory it created (the error message carries
   the failing tool's stderr tail), so the same command can be re-run.
-- Order is seeded (`random.Random(seed)`): within every `case_id` the marked
-  clip is A in half of the test trials and B in the other half (an odd count
-  puts the extra trial on a seeded side). Clean/clean control trials (clean
-  window of a seeded pair) are then shuffled in with all test trials.
+- Order is seeded (`random.Random(seed)`): the marked clip's side (A or B) is
+  an independent fair coin per test trial, so splits within a package are not
+  forced to be even. Clean/clean control trials (clean window of a seeded
+  pair) are then shuffled in with all test trials.
 
 Output layout:
 
@@ -119,7 +119,7 @@ guarantees.
 - Dim, constant room lighting without reflections on the screen; viewing
   distance about three picture heights, noted per session.
 - Player: `mpv --loop-file=inf --no-audio --no-osc --video-unscaled=yes FILE`
-  (or `ffplay -loop 0 -an FILE`). Each trial plays A, then B, looped; the
+  (or `ffplay -loop 0 -an FILE`). Each trial plays REF, then A, then B, looped; the
   participant may ask to switch between REF, A and B as often as wanted
   within 60 s per trial.
   No pausing, frame stepping or zoom unless a separate "scrutiny" condition is
@@ -162,8 +162,11 @@ responses exist; record any deviation explicitly.
    differs from it, so an observer who perceives the difference can name the
    marked side. If the difference is not perceptible, the observer's answer
    carries no information about the seeded side, so each test trial is
-   correct with probability 0.5. Per-case side balancing means a participant
-   who always answers the same side scores half of that case, not more.
+   correct with probability 0.5. The marked side is an independent seeded fair
+   coin per trial (no balancing), so this holds for any guessing strategy,
+   including always answering the same side, and trials pooled across
+   participants are independent. Each participant must have a package with a
+   distinct seed; the evaluator checks the seeds in the keys before analysis.
 2. **Exclusion.** Only incomplete or invalid response files (missing rows,
    values other than `a`/`b` and 1-3) are excluded. There is no
    performance-based exclusion; a careless participant pushes scores toward

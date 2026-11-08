@@ -93,26 +93,21 @@ def test_assignment_is_seeded_and_deterministic():
 
 
 @pytest.mark.parametrize('count', [1, 2, 7, 10])
-def test_marked_side_is_counterbalanced(count):
+def test_every_pair_gets_one_test_trial(count):
     for seed in range(20):
         trials = blind.assign_trials(_fake_pairs(count), seed=seed, controls=0)
-        sides = [t['marked_side'] for t in trials]
-        assert abs(sides.count('a') - sides.count('b')) <= 1
         assert sorted(t['pair']['id'] for t in trials) == sorted(
             f'baseline-p{i}' for i in range(count))
-    orders = {tuple(t['marked_side'] for t in blind.assign_trials(_fake_pairs(2), seed, 0))
-              for seed in range(20)}
-    assert orders == {('a', 'b'), ('b', 'a')}
 
 
-def test_marked_side_is_balanced_within_each_case():
-    cases = ('baseline', 'crf18', 'crf23')
-    for seed in range(200):
-        trials = blind.assign_trials(_fake_pairs(7, cases), seed=seed, controls=3)
-        for case in cases:
-            sides = [t['marked_side'] for t in trials
-                     if not t['control'] and t['pair']['case_id'] == case]
-            assert len(sides) == 7 and abs(sides.count('a') - sides.count('b')) == 1
+def test_marked_side_is_an_independent_fair_coin():
+    sides = [t['marked_side'] for seed in range(400)
+             for t in blind.assign_trials(_fake_pairs(5), seed=seed, controls=0)]
+    assert set(sides) == {'a', 'b'} and abs(sides.count('a') / len(sides) - 0.5) < 0.05
+    # Not balanced: unequal splits within one package must occur.
+    splits = {[t['marked_side'] for t in blind.assign_trials(_fake_pairs(4), s, 0)].count('a')
+              for s in range(200)}
+    assert {0, 1, 3, 4} <= splits
 
 
 def test_controls_are_clean_clean_and_interleaved():
