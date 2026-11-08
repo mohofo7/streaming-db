@@ -10,6 +10,7 @@ import random
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
@@ -21,8 +22,11 @@ from scripts.benchmark_metrics import MissingTool, command, save_json  # noqa: E
 PARTICIPANT_INSTRUCTIONS = Path(__file__).resolve().parents[1] / 'docs' / \
     'visual-assessment-participant.md'
 TRANSPORTS = {'hls': '.m3u8', 'offline_matroska': '.mkv'}
-FIELDS = ('id', 'clip_id', 'case_id', 'clean', 'marked', 'start_seconds', 'duration_seconds',
-          'transport', 'attribution')
+TEXT_FIELDS = ('id', 'clip_id', 'case_id', 'clean', 'marked', 'transport', 'attribution')
+WINDOW_FIELDS = ('start_seconds', 'duration_seconds')
+FIELDS = TEXT_FIELDS + WINDOW_FIELDS
+DESIGN = ('labelled-reference 2AFC: ref is always the clean window; on test trials one of a/b '
+          'is marked and the other clean; on controls ref, a and b are all clean')
 
 
 def _sha256(path):
@@ -47,6 +51,9 @@ def _check_media(root, media):
         return
     for line in media.read_text().splitlines():
         line = line.strip()
+        if 'STREAM-INF' in line or (not line.startswith('#') and '.m3u8' in line.lower()):
+            raise ValueError(f'Unsupported master/nested playlist in {media.relative_to(root)}; '
+                             'pairs must reference media playlists of segments')
         if 'URI=' in line:
             raise ValueError(f'Unsupported playlist URI tag in {media.relative_to(root)}')
         if line and not line.startswith('#'):
@@ -56,15 +63,26 @@ def _check_media(root, media):
 
 def load_pairs(path, include_offline=False, pair_ids=None):
     """Validate pairs.json and return (selected pairs, excluded offline ids, sha256, root)."""
-    raw = path.read_bytes()
-    data = json.loads(raw)
-    if data.get('schema_version') != 1 or not isinstance(data.get('pairs'), list):
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f'Cannot read pairs file {path}: {exc}') from exc
+    if not isinstance(data, dict) or data.get('schema_version') != 1 \
+            or not isinstance(data.get('pairs'), list):
         raise ValueError('Expected pairs.json schema_version 1 with a pairs list')
     pairs = data['pairs']
     for pair in pairs:
+        if not isinstance(pair, dict):
+            raise ValueError(f'Pair entry is not an object: {pair!r}')
         missing = [field for field in FIELDS if field not in pair]
         if missing:
             raise ValueError(f'Pair {pair.get("id")} lacks {missing}')
+        if any(not isinstance(pair[field], str) for field in TEXT_FIELDS):
+            raise ValueError(f'Pair {pair["id"]!r}: {", ".join(TEXT_FIELDS)} must be strings')
+        if any(isinstance(pair[f], bool) or not isinstance(pair[f], (int, float))
+               or not math.isfinite(pair[f]) for f in WINDOW_FIELDS):
+            raise ValueError(f'Pair {pair["id"]}: start/duration_seconds must be numbers')
         if pair['transport'] not in TRANSPORTS:
             raise ValueError(f'Unknown transport for {pair["id"]}: {pair["transport"]}')
         if any(not str(pair[side]).endswith(TRANSPORTS[pair['transport']])
@@ -87,8 +105,8 @@ def load_pairs(path, include_offline=False, pair_ids=None):
             '; offline_matroska pairs need --include-offline' if excluded else ''))
     root = path.parent.resolve()
     for pair in selected:
-        for side in ('clean', 'marked'):
-            _inside(root, root, pair[side])
+        if _inside(root, root, pair['clean']) == _inside(root, root, pair['marked']):
+            raise ValueError(f'Clean and marked are the same file for {pair["id"]}')
     for pair in selected:
         for side in ('clean', 'marked'):
             _check_media(root, _inside(root, root, pair[side]))
@@ -100,14 +118,18 @@ def default_controls(count):
 
 
 def assign_trials(pairs, seed, controls):
-    """Seeded order: marked side balanced to within one, clean/clean controls interleaved."""
+    """Seeded order: marked side balanced to within one per case, controls interleaved."""
     rng = random.Random(seed)
-    sides = ['a', 'b'] * (len(pairs) // 2)
-    if len(pairs) % 2:
-        sides.append(rng.choice('ab'))
-    rng.shuffle(sides)
-    trials = [{'pair': pair, 'control': False, 'marked_side': side}
-              for pair, side in zip(pairs, sides)]
+    cases = {}
+    for pair in pairs:
+        cases.setdefault(pair['case_id'], []).append(pair)
+    trials = []
+    for case in sorted(cases):
+        group = cases[case]
+        sides = ['a', 'b'] * (len(group) // 2) + ([rng.choice('ab')] if len(group) % 2 else [])
+        rng.shuffle(sides)
+        trials += [{'pair': pair, 'control': False, 'marked_side': side}
+                   for pair, side in zip(group, sides)]
     sources = []
     while len(sources) < controls:
         sources += rng.sample(pairs, len(pairs))
@@ -193,18 +215,19 @@ def export(pairs_path, output, seed, controls=None, include_offline=False, pair_
             if clean != marked:
                 raise ValueError(f'Clean/marked profile mismatch for {pair["id"]}: '
                                  f'{clean} != {marked}')
+            fps = Fraction(clean['avg_frame_rate'])
+            if any((Fraction(str(pair[f])) * fps).denominator != 1 for f in WINDOW_FIELDS):
+                raise ValueError(f'Window of {pair["id"]} is not whole frames at {fps} fps')
         records = []
         for trial in trials:
             pair = trial['pair']
             clean, marked = (_inside(root, root, pair[s]) for s in ('clean', 'marked'))
             profile = profiles[clean]
             fps = Fraction(profile['avg_frame_rate'])
-            start = round(Fraction(str(pair['start_seconds'])) * fps)
-            frames = round(Fraction(str(pair['duration_seconds'])) * fps)
-            if frames < 1:
-                raise ValueError(f'Window shorter than one frame: {pair["id"]}')
-            roles = {side: 'marked' if side == trial['marked_side'] else 'clean'
-                     for side in 'ab'}
+            start = int(Fraction(str(pair['start_seconds'])) * fps)
+            frames = int(Fraction(str(pair['duration_seconds'])) * fps)
+            roles = {'ref': 'clean'} | {side: 'marked' if side == trial['marked_side']
+                                        else 'clean' for side in 'ab'}
             files = {side: _cut(marked if role == 'marked' else clean,
                                 participant / f'{trial["trial"]}-{side}.mkv', start, frames,
                                 fps, profile, logs, f'{trial["trial"]}-{side}', timeout)
@@ -241,7 +264,9 @@ def export(pairs_path, output, seed, controls=None, include_offline=False, pair_
             'seed': seed, 'pairs_path': str(pairs_path), 'pairs_sha256': digest,
             'selected_pair_ids': None if pair_ids is None else [p['id'] for p in selected],
             'include_offline': include_offline, 'excluded_offline_pair_ids': excluded,
+            'design': DESIGN, 'responses': 'which_differs a|b (forced choice), confidence 1-3',
             'controls': controls, 'test_trials': len(selected),
+            'test_trials_per_case': dict(sorted(Counter(p['case_id'] for p in selected).items())),
             'export': 'FFV1 level 3 lossless Matroska, video only, metadata stripped',
             'python': platform.python_version(),
             'ffmpeg': subprocess.run(['ffmpeg', '-version'], capture_output=True,
@@ -250,8 +275,14 @@ def export(pairs_path, output, seed, controls=None, include_offline=False, pair_
             'attributions': sorted(attributions.values(), key=lambda e: e['clip_id']),
             'trials': records}
         save_json(evaluator / 'key.json', key)
+    except subprocess.CalledProcessError as exc:
+        # Logs are removed with the output, so surface the failing tool's stderr here.
+        stderr = max(logs.glob('*.stderr'), key=lambda p: p.stat().st_mtime, default=None)
+        tail = stderr.read_text(errors='replace').strip()[-500:] if stderr else ''
+        shutil.rmtree(output, ignore_errors=True)
+        raise ValueError(f'{Path(exc.cmd[0]).name} failed ({exc.returncode}): {tail}') from exc
     except BaseException:
-        shutil.rmtree(participant, ignore_errors=True)
+        shutil.rmtree(output, ignore_errors=True)
         raise
     return key
 
@@ -272,7 +303,7 @@ def main(argv=None):
     try:
         export(args.pairs, args.output, args.seed, args.controls, args.include_offline,
                args.pair_ids, args.timeout)
-    except (ValueError, FileExistsError, MissingTool, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, MissingTool, subprocess.SubprocessError) as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
     print(f'Participant package: {args.output / "participant"}')

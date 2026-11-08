@@ -3,6 +3,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -79,8 +80,8 @@ def _probe(path):
          str(path)], check=True, capture_output=True, timeout=60).stdout)
 
 
-def _fake_pairs(count):
-    return [dict(_pair(i), id=f'p{i}') for i in range(count)]
+def _fake_pairs(count, cases=('baseline',)):
+    return [dict(_pair(i, case=case), id=f'{case}-p{i}') for case in cases for i in range(count)]
 
 
 def test_assignment_is_seeded_and_deterministic():
@@ -97,10 +98,21 @@ def test_marked_side_is_counterbalanced(count):
         trials = blind.assign_trials(_fake_pairs(count), seed=seed, controls=0)
         sides = [t['marked_side'] for t in trials]
         assert abs(sides.count('a') - sides.count('b')) <= 1
-        assert sorted(t['pair']['id'] for t in trials) == sorted(f'p{i}' for i in range(count))
+        assert sorted(t['pair']['id'] for t in trials) == sorted(
+            f'baseline-p{i}' for i in range(count))
     orders = {tuple(t['marked_side'] for t in blind.assign_trials(_fake_pairs(2), seed, 0))
               for seed in range(20)}
     assert orders == {('a', 'b'), ('b', 'a')}
+
+
+def test_marked_side_is_balanced_within_each_case():
+    cases = ('baseline', 'crf18', 'crf23')
+    for seed in range(200):
+        trials = blind.assign_trials(_fake_pairs(7, cases), seed=seed, controls=3)
+        for case in cases:
+            sides = [t['marked_side'] for t in trials
+                     if not t['control'] and t['pair']['case_id'] == case]
+            assert len(sides) == 7 and abs(sides.count('a') - sides.count('b')) == 1
 
 
 def test_controls_are_clean_clean_and_interleaved():
@@ -122,15 +134,16 @@ def test_export_writes_exact_windows_with_neutral_names(media_root, tmp_path):
     key = blind.export(pairs_path, out, seed=11, controls=1, timeout=60)
     participant = out / 'participant'
     names = sorted(p.name for p in participant.iterdir())
-    assert names == ['ATTRIBUTION.md', 'INSTRUCTIONS.md', 'responses.csv'] + [
-        f'trial-{i:03d}-{s}.mkv' for i in range(1, 5) for s in 'ab']
+    assert names == ['ATTRIBUTION.md', 'INSTRUCTIONS.md', 'responses.csv'] + sorted(
+        f'trial-{i:03d}-{s}.mkv' for i in range(1, 5) for s in ('a', 'b', 'ref'))
     for trial in key['trials']:
         start = round(trial['start_seconds'] * FPS)
         root = pairs_path.parent
         clean = _decode(root / trial['clean'], start, FPS)
         marked = _decode(root / trial['marked'], start, FPS)
         assert clean != marked
-        for side in 'ab':
+        assert trial['sources']['ref'] == 'clean'
+        for side in ('ref', 'a', 'b'):
             media = participant / f'{trial["trial"]}-{side}.mkv'
             probe = _probe(media)
             assert [s['codec_type'] for s in probe['streams']] == ['video']
@@ -182,12 +195,14 @@ def test_evaluator_key_records_assignment_seed_hash_and_attribution(media_root, 
     assert key['pairs_sha256'] == hashlib.sha256(pairs_path.read_bytes()).hexdigest()
     assert key['attributions'] == [{'clip_id': 'synthclipx', 'attribution': ATTRIBUTION}]
     assert key['participant_responses'] == 'not collected'
+    assert key['design'].startswith('labelled-reference 2AFC')
+    assert key['test_trials_per_case'] == {'baseline': 2}
     trials = {t['trial']: t for t in key['trials']}
     assert len(trials) == 3
     for trial in trials.values():
         assert {'pair_id', 'clip_id', 'case_id', 'transport', 'marked_side', 'control',
                 'offline', 'start_seconds', 'files'} <= set(trial)
-        for side in 'ab':
+        for side in ('ref', 'a', 'b'):
             media = out / 'participant' / trial['files'][side]['name']
             assert trial['files'][side]['sha256'] == hashlib.sha256(media.read_bytes()).hexdigest()
     assert sum(t['control'] for t in trials.values()) == 1
@@ -221,6 +236,57 @@ def test_rejects_playlist_segment_escaping_pairs_directory(media_root, tmp_path)
     assert not (tmp_path / 'package').exists()
 
 
+@pytest.mark.parametrize('playlist', [
+    '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nvariant/index.m3u8\n',
+    '#EXTM3U\n#EXTINF:1,\nvariant/index.m3u8\n'])
+def test_rejects_master_and_nested_playlists(media_root, tmp_path, playlist):
+    pairs_path = _workspace(media_root, tmp_path, [_pair(0)])
+    root = pairs_path.parent
+    (root / 'baseline' / 'variant').mkdir()
+    # The nested variant is a valid file whose segment escapes the pairs directory.
+    (root / 'baseline' / 'variant' / 'index.m3u8').write_text(
+        '#EXTM3U\n#EXTINF:1,\n../../../outside.ts\n#EXT-X-ENDLIST\n')
+    (tmp_path / 'outside.ts').write_bytes(b'')
+    (root / 'baseline' / 'video.m3u8').write_text(playlist)
+    with pytest.raises(ValueError, match='master/nested playlist'):
+        blind.export(pairs_path, tmp_path / 'package', seed=1, timeout=60)
+    assert not (tmp_path / 'package').exists()
+
+
+def test_rejects_identical_clean_and_marked(media_root, tmp_path):
+    pairs_path = _workspace(media_root, tmp_path,
+                            [_pair(0, marked='clean-baseline/../clean-baseline/video.m3u8')])
+    with pytest.raises(ValueError, match='same file'):
+        blind.export(pairs_path, tmp_path / 'package', seed=1, timeout=60)
+    assert not (tmp_path / 'package').exists()
+
+
+@pytest.mark.parametrize('window', [{'start_seconds': 0.3}, {'duration_seconds': 0.9}])
+def test_rejects_windows_that_are_not_whole_frames(media_root, tmp_path, window):
+    pairs_path = _workspace(media_root, tmp_path, [dict(_pair(0), **window)])
+    with pytest.raises(ValueError, match='whole frames'):
+        blind.export(pairs_path, tmp_path / 'package', seed=1, timeout=60)
+    assert not (tmp_path / 'package').exists()
+
+
+@pytest.mark.parametrize('content', [
+    None, '{not json', '{"schema_version": 1, "pairs": ["p"]}',
+    json.dumps({'schema_version': 1, 'pairs': [dict(_pair(0), start_seconds='0')]}),
+    json.dumps({'schema_version': 1, 'pairs': [dict(_pair(0), start_seconds=True)]}),
+    json.dumps({'schema_version': 1, 'pairs': [dict(_pair(0), clean=7)]})])
+def test_cli_reports_malformed_pairs_json(tmp_path, content):
+    pairs_path = tmp_path / 'pairs.json'
+    if content is not None:
+        pairs_path.write_text(content)
+    out = tmp_path / 'package'
+    result = subprocess.run([sys.executable, '-m', 'scripts.blind_package', '--pairs',
+                             str(pairs_path), '--output', str(out), '--seed', '1'],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 2, result.stderr
+    assert result.stderr.startswith('error: ') and 'Traceback' not in result.stderr
+    assert not out.exists()
+
+
 def test_offline_pairs_are_excluded_by_default_and_flagged_when_included(media_root, tmp_path):
     offline = _pair(1, case='vp9', transport='offline_matroska')
     pairs_path = _workspace(media_root, tmp_path, [_pair(0), offline])
@@ -247,21 +313,24 @@ def test_missing_media_fails_before_output(media_root, tmp_path):
     assert not (tmp_path / 'package').exists()
 
 
-def test_mismatched_resolution_fails_and_removes_participant_media(media_root, tmp_path):
+def test_mismatched_resolution_fails_and_removes_output(media_root, tmp_path):
     pairs_path = _workspace(media_root, tmp_path, [_pair(0, marked='half/video.m3u8')])
     out = tmp_path / 'package'
     with pytest.raises(ValueError, match='mismatch'):
         blind.export(pairs_path, out, seed=1, timeout=60)
-    assert not (out / 'participant').exists()
-    assert not (out / 'evaluator' / 'key.json').exists()
+    assert not out.exists()
 
 
 def test_window_outside_media_fails_on_frame_count(media_root, tmp_path):
     pairs_path = _workspace(media_root, tmp_path, [_pair(SECONDS + 2)])
     out = tmp_path / 'package'
+    argv = ['--pairs', str(pairs_path), '--output', str(out), '--seed', '1', '--timeout', '60']
     with pytest.raises(ValueError, match='frame count'):
         blind.export(pairs_path, out, seed=1, timeout=60)
-    assert not (out / 'participant').exists()
+    assert not out.exists()
+    pairs_path.write_text(json.dumps({'schema_version': 1, 'pairs': [_pair(0)]}))
+    assert blind.main(argv) == 0
+    assert (out / 'evaluator' / 'key.json').is_file()
 
 
 def test_cli_selects_explicit_pair_ids(media_root, tmp_path, capsys):
