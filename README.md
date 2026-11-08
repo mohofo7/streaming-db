@@ -23,7 +23,8 @@ python -m pip install -e '.[dev]'
 
 Use your own authorized **1280×720** video with integer frame rate (1–60 fps), at most 600
 whole seconds. Encoding preserves the timeline and dimensions, normalizes to the probed integer
-frame rate, and drops any fractional final second. Provide enough whole seconds for indexes and
+frame rate, and drops any fractional final second. The container must declare video-track duration;
+longer audio does not add video capacity. Provide enough whole seconds for indexes and
 data; otherwise encoding fails before creating output. Existing outputs are never overwritten.
 
 Values in the input JSON are base64-encoded arbitrary bytes, not text-only records:

@@ -48,7 +48,7 @@ def probe(path: Path) -> dict:
         result = subprocess.run([
             'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
             '-select_streams', 'v:0', '-show_entries',
-            'stream=width,height,avg_frame_rate:format=duration', '-of', 'json', str(path),
+            'stream=width,height,avg_frame_rate,duration:format=duration', '-of', 'json', str(path),
         ], capture_output=True, check=True, timeout=20)
         obj = json.loads(result.stdout)
         stream = obj['streams'][0]
@@ -182,7 +182,7 @@ def cover_profile(path: Path) -> tuple[int, int]:
     obj = probe(path)
     try:
         fps = Fraction(obj['streams'][0]['avg_frame_rate'])
-        duration = float(obj['format']['duration'])
+        duration = float(obj['streams'][0]['duration'])
         if fps.denominator != 1 or not 1 <= fps <= 60 or not math.isfinite(duration):
             raise ValueError('Unsupported timing')
         slots = math.floor(duration)
@@ -190,7 +190,8 @@ def cover_profile(path: Path) -> tuple[int, int]:
             raise ValueError('Unsupported duration')
         return int(fps), slots
     except (ValueError, KeyError, ZeroDivisionError, OverflowError) as exc:
-        raise MediaError('Cover must have integer CFR 1..60 and 1..600 whole seconds') from exc
+        raise MediaError('Cover must declare video duration, integer CFR 1..60 and '
+                         '1..600 whole video seconds') from exc
 
 
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,

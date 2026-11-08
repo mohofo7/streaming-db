@@ -3,6 +3,7 @@ import subprocess
 
 import pytest
 
+from streaming_db.media import cover_profile
 from streaming_db.packet import IntegrityError
 from streaming_db.store import VideoStore, encode
 
@@ -89,11 +90,13 @@ def test_encode_never_overwrites_existing_output(cover, tmp_path):
     assert sentinel.read_text() == 'keep'
 
 
-def test_audio_remains_playable_after_embedding(cover, tmp_path):
+@pytest.mark.parametrize('audio_seconds', [18, 20])
+def test_audio_remains_playable_after_embedding(cover, tmp_path, audio_seconds):
     audible = tmp_path / 'audible.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-i', str(cover), '-f', 'lavfi', '-i',
-                    'sine=frequency=440:duration=18', '-c:v', 'copy', '-c:a', 'aac',
-                    '-shortest', str(audible)], check=True, timeout=30)
+                    f'sine=frequency=440:duration={audio_seconds}', '-c:v', 'copy', '-c:a', 'aac',
+                    str(audible)], check=True, timeout=30)
+    assert cover_profile(audible) == (4, 18)
     manifest = encode(audible, {'a': b'with audio'}, tmp_path / 'snapshot')
     result = subprocess.run(['ffmpeg', '-v', 'error', '-protocol_whitelist', 'file,crypto,data',
                              '-i', str(manifest), '-map', '0:a:0', '-t', '1', '-f', 's16le',
