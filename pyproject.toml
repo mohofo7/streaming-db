@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68,<81"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "streaming-db"
+version = "0.1.0"
+description = "Experimental indexed key/value storage in ordinary video pixels"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24,<3", "scipy>=1.10,<2", "reedsolo==1.7.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "ruff>=0.11,<0.12"]
+
+[project.scripts]
+streaming-db = "streaming_db.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["streaming_db*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
