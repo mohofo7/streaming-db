@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import platform
+import resource
 import subprocess
 import sys
 import time
@@ -33,6 +34,25 @@ CASES = ('baseline', 'crf18', 'crf23', 'crf28', 'crf23x2', 'crf23x3',
          'cfr30', 'half-resolution', 'crop-rescale', 'hevc', 'vp9', 'av1')
 NATIVE_PROFILE_REASON = 'Native 1280x720 required; no upscaling'
 MUXING_REASON = 'benchmark HLS muxing produced non-1 s segments'
+READER_REASON = 'production VideoStore reader decodes dct-v1 only'
+
+
+class DCTWindowCodec:
+    """Benchmark window adapter; the default keeps dct-v1 measurements unchanged."""
+    profile = 'dct-v1'
+    pix_fmt = 'gray'
+    frame_shape = (HEIGHT, WIDTH)
+
+    def __init__(self):
+        self.codec = DCTCodec()
+
+    def embed_window(self, frames, codeword):
+        for frame in frames:
+            luma = frame[:WIDTH * HEIGHT].reshape(HEIGHT, WIDTH)
+            luma[:] = self.codec.embed(luma, codeword)
+
+    def scores(self, frame):
+        return self.codec.scores(frame)
 
 
 def _file_hash(path):
@@ -213,7 +233,7 @@ def encode_output(source_args, output, settings, logs, label, timeout, input_fps
     return media
 
 
-def baseline_pair(cover, output, layout, fps, slots, timeout):
+def baseline_pair(cover, output, layout, fps, slots, timeout, codec=None, stats=None):
     logs = output / 'logs' / 'baseline'
     raw = output / 'marked.yuv'
     command(['ffmpeg', '-v', 'error', '-y', '-threads', '1', '-i', str(cover), '-an',
@@ -224,12 +244,14 @@ def baseline_pair(cover, output, layout, fps, slots, timeout):
         if raw.stat().st_size != slots * fps * size:
             raise ValueError('Unexpected decoded frame count')
         frames = np.memmap(raw, dtype=np.uint8, mode='r+', shape=(slots * fps, size))
-        codec = DCTCodec()
+        codec = codec or DCTWindowCodec()
+        start = time.process_time()
         for slot, packet in layout.packets.items():
             codeword = encode_packet(packet.kind, packet.snapshot, packet.payload)
-            for frame in frames[slot * fps:(slot + 1) * fps]:
-                luma = frame[:WIDTH * HEIGHT].reshape(HEIGHT, WIDTH)
-                luma[:] = codec.embed(luma, codeword)
+            codec.embed_window(frames[slot * fps:(slot + 1) * fps], codeword)
+        if stats is not None:
+            stats['embed_cpu_seconds'] = time.process_time() - start
+            stats['embedded_windows'] = len(layout.packets)
         frames.flush()
         del frames
         settings = encoder_settings('baseline', fps)
@@ -244,9 +266,10 @@ def baseline_pair(cover, output, layout, fps, slots, timeout):
         raw.unlink(missing_ok=True)
 
 
-def diagnostics(media, layout, logs, timeout, checkpoint):
+def diagnostics(media, layout, logs, timeout, checkpoint, codec=None):
     results = {}
-    codec = DCTCodec()
+    codec = codec or DCTWindowCodec()
+    planes = ['-vf', 'extractplanes=y'] if codec.pix_fmt == 'gray' else []
     segments = playlist_segments(media) if media.suffix == '.m3u8' else None
     for slot, expected in layout.packets.items():
         result = results[str(slot)] = {'status': 'running', 'expected_kind': expected.kind}
@@ -262,13 +285,15 @@ def diagnostics(media, layout, logs, timeout, checkpoint):
                 result.update(status='unsupported', reason=NATIVE_PROFILE_REASON)
                 continue
             raw = command(['ffmpeg', '-v', 'error', '-threads', '1', *input_args, '-an',
-                           '-vf', 'extractplanes=y', '-t', '1', '-vsync', '0', '-frames:v', '60',
-                           '-threads', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'],
-                          logs, f'window-{slot}-decode', timeout)
-            frames = np.frombuffer(raw, np.uint8).reshape(-1, HEIGHT, WIDTH)
+                           *planes, '-t', '1', '-vsync', '0', '-frames:v', '60',
+                           '-threads', '1', '-f', 'rawvideo', '-pix_fmt', codec.pix_fmt,
+                           'pipe:1'], logs, f'window-{slot}-decode', timeout)
+            frames = np.frombuffer(raw, np.uint8).reshape(-1, *codec.frame_shape)
+            start = time.process_time()
             observed, sampled = sample_codeword(frames, codec)
             result.update(packet_diagnostic(observed, expected), frames_decoded=len(frames),
-                          frames_sampled=sampled)
+                          frames_sampled=sampled,
+                          score_cpu_seconds=time.process_time() - start)
         except subprocess.TimeoutExpired as exc:
             result.update(status='timed_out', error=str(exc))
         except MissingTool as exc:
@@ -281,7 +306,7 @@ def diagnostics(media, layout, logs, timeout, checkpoint):
 
 
 def run(cover, output, cases=None, timeout=300, attribution='Local caller-supplied synthetic cover',
-        clip_id=None):
+        clip_id=None, codec=None):
     cover, output = Path(cover).resolve(), Path(output).resolve()
     selected = list(CASES if cases is None else cases)
     if set(selected) - set(CASES) or not selected or len(selected) != len(set(selected)):
@@ -291,7 +316,8 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
     layout = benchmark_layout(cover_hash, slots)
     output.mkdir()
     report_path = output / 'report.json'
-    report = {'profile': 'dct-v1', 'input': str(cover), 'input_sha256': cover_hash,
+    codec = codec or DCTWindowCodec()
+    report = {'profile': codec.profile, 'input': str(cover), 'input_sha256': cover_hash,
               'clip_id': clip_id or cover.stem, 'attribution': attribution,
               'fps': fps, 'seconds': slots, 'selected_cases': selected,
               'command_timeout_seconds': timeout, 'human_assessment': 'not run',
@@ -322,7 +348,9 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
                 result.update(status='unsupported', reason=f'Encoder {settings["encoder"]} absent')
                 return
             if baseline is None:
-                baseline = baseline_pair(cover, output, layout, fps, slots, timeout)
+                report['embedding'] = {}
+                baseline = baseline_pair(cover, output, layout, fps, slots, timeout, codec,
+                                         report['embedding'])
             logs = output / 'logs' / case
             clean, marked = baseline
             if case != 'baseline':
@@ -354,7 +382,10 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
                        for d in windows.values()):
                     result.update(status='failed', reason=MUXING_REASON)
                     return
-            if settings['container'] == 'hls':
+            if settings['container'] == 'hls' and codec.profile != 'dct-v1':
+                result.update(transport_status='not_evaluated', transport_reason=READER_REASON,
+                              reads=None, evaluation='offline bounded-window packet diagnostics')
+            elif settings['container'] == 'hls':
                 result['transport_status'] = 'evaluated'
                 result['reads'] = {}
                 for mode in MODES:
@@ -379,7 +410,8 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
             def checkpoint(value):
                 result['packets'] = value
                 save_json(report_path, report)
-            diagnostics(marked, layout, logs, timeout, checkpoint)
+            diagnostics(marked, layout, logs, timeout, checkpoint, codec)
+            report['peak_rss_kib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             if all(p.get('reason') == NATIVE_PROFILE_REASON for p in result['packets'].values()):
                 result['case_reason'] = 'outside native 1280x720 profile'
             statuses = [p['status'] for p in result['packets'].values()]
@@ -418,7 +450,7 @@ def provenance():
             'argv': sys.argv}
 
 
-def run_corpus(manifest_path, output, cases=None, timeout=300):
+def run_corpus(manifest_path, output, cases=None, timeout=300, codec=None):
     manifest_path, output = manifest_path.resolve(), output.resolve()
     manifest = load_corpus(manifest_path)
     output.mkdir()
@@ -430,7 +462,7 @@ def run_corpus(manifest_path, output, cases=None, timeout=300):
         for clip in manifest['clips']:
             try:
                 result = run(manifest_path.parent / clip['path'], output / clip['id'],
-                             cases=cases, timeout=timeout, clip_id=clip['id'],
+                             cases=cases, timeout=timeout, clip_id=clip['id'], codec=codec,
                              attribution=manifest['sources'][clip['source_id']]['attribution'])
                 report['clips'][clip['id']] = result
             except Exception as exc:
@@ -462,12 +494,24 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True, help='New output directory')
     parser.add_argument('--cases', nargs='+', choices=CASES, help='Explicit subset, others skipped')
     parser.add_argument('--timeout', type=float, default=300, help='Seconds per media command')
+    parser.add_argument('--codec', choices=('dct', 'videoseal'), default='dct',
+                        help='videoseal is experimental and needs the opt-in neural install')
+    parser.add_argument('--weights', type=Path, help='Pinned VideoSeal TorchScript checkpoint')
+    parser.add_argument('--neural-strength', type=float, default=0.2,
+                        help='VideoSeal blender scaling_w; 0.2 is the upstream default')
     args = parser.parse_args(argv)
     if args.timeout <= 0 or not np.isfinite(args.timeout):
         parser.error('--timeout must be finite and positive')
+    if (args.codec == 'videoseal') != (args.weights is not None):
+        parser.error('--weights is required with, and only with, --codec videoseal')
     try:
-        report = (run_corpus(args.corpus, args.output, args.cases, args.timeout) if args.corpus
-                  else run(args.cover, args.output, args.cases, args.timeout))
+        codec = None
+        if args.codec == 'videoseal':
+            from scripts.neural_codec import VideoSealTileCodec
+            codec = VideoSealTileCodec(args.weights, strength=args.neural_strength)
+        report = (run_corpus(args.corpus, args.output, args.cases, args.timeout, codec)
+                  if args.corpus else run(args.cover, args.output, args.cases, args.timeout,
+                                          codec=codec))
     except Exception as exc:
         print(json.dumps({'status': 'failed', 'error': str(exc)}), file=sys.stderr)
         return 1
