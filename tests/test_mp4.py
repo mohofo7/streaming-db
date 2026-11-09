@@ -269,16 +269,16 @@ def mp4_variants(cover, tmp_path_factory):
     [
         ('end', 'external', {17}, [17], 18),
         ('end', 'hybrid', {17}, [17], 18),
-        ('end', 'embedded', {0, 2, 4, 17}, [0, 2, 4, 17], 18),
+        ('end', 'embedded', {0, 2, 17}, [0, 2, 17], 18),
         ('fast', 'external', {17}, [17], 18),
         ('fast', 'hybrid', {17}, [17], 18),
-        ('fast', 'embedded', {0, 2, 4, 17}, [0, 2, 4, 17], 18),
+        ('fast', 'embedded', {0, 2, 17}, [0, 2, 17], 18),
         ('reenc', 'external', {17}, [17], 18),
         ('reenc', 'hybrid', {17}, [17], 18),
-        ('reenc', 'embedded', {0, 2, 4, 17}, [0, 2, 4, 17], 18),
+        ('reenc', 'embedded', {0, 2, 17}, [0, 2, 17], 18),
         ('reenc24', 'external', {11}, [11], 12),
         ('reenc24', 'hybrid', {11}, [11], 12),
-        ('reenc24', 'embedded', {0, 2, 4, 11}, [0, 2, 4, 11], 12),
+        ('reenc24', 'embedded', {0, 2, 11}, [0, 2, 11], 12),
 ])
 def test_cold_late_lookup_is_bounded(
         mp4_variants, variant, mode, slots, expected_slots, slot_count):
@@ -309,12 +309,12 @@ def test_cold_late_lookup_is_bounded(
 
 @pytest.mark.parametrize('variant', ['end', 'reenc'])
 @pytest.mark.parametrize('mode,expected', [
-    ('external', {'a': [5], 'missing': [5]}),
-    ('embedded', {'a': [0, 2, 3, 5], 'missing': [0, 2, 4]}),
+    ('external', {'a': [3], 'missing': [3]}),
+    ('embedded', {'a': [0, 2, 3], 'missing': [0, 2]}),
 ])
 def test_early_and_missing_reads_are_bounded(mp4_variants, variant, mode, expected):
     folder = mp4_variants[variant]
-    slots = {5} if mode == 'external' else {0, 2, 3, 4, 5}
+    slots = {3} if mode == 'external' else {0, 2, 3}
     with serve(folder, forbidden=_forbidden_ranges(folder / 'video.mp4', slots)) as (base, state):
         for key in ('a', 'missing'):
             reader = VideoStore(f'{base}/video.mp4', mode=mode)

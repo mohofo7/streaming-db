@@ -58,7 +58,7 @@ def test_snapshot_is_deterministic_without_changing_production_uuid():
     first = bench.benchmark_layout('a' * 64, 12)
     second = bench.benchmark_layout('a' * 64, 12)
     assert first.directory.to_bytes() == second.directory.to_bytes()
-    assert sorted(first.packets) == [0, 1, 2, 3, 4, 5, 7, 8, 9, 11]
+    assert sorted(first.packets) == [0, 1, 2, 3, 6, 7, 8, 11]
     assert first.directory.snapshot != bench.benchmark_layout('b' * 64, 12).directory.snapshot
 
 
@@ -73,12 +73,12 @@ def test_missing_key_counts_actual_http_bodies_and_bounded_identity_read(cover, 
         result = bench.measure_operation(base + '/marked/video.m3u8', 'external',
                                          'missing_key', ledger, layout.packets)
         outside = bench.measure_operation(base + '/marked/video.m3u8', 'external',
-                                          'missing_key', ledger, set(layout.packets) - {5})
+                                          'missing_key', ledger, set(layout.packets) - {3})
     assert result['status'] == 'passed'
     assert result['missing_key_confirmed'] is True
     assert result['server']['body_bytes'] == result['client']['bytes_received'] > 0
     assert result['server']['requests'] == len(result['client']['requests']) == 3
-    assert result['client']['segment_slots'] == [5]
+    assert result['client']['segment_slots'] == [3]
     assert result['client']['frames_decoded'] == 4
     assert outside['status'] == 'failed'
     assert 'outside occupied' in outside['scan_error']
@@ -168,7 +168,7 @@ def test_offline_vp9_never_claims_native_transport(cover, tmp_path):
     assert case['reads'] is None
     assert case['media']['marked'].endswith('.mkv')
     assert case['quality']['status'] == 'passed'
-    assert len(case['packets']) == 10
+    assert len(case['packets']) == 8
     pairs = json.loads((tmp_path / 'run' / 'pairs.json').read_text())['pairs']
     assert pairs and {pair['transport'] for pair in pairs} == {'offline_matroska'}
 

@@ -5,7 +5,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from .index import MODES
+from .index import MAX_SLOTS, MODES
 from .store import VideoStore, encode
 
 
@@ -25,8 +25,8 @@ def load_records(path: str) -> dict[str, bytes]:
         raise ValueError('Records JSON exceeds 64 KiB')
     try:
         obj = json.loads(raw, object_pairs_hook=_unique)
-        if not isinstance(obj, dict) or not 1 <= len(obj) <= 6:
-            raise ValueError('Expected 1..6 key/base64-value pairs')
+        if not isinstance(obj, dict) or not 1 <= len(obj) <= MAX_SLOTS:
+            raise ValueError(f'Expected 1..{MAX_SLOTS} key/base64-value pairs')
         return {key: base64.b64decode(value, validate=True) for key, value in obj.items()}
     except (TypeError, RecursionError) as exc:
         raise ValueError('Values must be base64 strings') from exc

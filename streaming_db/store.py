@@ -7,12 +7,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .index import (
-    BOOTSTRAP, DATA_HEADER, MAX_SIDECAR, MODES, Directory, _validate_entries,
-    build_snapshot, decode_leaf, decode_root, key_bytes,
+    BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
+    _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
 )
 from .media import HLSSource, cover_profile, encode_media
 from .mp4 import MP4Source
-from .packet import IntegrityError
+from .packet import IntegrityError, UnsupportedVersion
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
@@ -65,6 +65,8 @@ class VideoStore:
                         self._record(directory.entries[0], directory.snapshot, directory.root_digest)
                         raise KeyError(key)
                     return self._record(entry, directory.snapshot, directory.root_digest)
+                except UnsupportedVersion:
+                    raise
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
@@ -76,14 +78,14 @@ class VideoStore:
     def _external(self):
         if self.sidecar is None:
             location = self.source.sibling('index.json')
-            raw = self.source.fetch(location, MAX_SIDECAR)
+            raw = self.source.fetch(location, MAX_SIDECAR_V2)
         elif str(self.sidecar).startswith(('http://', 'https://')):
-            raw = self.source.fetch(str(self.sidecar), MAX_SIDECAR)
+            raw = self.source.fetch(str(self.sidecar), MAX_SIDECAR_V2)
         else:
             self.stats.requests.append(Path(self.sidecar).name)
             try:
                 with Path(self.sidecar).open('rb') as source:
-                    raw = source.read(MAX_SIDECAR + 1)
+                    raw = source.read(MAX_SIDECAR_V2 + 1)
             except OSError as exc:
                 raise IntegrityError('Cannot read sidecar') from exc
             self.stats.bytes_received += len(raw)
@@ -93,13 +95,40 @@ class VideoStore:
         return directory
 
     def _embedded(self, key):
-        bootstrap = None
-        for slot in (0, 1):
+        try:
+            first = self.source.packet(0)
+        except IntegrityError:
+            first = None
+        if first is not None and first.kind == 1 and first.payload:
+            profile = first.payload[0]
+            if profile == 1:
+                return self._embedded_v1(key, first, 0)
+            if profile == 2:
+                return self._embedded_v2(key, first, 0)
+            raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+        try:
+            second = self.source.packet(1)
+        except IntegrityError as exc:
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt') from exc
+        if second.kind != 1 or not second.payload:
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
+        profile = second.payload[0]
+        if profile == 1:
+            return self._embedded_v1(key, second, 1)
+        if profile == 2:
+            return self._embedded_v2(key, second, 1)
+        raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+
+    def _embedded_v1(self, key, first, first_slot):
+        bootstrap, root, digest, slots = None, None, None, None
+        for slot in range(first_slot, 2):
             try:
-                packet = self.source.packet(slot)
+                packet = first if slot == first_slot else self.source.packet(slot)
                 if packet.kind != 1 or len(packet.payload) != BOOTSTRAP.size:
                     raise IntegrityError('Not a bootstrap packet')
                 profile, mode, slots, root_slot, digest = BOOTSTRAP.unpack(packet.payload)
+                if profile not in (1, 2):
+                    raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
                 if (profile != 1 or mode not in (1, 2) or slots != self.source.slots
                         or root_slot != 2):
                     raise IntegrityError('Unsupported bootstrap or duration mismatch')
@@ -109,6 +138,8 @@ class VideoStore:
                     raise IntegrityError('Root identity or digest mismatch')
                 bootstrap = packet
                 break
+            except UnsupportedVersion:
+                raise
             except IntegrityError:
                 continue
         if bootstrap is None:
@@ -131,6 +162,72 @@ class VideoStore:
                 return entry, bootstrap.snapshot, digest
             previous = last_key
         raise KeyError(key)
+
+    def _embedded_v2(self, key, first, first_slot):
+        bootstrap = root_page = root = digest = None
+        slots = pages = height = 0
+        for slot in range(first_slot, 2):
+            try:
+                packet = first if slot == first_slot else self.source.packet(slot)
+                if packet.kind != 1 or len(packet.payload) != BOOTSTRAP2.size:
+                    raise IntegrityError('Not a v2 bootstrap packet')
+                profile, mode, slots, pages, height, digest = BOOTSTRAP2.unpack(packet.payload)
+                if profile not in (1, 2):
+                    raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+                if (profile != 2 or mode not in (1, 2) or slots != self.source.slots
+                        or not 1 <= height <= MAX_HEIGHT
+                        or not 1 <= pages <= slots - 2):
+                    raise IntegrityError('Invalid v2 bootstrap or duration mismatch')
+                root = self.source.packet(2)
+                if (root.snapshot != packet.snapshot
+                        or hashlib.sha256(root.payload).digest() != digest):
+                    raise IntegrityError('Root identity or digest mismatch')
+                root_page = decode_v2_page(root.kind, root.payload, height - 1, slots,
+                                           2 + pages)
+                bootstrap = packet
+                break
+            except UnsupportedVersion:
+                raise
+            except IntegrityError:
+                continue
+        if bootstrap is None:
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
+
+        page, parent_slot, lower_bound = root_page, 2, None
+        if key > page.last_key:
+            raise KeyError(key)
+        while page.level > 0:
+            if any(child.slot <= parent_slot or child.slot >= 2 + pages
+                   for child in page.children):
+                raise IntegrityError('Child page slot is outside canonical tree region')
+            child_index = next((i for i, child in enumerate(page.children)
+                                if key <= child.last_key), None)
+            if child_index is None:
+                raise KeyError(key)
+            child = page.children[child_index]
+            if child_index:
+                previous_key = page.children[child_index - 1].last_key
+                if lower_bound is None or previous_key > lower_bound:
+                    lower_bound = previous_key
+            packet = self.source.packet(child.slot)
+            if (packet.snapshot != bootstrap.snapshot
+                    or hashlib.sha256(packet.payload).digest()[:16] != child.digest):
+                raise IntegrityError('Child page identity or digest mismatch')
+            page = decode_v2_page(packet.kind, packet.payload, page.level - 1, slots,
+                                  2 + pages)
+            if page.last_key != child.last_key:
+                raise IntegrityError('Child last key does not match its separator')
+            if (lower_bound is not None
+                    and (page.first_key if page.level == 0 else page.children[0].last_key)
+                    <= lower_bound):
+                raise IntegrityError('Child key range crosses previous separator')
+            parent_slot = child.slot
+        if key > page.last_key:
+            raise KeyError(key)
+        entry = next((candidate for candidate in page.entries if candidate.key == key), None)
+        if entry is None:
+            raise KeyError(key)
+        return entry, bootstrap.snapshot, digest
 
     def _record(self, entry, snapshot, digest):
         chunks = []

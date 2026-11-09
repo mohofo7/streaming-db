@@ -15,6 +15,10 @@ class IntegrityError(ValueError):
     """Media or index is corrupt, incompatible, or belongs to another snapshot."""
 
 
+class UnsupportedVersion(IntegrityError):
+    """A valid index declares a profile version this reader does not support."""
+
+
 @dataclass(frozen=True)
 class Packet:
     kind: int
