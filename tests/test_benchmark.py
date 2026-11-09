@@ -260,7 +260,7 @@ def test_corpus_target_status_keeps_failed_and_not_evaluated_distinct(
                 'clips': [{'id': clip, 'path': f'{clip}.mp4', 'source_id': 's'} for clip in clips]}
     monkeypatch.setattr(bench, 'load_corpus', lambda path: manifest)
 
-    def fake_run(cover, output, cases, timeout, clip_id, attribution):
+    def fake_run(cover, output, cases, timeout, clip_id, attribution, codec=None):
         if clips[clip_id] is None:
             raise RuntimeError('clip crashed')
         return {'target_met': clips[clip_id] == 'passed', 'target_status': clips[clip_id]}

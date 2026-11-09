@@ -183,9 +183,9 @@ blinded clean/marked trials for a human viewing study
 ## What this does not prove
 
 No YouTube/other streaming integration has been attempted. No arbitrary codec, resolution,
-provider keyframe layout or repeated transcoding is guaranteed. The neural-watermark candidate
-has not been implemented or compared yet. Visual concealment is not encryption or authentication;
+provider keyframe layout or repeated transcoding is guaranteed. An opt-in VideoSeal neural
+candidate was compared and rejected for now ([docs/neural-codec.md](docs/neural-codec.md)). Visual concealment is not encryption or authentication;
 public fixed embedding locations are not a security boundary. Only use authorized cover material.
 No blinded human perceptual assessment has been run (only the package/procedure exists), and no production durability/concurrency claims are made.
-The next useful experiments are broader covers/transforms and an independent-window neural codec,
-not adding an ORM before the media channel's limits are established.
+The next useful experiments are broader covers/transforms within `dct-v1`, not adding an ORM
+before the media channel's limits are established.
