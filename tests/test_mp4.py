@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+import streaming_db.mp4 as mp4
 from streaming_db.media import MediaError, UnsupportedRandomAccess
 from streaming_db.mp4 import MP4Source, _annex_b
 from streaming_db.store import VideoStore, encode
@@ -58,8 +59,29 @@ def _forbidden_ranges(path, slots):
     for index, (_, start, end) in enumerate(video):
         if index not in allowed:
             forbidden.append((start, end))
-    # The mandatory metadata probe may include the first sample when moov is at EOF.
-    return [(start, end) for start, end in forbidden if start >= 65536]
+    return forbidden
+
+
+def _moov_range(path):
+    total = path.stat().st_size
+    offset = 0
+    with path.open('rb') as source:
+        while offset < total:
+            source.seek(offset)
+            header = source.read(8)
+            size, kind = struct.unpack('>I4s', header)
+            header_size = 8
+            if size == 1:
+                source.seek(offset + 8)
+                size = struct.unpack('>Q', source.read(8))[0]
+                header_size = 16
+            elif size == 0:
+                size = total - offset
+            if kind == b'moov':
+                assert size >= header_size
+                return offset, offset + size - 1
+            offset += size
+    raise AssertionError('MP4 has no moov box')
 
 
 def _coalesced_video_ranges(path, slots):
@@ -208,6 +230,15 @@ def test_cold_late_lookup_is_bounded(mp4_variants, variant, mode, slots):
     folder = mp4_variants[variant]
     with serve(folder, forbidden=_forbidden_ranges(folder / 'video.mp4', slots)) as (base, state):
         reader = VideoStore(f'{base}/video.mp4', mode=mode)
+        if mode == 'external' and variant in ('end', 'fast'):
+            ranges = [
+                tuple(map(int, request.rsplit(' bytes=', 1)[1].split('-')))
+                for request in reader.stats.requests
+            ]
+            moov = _moov_range(folder / 'video.mp4')
+            assert ranges.count(moov) == 1
+            assert all(end - start + 1 <= 16
+                       for start, end in ranges if (start, end) != moov)
         assert reader.source.slots == 18
         assert reader.get('z') == b'last'
         assert state['forbidden_hits'] == []
@@ -266,13 +297,44 @@ def test_changed_resource_is_rejected_between_metadata_and_window(mp4_variants):
 
 def test_parser_rejects_oversized_metadata(tmp_path):
     path = tmp_path / 'video.mp4'
-    path.write_bytes(struct.pack('>I4s', 8, b'ftyp') +
+    path.write_bytes(struct.pack('>I4sQ', 1, b'ftyp', 16) +
                      struct.pack('>I4s', 5 * 1024 * 1024, b'moov') +
                      b'\0' * (5 * 1024 * 1024 - 8))
     with serve(tmp_path) as (base, state):
+        source = object.__new__(MP4Source)
         with pytest.raises(UnsupportedRandomAccess, match='metadata exceeds budget'):
-            MP4Source(f'{base}/video.mp4')
-        assert max(transfer['end'] for transfer in state['transfers']) < 5 * 1024 * 1024
+            source.__init__(f'{base}/video.mp4')
+        assert source.stats.requests == [
+            '/video.mp4 bytes=0-7',
+            '/video.mp4 bytes=8-15',
+            '/video.mp4 bytes=16-23',
+        ]
+
+
+def test_parser_rejects_file_shorter_than_box_header(tmp_path):
+    (tmp_path / 'video.mp4').write_bytes(b'\0' * 7)
+    with serve(tmp_path) as (base, _):
+        source = object.__new__(MP4Source)
+        with pytest.raises(MediaError, match='box header'):
+            source.__init__(f'{base}/video.mp4')
+        assert source.stats.requests == ['/video.mp4 bytes=0-7']
+
+
+def test_decoder_stderr_uses_a_file_not_a_pipe(mp4_variants, monkeypatch):
+    with serve(mp4_variants['end']) as (base, _):
+        source = MP4Source(f'{base}/video.mp4')
+        original_popen = mp4.subprocess.Popen
+        stderr_targets = []
+
+        def track_stderr(*args, **kwargs):
+            stderr_targets.append(kwargs['stderr'])
+            return original_popen(*args, **kwargs)
+
+        monkeypatch.setattr(mp4.subprocess, 'Popen', track_stderr)
+        source.packet(17)
+        assert len(stderr_targets) == 1
+        assert hasattr(stderr_targets[0], 'write')
+        assert stderr_targets[0].closed
 
 
 def test_parser_rejects_fragmented_mp4(mp4_variants, tmp_path):

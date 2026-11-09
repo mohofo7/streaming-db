@@ -29,7 +29,6 @@ MAX_METADATA_BYTES = 4 * 1024 * 1024
 MAX_WINDOW_BYTES = 16 * 1024 * 1024
 MAX_DECODE_SAMPLES = 600
 MAX_TOP_LEVEL_BOXES = 32
-PROBE_BYTES = 64 * 1024
 DECODE_TIMEOUT = 60
 
 _CONTENT_RANGE = re.compile(r'bytes (\d+)-(\d+)/(\d+)\Z')
@@ -450,24 +449,29 @@ class MP4Source(_BoundedSource):
         self.codec = DCTCodec()
         self._total_size = None
         self._identity = None
-        probe_end = PROBE_BYTES - 1
-        probe = self._range(0, probe_end)
-        total = self._total_size
-        if total is None:
-            raise MediaError('Range response did not declare total size')
-        probe = probe[:min(len(probe), total)]
         moov = None
         offset = 0
         top_boxes = 0
-        while offset < total:
+        while self._total_size is None or offset < self._total_size:
             top_boxes += 1
             if top_boxes > MAX_TOP_LEVEL_BOXES:
                 raise UnsupportedRandomAccess('Too many MP4 top-level boxes')
-            header = probe[offset:] if offset + 8 <= len(probe) else self._range(
-                offset, min(offset + 15, total - 1))
-            if len(header) >= 8 and struct.unpack_from('>I', header)[0] == 1 and len(header) < 16:
-                header = self._range(offset, min(offset + 15, total - 1))
+            total = self._total_size
+            if total is not None and offset + 8 > total:
+                raise MediaError('Truncated MP4 box header')
+            header = self._range(offset, offset + 7)
+            if len(header) < 8:
+                raise MediaError('Truncated MP4 box header')
+            if struct.unpack_from('>I', header)[0] == 1:
+                total = self._total_size
+                if offset + 16 > total:
+                    raise MediaError('Truncated MP4 extended box header')
+                extended = self._range(offset + 8, offset + 15)
+                if len(extended) < 8:
+                    raise MediaError('Truncated MP4 extended box header')
+                header += extended
             size, kind, header_size = self._header(header)
+            total = self._total_size
             if size == 0:
                 size = total - offset
             if size < header_size or offset + size > total:
@@ -479,8 +483,7 @@ class MP4Source(_BoundedSource):
                     raise MediaError('Multiple moov boxes')
                 if size > MAX_METADATA_BYTES:
                     raise UnsupportedRandomAccess('MP4 metadata exceeds budget')
-                raw_moov = (probe[offset:offset + size] if offset + size <= len(probe)
-                            else self._range(offset, offset + size - 1))
+                raw_moov = self._range(offset, offset + size - 1)
                 moov = raw_moov[header_size:]
             offset += size
         if moov is None:
@@ -624,54 +627,54 @@ class MP4Source(_BoundedSource):
         with tempfile.TemporaryDirectory(prefix='video-db-mp4-') as folder:
             path = Path(folder) / 'samples.h264'
             path.write_bytes(stream)
-            process = subprocess.Popen([
-                'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
-                '-protocol_whitelist', 'file,pipe', '-f', 'h264', '-i', str(path),
-                '-an', '-vf', 'extractplanes=y', '-vsync', '0',
-                '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
-            ], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            frame_bytes = WIDTH * HEIGHT
-            selected = []
-            buffer = bytearray()
-            output_count = 0
-            selector = selectors.DefaultSelector()
-            selector.register(process.stdout, selectors.EVENT_READ)
-            deadline = time.monotonic() + DECODE_TIMEOUT
-            try:
-                os.set_blocking(process.stdout.fileno(), False)
-                while True:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        process.kill()
-                        raise MediaError('FFmpeg decode timed out')
-                    events = selector.select(remaining)
-                    if not events:
-                        continue
-                    try:
-                        chunk = os.read(process.stdout.fileno(), 1024 * 1024)
-                    except BlockingIOError:
-                        continue
-                    if not chunk:
-                        break
-                    buffer.extend(chunk)
-                    while len(buffer) >= frame_bytes:
-                        frame = bytes(buffer[:frame_bytes])
-                        del buffer[:frame_bytes]
-                        if output_count in selected_positions:
-                            selected.append(np.frombuffer(frame, dtype=np.uint8)
-                                            .reshape(HEIGHT, WIDTH).copy())
-                        output_count += 1
-                return_code = process.wait(timeout=1)
-            except subprocess.TimeoutExpired as exc:
-                process.kill()
-                raise MediaError('FFmpeg decode timed out') from exc
-            finally:
-                selector.close()
-                if process.poll() is None:
+            with tempfile.TemporaryFile() as stderr:
+                process = subprocess.Popen([
+                    'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
+                    '-protocol_whitelist', 'file,pipe', '-f', 'h264', '-i', str(path),
+                    '-an', '-vf', 'extractplanes=y', '-vsync', '0',
+                    '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
+                ], stdout=subprocess.PIPE, stderr=stderr)
+                frame_bytes = WIDTH * HEIGHT
+                selected = []
+                buffer = bytearray()
+                output_count = 0
+                selector = selectors.DefaultSelector()
+                selector.register(process.stdout, selectors.EVENT_READ)
+                deadline = time.monotonic() + DECODE_TIMEOUT
+                try:
+                    os.set_blocking(process.stdout.fileno(), False)
+                    while True:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            process.kill()
+                            raise MediaError('FFmpeg decode timed out')
+                        events = selector.select(remaining)
+                        if not events:
+                            continue
+                        try:
+                            chunk = os.read(process.stdout.fileno(), 1024 * 1024)
+                        except BlockingIOError:
+                            continue
+                        if not chunk:
+                            break
+                        buffer.extend(chunk)
+                        while len(buffer) >= frame_bytes:
+                            frame = bytes(buffer[:frame_bytes])
+                            del buffer[:frame_bytes]
+                            if output_count in selected_positions:
+                                selected.append(np.frombuffer(frame, dtype=np.uint8)
+                                                .reshape(HEIGHT, WIDTH).copy())
+                            output_count += 1
+                    return_code = process.wait(timeout=1)
+                except subprocess.TimeoutExpired as exc:
                     process.kill()
-                    process.wait()
-                process.stdout.close()
-                process.stderr.close()
+                    raise MediaError('FFmpeg decode timed out') from exc
+                finally:
+                    selector.close()
+                    if process.poll() is None:
+                        process.kill()
+                        process.wait()
+                    process.stdout.close()
             if buffer or output_count != expected:
                 raise MediaError('decoder dropped or added frames; unsupported GOP layout')
             if return_code != 0 or len(selected) != len(selected_positions):
@@ -687,6 +690,7 @@ class MP4Source(_BoundedSource):
             (presentation >= slot * scale) & (presentation < (slot + 1) * scale))
         if not len(wanted):
             raise MediaError(f'Window {slot} contains no video frames')
+        wanted_samples = set(wanted.tolist())
         end = int(wanted.max())
         preceding = np.flatnonzero(self._track.sync[:int(wanted.min()) + 1])
         if not len(preceding):
@@ -701,7 +705,7 @@ class MP4Source(_BoundedSource):
         ordered = sorted(range(start, end + 1),
                          key=lambda index: (int(self._track.cts[index]), index))
         selected_positions = {position for position, index in enumerate(ordered)
-                              if index in set(wanted.tolist())}
+                              if index in wanted_samples}
         if selected_positions != set(range(min(selected_positions), max(selected_positions) + 1)):
             raise MediaError('Window frames are not contiguous in presentation order')
         stream = bytearray()
