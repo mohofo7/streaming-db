@@ -364,7 +364,7 @@ def test_encode_internal_helper_returns_layout_and_public_encode_contract(
     assert (output / 'video.m3u8').read_text() == '#EXTM3U\\n'
 
 
-def test_encode_leaves_created_output_on_copy_failure(cover, tmp_path, monkeypatch):
+def test_encode_removes_partial_output_on_copy_failure(cover, tmp_path, monkeypatch):
     from streaming_db import store
 
     output = tmp_path / 'snapshot'
@@ -384,4 +384,4 @@ def test_encode_leaves_created_output_on_copy_failure(cover, tmp_path, monkeypat
     monkeypatch.setattr(store.os, 'replace', fail_manifest)
     with pytest.raises(OSError, match='copy failure'):
         store._encode(cover, {'a': b'alpha'}, output, mode='embedded')
-    assert output.is_dir()
+    assert not output.exists()

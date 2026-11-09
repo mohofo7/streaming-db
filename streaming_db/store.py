@@ -1,5 +1,6 @@
 import hashlib
 import os
+import shutil
 import tempfile
 import time
 from pathlib import Path
@@ -33,8 +34,12 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
         if mode != 'embedded':
             (stage / 'index.json').write_bytes(layout.directory.to_bytes())
         output.mkdir()
-        for path in stage.iterdir():
-            os.replace(path, output / path.name)
+        try:
+            for path in stage.iterdir():
+                os.replace(path, output / path.name)
+        except OSError:
+            shutil.rmtree(output)
+            raise
     return output / 'video.m3u8', layout
 
 
