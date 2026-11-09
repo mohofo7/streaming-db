@@ -55,7 +55,7 @@ def messages(codeword):
 def verify_weights(path, expected=None):
     expected = expected or WEIGHTS_SHA256
     digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    if expected is None or digest != expected:
+    if digest != expected:
         raise ValueError(f'Weights hash {digest} does not match pinned {expected}')
     return digest
 
