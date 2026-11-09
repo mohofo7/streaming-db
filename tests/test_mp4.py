@@ -7,6 +7,7 @@ import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,6 +15,8 @@ import streaming_db.mp4 as mp4
 from streaming_db.media import MediaError, UnsupportedRandomAccess
 from streaming_db.mp4 import MP4Source, _annex_b
 from streaming_db.store import VideoStore, encode
+
+MAX_GAP_BYTES = 256 * 1024
 
 
 def _packets(path):
@@ -37,6 +40,7 @@ def _forbidden_ranges(path, slots):
                     for item in json.loads(streams.stdout)['streams']}
     packets = _packets(path)
     video = []
+    audio = []
     forbidden = []
     for packet in packets:
         if packet.get('pos') is None or packet.get('size') is None:
@@ -44,10 +48,11 @@ def _forbidden_ranges(path, slots):
         start = int(packet['pos'])
         end = start + int(packet['size']) - 1
         if stream_types[packet['stream_index']] == 'audio':
-            forbidden.append((start, end))
+            audio.append((start, end))
         elif stream_types[packet['stream_index']] == 'video':
             video.append((packet, start, end))
     allowed = set()
+    spans = []
     for slot in slots:
         needed = [index for index, (packet, _, _) in enumerate(video)
                   if int(float(packet['pts_time'])) == slot]
@@ -55,11 +60,31 @@ def _forbidden_ranges(path, slots):
         keyframes = [index for index in range(needed[0] + 1)
                      if 'K' in video[index][0].get('flags', '')]
         assert keyframes
-        allowed.update(range(keyframes[-1], needed[-1] + 1))
+        window = range(keyframes[-1], needed[-1] + 1)
+        allowed.update(window)
+        spans.extend(_merged_packet_ranges([video[index][0] for index in window]))
     for index, (_, start, end) in enumerate(video):
         if index not in allowed:
             forbidden.append((start, end))
+    for start, end in audio:
+        if not any(span_start <= start and end <= span_end
+                   for span_start, span_end in spans):
+            forbidden.append((start, end))
     return forbidden
+
+
+def _merged_packet_ranges(packets):
+    spans = []
+    for packet in packets:
+        start = int(packet['pos'])
+        end = start + int(packet['size']) - 1
+        if spans:
+            gap = start - spans[-1][1] - 1
+            if 0 <= gap <= MAX_GAP_BYTES:
+                spans[-1] = (spans[-1][0], end)
+                continue
+        spans.append((start, end))
+    return spans
 
 
 def _moov_range(path):
@@ -87,19 +112,14 @@ def _moov_range(path):
 def _coalesced_video_ranges(path, slots):
     packets = _packets(path)
     video = [packet for packet in packets if packet.get('stream_index') == 0]
-    needed = [index for index, packet in enumerate(video)
-              if int(float(packet['pts_time'])) in slots]
-    keyframes = [index for index in range(needed[0] + 1)
-                 if 'K' in video[index].get('flags', '')]
-    selected = video[keyframes[-1]:needed[-1] + 1]
     spans = []
-    for packet in selected:
-        start = int(packet['pos'])
-        end = start + int(packet['size']) - 1
-        if spans and start == spans[-1][1] + 1:
-            spans[-1] = (spans[-1][0], end)
-        else:
-            spans.append((start, end))
+    for slot in slots:
+        needed = [index for index, packet in enumerate(video)
+                  if int(float(packet['pts_time'])) == slot]
+        keyframes = [index for index in range(needed[0] + 1)
+                     if 'K' in video[index].get('flags', '')]
+        selected = video[keyframes[-1]:needed[-1] + 1]
+        spans.extend(_merged_packet_ranges(selected))
     return spans
 
 
@@ -217,16 +237,51 @@ def mp4_variants(cover, tmp_path_factory):
     for name, folder in (('end', end), ('fast', fast), ('reenc', reenc)):
         shutil.copy(snapshot / 'index.json', folder / 'index.json')
         variants[name] = folder
+    cover24 = root / 'cover24.mp4'
+    subprocess.run([
+        'ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+        'testsrc2=size=1280x720:rate=24:duration=12',
+        '-c:v', 'libx264', '-threads', '1', '-preset', 'ultrafast',
+        '-crf', '18', str(cover24),
+    ], check=True, timeout=60)
+    snapshot24 = root / 'snapshot24'
+    encode(cover24, {'a': b'alpha', 'm': b'middle', 'z': b'last'}, snapshot24)
+    remux24 = root / 'remux24.mp4'
+    subprocess.run([
+        'ffmpeg', '-v', 'error', '-i', snapshot24 / 'video.m3u8',
+        '-c', 'copy', remux24,
+    ], check=True, timeout=60)
+    reenc24 = root / 'reenc24'
+    reenc24.mkdir()
+    subprocess.run([
+        'ffmpeg', '-v', 'error', '-i', remux24, '-f', 'lavfi', '-i',
+        'sine=frequency=440:duration=12', '-map', '0:v', '-map', '1:a',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-g', '120',
+        '-c:a', 'aac', '-shortest', reenc24 / 'video.mp4',
+    ], check=True, timeout=60)
+    shutil.copy(snapshot24 / 'index.json', reenc24 / 'index.json')
+    variants['reenc24'] = reenc24
     return variants
 
 
-@pytest.mark.parametrize('variant', ['end', 'fast', 'reenc'])
-@pytest.mark.parametrize('mode,slots', [
-    ('external', {17}),
-    ('hybrid', {17}),
-    ('embedded', {0, 2, 4, 17}),
+@pytest.mark.parametrize(
+    'variant,mode,slots,expected_slots,slot_count',
+    [
+        ('end', 'external', {17}, [17], 18),
+        ('end', 'hybrid', {17}, [17], 18),
+        ('end', 'embedded', {0, 2, 4, 17}, [0, 2, 4, 17], 18),
+        ('fast', 'external', {17}, [17], 18),
+        ('fast', 'hybrid', {17}, [17], 18),
+        ('fast', 'embedded', {0, 2, 4, 17}, [0, 2, 4, 17], 18),
+        ('reenc', 'external', {17}, [17], 18),
+        ('reenc', 'hybrid', {17}, [17], 18),
+        ('reenc', 'embedded', {0, 2, 4, 17}, [0, 2, 4, 17], 18),
+        ('reenc24', 'external', {11}, [11], 12),
+        ('reenc24', 'hybrid', {11}, [11], 12),
+        ('reenc24', 'embedded', {0, 2, 4, 11}, [0, 2, 4, 11], 12),
 ])
-def test_cold_late_lookup_is_bounded(mp4_variants, variant, mode, slots):
+def test_cold_late_lookup_is_bounded(
+        mp4_variants, variant, mode, slots, expected_slots, slot_count):
     folder = mp4_variants[variant]
     with serve(folder, forbidden=_forbidden_ranges(folder / 'video.mp4', slots)) as (base, state):
         reader = VideoStore(f'{base}/video.mp4', mode=mode)
@@ -239,15 +294,17 @@ def test_cold_late_lookup_is_bounded(mp4_variants, variant, mode, slots):
             assert ranges.count(moov) == 1
             assert all(end - start + 1 <= 16
                        for start, end in ranges if (start, end) != moov)
-        assert reader.source.slots == 18
+        assert reader.source.slots == slot_count
         assert reader.get('z') == b'last'
         assert state['forbidden_hits'] == []
-        assert reader.stats.segment_slots == (
-            [0, 2, 4, 17] if mode == 'embedded' else [17])
+        assert reader.stats.segment_slots == expected_slots
+        if variant == 'reenc24':
+            assert state['range_count'] <= 64
         assert reader.stats.bytes_received == sum(
             transfer['bytes'] for transfer in state['transfers'])
         assert all(transfer['bytes'] > 0 for transfer in state['transfers'])
-        assert reader.stats.bytes_received < (folder / 'video.mp4').stat().st_size / 2
+        if variant != 'reenc24' or mode != 'embedded':
+            assert reader.stats.bytes_received < (folder / 'video.mp4').stat().st_size / 2
 
 
 @pytest.mark.parametrize('variant', ['end', 'reenc'])
@@ -378,3 +435,38 @@ def test_reencoded_window_uses_its_own_sample_offsets(mp4_variants):
                   for transfer in state['transfers'][before:]
                   if transfer['path'] == '/video.mp4']
         assert ranges == _coalesced_video_ranges(folder / 'video.mp4', {17})
+
+
+def test_sample_ranges_merge_gaps_through_limit():
+    source = object.__new__(MP4Source)
+    source._track = SimpleNamespace(
+        offsets=[100, 102 + MAX_GAP_BYTES],
+        sizes=[2, 2],
+    )
+    requests = []
+
+    def fetch(start, end):
+        requests.append((start, end))
+        body = bytearray(end - start + 1)
+        body[:2] = b'ab'
+        second = source._track.offsets[1] - start
+        body[second:second + 2] = b'cd'
+        return bytes(body)
+
+    source._range = fetch
+    assert source._sample_bytes(0, 1) == {0: b'ab', 1: b'cd'}
+    assert requests == [(100, 103 + MAX_GAP_BYTES)]
+
+
+def test_sample_range_gap_bytes_count_toward_budget_before_fetch():
+    source = object.__new__(MP4Source)
+    sample_size = mp4.MAX_WINDOW_BYTES // 2
+    source._track = SimpleNamespace(
+        offsets=[100, 101 + sample_size],
+        sizes=[sample_size, sample_size],
+    )
+    requests = []
+    source._range = lambda start, end: requests.append((start, end)) or b''
+    with pytest.raises(MediaError, match='window preroll exceeds budget'):
+        source._sample_bytes(0, 1)
+    assert requests == []

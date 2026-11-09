@@ -27,6 +27,7 @@ from .packet import Packet
 
 MAX_METADATA_BYTES = 4 * 1024 * 1024
 MAX_WINDOW_BYTES = 16 * 1024 * 1024
+MAX_GAP_BYTES = 256 * 1024
 MAX_DECODE_SAMPLES = 600
 MAX_TOP_LEVEL_BOXES = 32
 DECODE_TIMEOUT = 60
@@ -604,23 +605,22 @@ class MP4Source(_BoundedSource):
         for index in range(first + 1, last + 1):
             start = int(self._track.offsets[index])
             end = start + int(self._track.sizes[index]) - 1
-            if start == current_end + 1:
+            gap = start - current_end - 1
+            if 0 <= gap <= MAX_GAP_BYTES:
                 current_end = end
             else:
                 ranges.append((range_first, index - 1, current_start, current_end))
                 range_first, current_start, current_end = index, start, end
         ranges.append((range_first, last, current_start, current_end))
-        fetched = [
-            (range_first, range_last, start, end, self._range(start, end))
-            for range_first, range_last, start, end in ranges
-        ]
+        if sum(end - start + 1 for _, _, start, end in ranges) > MAX_WINDOW_BYTES:
+            raise MediaError('window preroll exceeds budget')
         result = {}
-        for range_first, range_last, start, end, body in fetched:
-            offset = start
+        for range_first, range_last, start, end in ranges:
+            body = self._range(start, end)
             for index in range(range_first, range_last + 1):
                 size = int(self._track.sizes[index])
-                result[index] = body[offset - start:offset - start + size]
-                offset += size
+                offset = int(self._track.offsets[index]) - start
+                result[index] = body[offset:offset + size]
         return result
 
     def _decode(self, stream: bytes, selected_positions: set[int], expected: int):
@@ -697,8 +697,6 @@ class MP4Source(_BoundedSource):
             raise MediaError('Window has no preceding keyframe')
         start = int(preceding[-1])
         if end - start + 1 > MAX_DECODE_SAMPLES:
-            raise MediaError('window preroll exceeds budget')
-        if int(self._track.sizes[start:end + 1].sum()) > MAX_WINDOW_BYTES:
             raise MediaError('window preroll exceeds budget')
         self.stats.segment_slots.append(slot)
         samples = self._sample_bytes(start, end)
