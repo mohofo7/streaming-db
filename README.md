@@ -88,21 +88,23 @@ existing record is checked to establish media identity before reporting absence.
 - A packet has 195 payload bytes. A data-fragment header consumes 28, leaving **167 value bytes
   per occupied second**, before index/unused-cover overhead. This is nominal capacity, not a
   measured universal reliable bitrate.
-- Embedded/hybrid slots 0 and 1 are redundant bootstrap copies using the fixed public `dct-v1`
-  profile. Slot 2 is the root page. Up to three leaf pages follow, each with at most two keys.
-  The root hashes each leaf; the bootstrap hashes the root. Data headers bind each fragment to
-  that root, snapshot, key and fragment sequence. There is no whole-video decode dependency.
+- V2 embedded/hybrid slots 0 and 1 are redundant bootstrap copies, and the root page is at slot
+  2. Digest-linked pages are assigned breadth-first; all modes use the same canonical page and
+  data-slot layout. External mode leaves the index slots without packets. V1 snapshots retain
+  their original layout. See [docs/index-v2.md](docs/index-v2.md) for the binary format, limits,
+  versioning and lookup bounds. There is no whole-video decode dependency.
 - Addresses are time windows, not byte offsets in the original file. The HLS playlist of the
   *current* rendition locates media segments. Re-encoding can change bytes, but must retain
   dimensions, timebase/timeline, and this version's independent one-second segment layout.
 - Records are placed in sorted-key order, spreading free cover time between them; the last
   record in a multi-record snapshot ends at the last full video second. An external lookup
   reads just its data windows plus playlist/sidecar metadata. A typical embedded lookup reads
-  bootstrap + root + one leaf + its data windows. Backup-bootstrap/fallback attempts are bounded.
+  the bootstrap, root-to-leaf path and its data windows. Backup-bootstrap/fallback attempts are
+  bounded.
 
-For v1, limits are **1–6 unique keys**, **1–32 UTF-8 bytes/key**, **0–4096 bytes/value**, and
-**1–600 seconds**. These keep the two-level directory finite; over-capacity inputs are rejected.
-Example: three one-window values in hybrid mode need five index seconds plus three data seconds.
+V2 supports **1–32 UTF-8 bytes/key**, **0–4096 bytes/value**, and **1–600 seconds**; the number
+of records is derived from the canonical page and data-slot capacity. Legacy v1 snapshots retain
+the **1–6 unique key** limit. Over-capacity inputs are rejected before output is created.
 
 This is actual seekable **HLS VOD**, not a forward-only pipe pretending to seek. The constrained
 reader rejects live/master/encrypted/byte-range/discontinuous playlists and absolute or escaping

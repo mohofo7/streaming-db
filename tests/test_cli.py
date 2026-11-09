@@ -3,6 +3,8 @@ import json
 import subprocess
 import sys
 
+from streaming_db.__main__ import load_records
+
 
 def run(*args):
     return subprocess.run([sys.executable, '-m', 'streaming_db', *map(str, args)],
@@ -39,3 +41,10 @@ def test_cli_encode_get_and_verify_binary_values(cover, tmp_path):
     result = run('get', manifest, 'id:42', '--output', output)
     assert result.returncode != 0
     assert output.read_bytes() == b'keep'
+
+
+def test_cli_loads_more_than_six_records(tmp_path):
+    path = tmp_path / 'many-records.json'
+    path.write_text(json.dumps({f'k{index:02}': base64.b64encode(b'x').decode()
+                                for index in range(10)}))
+    assert len(load_records(path)) == 10

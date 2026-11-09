@@ -1,0 +1,118 @@
+# Scalable index v2
+
+Index v2 replaces the fixed six-record directory with bounded, digest-linked pages. The media
+packet profile and v1 reader remain unchanged; new snapshots use v2, and readers select the index
+format from the sidecar or bootstrap version.
+
+## Media layout
+
+Each video window carries one packet with at most 195 payload bytes. The two redundant bootstrap
+packets occupy slots 0 and 1. The root page is always at slot 2. All remaining pages are assigned
+slots in breadth-first order, left to right within each level; leaves occupy the last level.
+
+Bootstrap payloads use `>BBHHB32s`:
+
+| Field | Meaning |
+| --- | --- |
+| profile | `2` |
+| mode | `1` for embedded, `2` for hybrid |
+| slots | Number of one-second video windows |
+| pages | Total number of tree pages, including the root |
+| height | Number of levels; a root leaf has height 1 |
+| root digest | SHA-256 of the root page payload |
+
+The canonical reserved prefix is `2 + pages` slots. Data records start there in every mode, and
+free slots are spread between sorted records as in v1. External mode writes no bootstrap or page
+packets: it leaves slots `0..2+pages-1` untouched, but still uses the same canonical data starts.
+Thus all modes have identical entries and root digests, and the same index-slot overhead.
+
+Every page starts with `level (B), count (B)`. A leaf has level 0 and stores `count` v1-format
+entries: `key_length (B), UTF-8 key, start (H), chunk_count (B), value_length (H), SHA-256 (32
+bytes)`. An internal page has level at least 1 and stores `count` child descriptors:
+`last_key_length (B), last_key_of_child_subtree, child_slot (H), SHA-256(child_payload)[:16]`.
+Pages are greedily packed in sorted order, first into leaves and then into internal levels until
+one root remains. A leaf can be the root. Page packing depends only on key/descriptor lengths;
+the fixed-width data start fields do not change page sizes.
+
+The tree digest is computed bottom-up from page payloads. An internal page hashes each child
+payload to 16 bytes; the bootstrap binds the full root digest. Data packets continue to bind
+`root_digest[:16]`, the key identifier, and fragment sequence through the existing `DATA_HEADER`.
+Page payloads, including the root, must not exceed 195 bytes.
+
+## Sidecars and compatibility
+
+A v2 sidecar keeps the v1 `profile`, `snapshot`, `slots`, `mode`, `root_digest`, and `entries`
+fields, with `version: 2`. Entry fields remain `key`, `start`, `count`, `length`, and `sha256`.
+The reader rebuilds the canonical tree from sorted entries, validates entry starts at or after
+`2 + pages` in every mode, and requires the rebuilt root digest to match. V2 sidecars are limited
+to 262,144 bytes. V1 sidecars retain their 32,768-byte limit and existing layout.
+
+V1 snapshots continue to use their original bootstrap, root, leaf layout and six-record limit.
+Readers dispatch v1 and v2 by their version fields. A valid sidecar or packet with an unknown
+version raises `UnsupportedVersion`; it is not reinterpreted as another version, retried as a
+backup copy, or used to trigger hybrid fallback. Other damaged or mismatched data raises
+`IntegrityError`.
+
+## Bounds and capacity
+
+Keys contain 1–32 UTF-8 bytes. Values are bytes up to 4,096 bytes; each data chunk carries at
+most 167 value bytes, so a value occupies at most 25 data slots. Empty values still occupy one
+slot. Snapshots contain at least one record and at most 600 video slots. V2 has no fixed record
+count: the tree pages and data chunks must fit the canonical layout,
+`2 + pages + sum(record_chunks) <= slots`. This is checked before media output is created.
+
+`MAX_HEIGHT` is 8. It cannot be exceeded within 600 slots: even ignoring the canonical page-slot
+overhead, at most 600 one-slot records need at most 300 leaves (two maximum-length-key entries
+fit in a leaf), and a maximum-length-key internal page holds at least three children. Repeated
+ceil-divisions by three yield at most seven levels. Shorter keys only increase page fanout.
+
+## Lookup and corruption checks
+
+Embedded lookup tries bootstrap slots 0 and 1 in order. A bootstrap is accepted only when its
+version, mode, slot count, page count and height are valid and slot 2 has the expected kind,
+snapshot ID and root digest. The reader descends one child per lower level. It checks page kind,
+level, snapshot, parent digest, child-slot bounds and ordering, and verifies the selected child's
+last key against its separator. A key greater than the root's last separator returns `KeyError`
+without reading another page or any data slot. Leaf entries are validated against the canonical
+reserved prefix and the video bounds before data is read.
+
+External lookup reads the sidecar and selected data windows. Hybrid lookup prefers the sidecar,
+falling back to embedded traversal for ordinary corruption or absence; an unsupported version
+is reported directly. Record chunks are accepted only when their packet snapshot, index digest,
+key identifier, sequence, length and value digest all match.
+
+For an embedded lookup, the worst-case page request budget is up to 4 bootstrap/root reads
+(trying both bootstrap copies and their roots), plus `height - 1` lower-level pages, plus up to
+25 data chunks. At `MAX_HEIGHT`, this is at most 36 video-window reads. External mode uses the
+sidecar plus up to 25 data chunks; hybrid mode uses the embedded bound only when it falls back.
+
+## Measured capacity
+
+These limits come from `build_snapshot` on a 600-second cover in hybrid mode. Keys are
+fixed-length ASCII keys, and every value has the listed size. Index slots include both
+bootstrap copies. External and embedded modes reserve the same slots. One more record is
+rejected with `CapacityExceeded` in every row. Typical embedded reads are bootstrap, one
+page per level, and data. Worst-case reads also try the backup bootstrap and root.
+
+| Key bytes | Value bytes | Max records | Pages | Height | Index slots | Data slots | Usable value bytes | Sidecar bytes | Embedded reads (typical / worst) |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | 0 | 464 | 134 | 4 | 136 | 464 | 0 | 57735 | 6 / 8 |
+| 4 | 167 | 464 | 134 | 4 | 136 | 464 | 77488 | 58663 | 6 / 8 |
+| 4 | 4096 | 23 | 7 | 2 | 9 | 575 | 94208 | 3138 | 28 / 30 |
+| 8 | 0 | 461 | 137 | 4 | 139 | 461 | 0 | 59207 | 6 / 8 |
+| 8 | 167 | 461 | 137 | 4 | 139 | 461 | 76987 | 60129 | 6 / 8 |
+| 8 | 4096 | 23 | 7 | 2 | 9 | 575 | 94208 | 3230 | 28 / 30 |
+| 16 | 0 | 420 | 177 | 5 | 179 | 420 | 0 | 57319 | 7 / 9 |
+| 16 | 167 | 420 | 177 | 5 | 179 | 420 | 70140 | 58159 | 7 / 9 |
+| 16 | 4096 | 23 | 11 | 3 | 13 | 575 | 94208 | 3415 | 29 / 31 |
+| 32 | 0 | 340 | 257 | 6 | 259 | 340 | 0 | 51879 | 8 / 10 |
+| 32 | 167 | 340 | 257 | 6 | 259 | 340 | 56780 | 52559 | 8 / 10 |
+| 32 | 4096 | 23 | 19 | 4 | 21 | 575 | 94208 | 3783 | 30 / 32 |
+
+Index overhead ranges from about 1.5% of the video (9 of 600 slots, large values) to 43%
+(259 slots, 32-byte keys and one-chunk values). Usable value capacity is at most 94,208 bytes
+per 10 minutes. The embedding bitrate does not change: more records consume more windows,
+not more bits per window.
+
+End-to-end HLS tests cover 10 records (height 2) and 33 records (height 3). Larger trees are
+covered by builder and fake-source traversal tests, not by encoded video.

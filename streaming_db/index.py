@@ -2,9 +2,10 @@ import hashlib
 import json
 import struct
 import uuid
+from collections import deque
 from dataclasses import dataclass
 
-from .packet import MAX_PAYLOAD, IntegrityError, Packet
+from .packet import MAX_PAYLOAD, IntegrityError, Packet, UnsupportedVersion
 
 MAX_RECORDS = 6
 MAX_VALUE = 4096
@@ -14,12 +15,15 @@ LEAF_ENTRIES = 2
 DATA_HEADER = struct.Struct('>16s8sHH')
 CHUNK_SIZE = MAX_PAYLOAD - DATA_HEADER.size
 BOOTSTRAP = struct.Struct('>BBHH32s')
+BOOTSTRAP2 = struct.Struct('>BBHHB32s')
 MODES = ('external', 'embedded', 'hybrid')
 MAX_SIDECAR = 32768
+MAX_SIDECAR_V2 = 262144
+MAX_HEIGHT = 8
 
 
 class CapacityExceeded(ValueError):
-    """The snapshot exceeds the explicitly bounded v1 profile."""
+    """The snapshot exceeds the bounded index and media profile."""
 
 
 def key_bytes(key: str) -> bytes:
@@ -98,6 +102,63 @@ def decode_leaf(raw: bytes) -> list[Entry]:
     return entries
 
 
+@dataclass(frozen=True)
+class Child:
+    last_key: str
+    slot: int
+    digest: bytes
+
+
+@dataclass(frozen=True)
+class DecodedPage:
+    level: int
+    entries: list[Entry] | None = None
+    children: list[Child] | None = None
+
+    @property
+    def first_key(self):
+        if self.level == 0:
+            return self.entries[0].key
+        return None
+
+    @property
+    def last_key(self):
+        if self.level == 0:
+            return self.entries[-1].key
+        return self.children[-1].last_key
+
+
+def decode_v2_page(kind: int, raw: bytes, expected_level: int,
+                   slots: int, minimum: int) -> DecodedPage:
+    if len(raw) > MAX_PAYLOAD:
+        raise IntegrityError('Index page exceeds packet payload')
+    cursor = _Cursor(raw)
+    level, count = cursor.read(2)
+    if level != expected_level or not 1 <= count <= MAX_PAYLOAD:
+        raise IntegrityError('Invalid page level or count')
+    if kind != (3 if level == 0 else 2):
+        raise IntegrityError('Page kind does not match its level')
+    if level == 0:
+        entries = []
+        for _ in range(count):
+            key = cursor.key()
+            start, chunks, length = struct.unpack('>HBH', cursor.read(5))
+            entries.append(Entry(key, start, chunks, length, cursor.read(32)))
+        cursor.finish()
+        _validate_entries(entries, slots, minimum)
+        return DecodedPage(level, entries=entries)
+    children = []
+    for _ in range(count):
+        key = cursor.key()
+        slot = struct.unpack('>H', cursor.read(2))[0]
+        digest = cursor.read(16)
+        if children and key <= children[-1].last_key:
+            raise IntegrityError('Internal-page separators are not increasing')
+        children.append(Child(key, slot, digest))
+    cursor.finish()
+    return DecodedPage(level, children=children)
+
+
 def encode_root(entries: list[Entry]) -> bytes:
     leaves = [entries[i:i + LEAF_ENTRIES] for i in range(0, len(entries), LEAF_ENTRIES)]
     if not 1 <= len(leaves) <= MAX_RECORDS // LEAF_ENTRIES:
@@ -149,9 +210,11 @@ class Directory:
     mode: str
     entries: list[Entry]
     root_digest: bytes
+    version: int = 1
 
     def to_bytes(self) -> bytes:
-        obj = dict(version=1, profile='dct-v1', snapshot=self.snapshot.hex(), slots=self.slots,
+        obj = dict(version=self.version, profile='dct-v1', snapshot=self.snapshot.hex(),
+                   slots=self.slots,
                    mode=self.mode, root_digest=self.root_digest.hex(), entries=[
                        dict(key=e.key, start=e.start, count=e.count, length=e.length,
                             sha256=e.digest.hex()) for e in self.entries])
@@ -159,14 +222,23 @@ class Directory:
 
     @classmethod
     def from_bytes(cls, raw: bytes) -> 'Directory':
-        if len(raw) > MAX_SIDECAR:
+        if len(raw) > MAX_SIDECAR_V2:
             raise IntegrityError('Sidecar is too large')
         try:
             obj = json.loads(raw)
-            if (type(obj['version']) is not int or obj['version'] != 1
-                    or obj['profile'] != 'dct-v1' or obj['mode'] not in MODES
+            if not isinstance(obj, dict):
+                raise IntegrityError('Invalid sidecar directory')
+            version = obj.get('version')
+            if type(version) is int and version not in (1, 2):
+                raise UnsupportedVersion(f'Unsupported sidecar version {version}')
+            if type(version) is not int:
+                raise IntegrityError('Invalid sidecar version')
+            if version == 1 and len(raw) > MAX_SIDECAR:
+                raise IntegrityError('Sidecar is too large')
+            max_entries = MAX_RECORDS if version == 1 else MAX_SLOTS
+            if (obj['profile'] != 'dct-v1' or obj['mode'] not in MODES
                     or not isinstance(obj['entries'], list)
-                    or not 1 <= len(obj['entries']) <= MAX_RECORDS):
+                    or not 1 <= len(obj['entries']) <= max_entries):
                 raise IntegrityError('Unsupported directory profile')
             snapshot = bytes.fromhex(obj['snapshot'])
             digest = bytes.fromhex(obj['root_digest'])
@@ -175,22 +247,113 @@ class Directory:
             slots = _integer(obj['slots'], 1, MAX_SLOTS)
             entries = [Entry(e['key'], e['start'], e['count'], e['length'],
                              bytes.fromhex(e['sha256'])) for e in obj['entries']]
-            minimum = 0 if obj['mode'] == 'external' else 3 + (len(entries) + 1) // 2
-            _validate_entries(entries, slots, minimum)
-            if hashlib.sha256(encode_root(entries)).digest() != digest:
+            if version == 1:
+                minimum = 0 if obj['mode'] == 'external' else 3 + (len(entries) + 1) // 2
+                _validate_entries(entries, slots, minimum)
+                if hashlib.sha256(encode_root(entries)).digest() != digest:
+                    raise IntegrityError('Sidecar directory digest mismatch')
+                return cls(snapshot, slots, obj['mode'], entries, digest, version=1)
+            _validate_entries(entries, slots, 0)
+            tree = _build_v2_tree(entries)
+            if tree.height > MAX_HEIGHT:
+                raise IntegrityError('Directory tree exceeds maximum height')
+            _validate_entries(entries, slots, 2 + len(tree.pages))
+            if tree.root.digest != digest:
                 raise IntegrityError('Sidecar directory digest mismatch')
-            return cls(snapshot, slots, obj['mode'], entries, digest)
+            return cls(snapshot, slots, obj['mode'], entries, digest, version=2)
+        except UnsupportedVersion:
+            raise
+        except IntegrityError:
+            raise
         except (KeyError, TypeError, ValueError, AttributeError, RecursionError) as exc:
             raise IntegrityError('Invalid sidecar directory') from exc
+
+
+@dataclass
+class _Page:
+    level: int
+    entries: list[Entry] | None = None
+    children: list['_Page'] | None = None
+    slot: int = 0
+    payload: bytes = b''
+    digest: bytes = b''
+
+    @property
+    def last_key(self):
+        if self.level == 0:
+            return self.entries[-1].key
+        return self.children[-1].last_key
+
+
+@dataclass(frozen=True)
+class _Tree:
+    root: _Page
+    pages: list[_Page]
+    height: int
+
+
+def _groups(items, entry_size):
+    groups, group, size = [], [], 2
+    for item in items:
+        item_size = entry_size(item)
+        if group and size + item_size > MAX_PAYLOAD:
+            groups.append(group)
+            group, size = [], 2
+        if size + item_size > MAX_PAYLOAD:
+            raise CapacityExceeded('An index entry exceeds the page size')
+        group.append(item)
+        size += item_size
+    if group:
+        groups.append(group)
+    return groups
+
+
+def _build_v2_tree(entries: list[Entry]) -> _Tree:
+    leaves = [_Page(0, entries=group)
+              for group in _groups(entries, lambda e: len(key_bytes(e.key)) + 38)]
+    level, current = 1, leaves
+    while len(current) > 1:
+        groups = _groups(current, lambda page: len(key_bytes(page.last_key)) + 19)
+        current = [_Page(level, children=group) for group in groups]
+        level += 1
+    root = current[0]
+    pages, queue = [], deque([root])
+    while queue:
+        page = queue.popleft()
+        page.slot = 2 + len(pages)
+        pages.append(page)
+        if page.children:
+            queue.extend(page.children)
+
+    def serialize(page):
+        if page.level == 0:
+            page.payload = (bytes((0, len(page.entries)))
+                            + b''.join(_entry_bytes(entry) for entry in page.entries))
+        else:
+            children = []
+            for child in page.children:
+                serialize(child)
+                key = key_bytes(child.last_key)
+                children.append(bytes((len(key),)) + key + struct.pack('>H', child.slot)
+                                + child.digest[:16])
+            page.payload = bytes((page.level, len(page.children))) + b''.join(children)
+        if len(page.payload) > MAX_PAYLOAD:
+            raise CapacityExceeded('Index page exceeds packet payload')
+        page.digest = hashlib.sha256(page.payload).digest()
+
+    serialize(root)
+    return _Tree(root, pages, root.level + 1)
 
 
 @dataclass(frozen=True)
 class Layout:
     directory: Directory
     packets: dict[int, Packet]
+    pages: int = 0
+    height: int = 0
 
 
-def build_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layout:
+def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layout:
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
@@ -216,7 +379,7 @@ def build_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layout:
     root = encode_root(entries)
     digest = hashlib.sha256(root).digest()
     snapshot = uuid.uuid4().bytes
-    directory = Directory(snapshot, slots, mode, entries, digest)
+    directory = Directory(snapshot, slots, mode, entries, digest, version=1)
     packets = {}
     if mode != 'external':
         bootstrap = BOOTSTRAP.pack(1, MODES.index(mode), slots, 2, digest)
@@ -231,3 +394,64 @@ def build_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layout:
             payload = DATA_HEADER.pack(digest[:16], key_id, i, entry.count) + chunk
             packets[entry.start + i] = Packet(4, snapshot, payload)
     return Layout(directory, packets)
+
+
+def _build_v2_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layout:
+    if mode not in MODES:
+        raise ValueError('Unknown index mode')
+    if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
+        raise CapacityExceeded('Cover must contain 1..600 whole seconds')
+    if not 1 <= len(records) <= MAX_SLOTS:
+        raise CapacityExceeded('V2 requires 1..600 records')
+    for key, value in records.items():
+        key_bytes(key)
+        if not isinstance(value, bytes) or len(value) > MAX_VALUE:
+            raise CapacityExceeded('Values must be bytes, at most 4096 per record')
+
+    keys = sorted(records)
+    counts = [max(1, (len(records[key]) + CHUNK_SIZE - 1) // CHUNK_SIZE)
+              for key in keys]
+    digests = [hashlib.sha256(records[key]).digest() for key in keys]
+    placeholders = [Entry(key, 0, counts[i], len(records[key]), digests[i])
+                    for i, key in enumerate(keys)]
+    shape = _build_v2_tree(placeholders)
+    if shape.height > MAX_HEIGHT:
+        raise CapacityExceeded('Index tree exceeds maximum height')
+    reserved = 2 + len(shape.pages)
+    slack = slots - reserved - sum(counts)
+    if slack < 0:
+        raise CapacityExceeded('Cover is too short for payload and indexes')
+    entries, consumed = [], reserved
+    for i, key in enumerate(keys):
+        start = consumed + (slack * i // (len(keys) - 1) if len(keys) > 1 else 0)
+        entries.append(Entry(key, start, counts[i], len(records[key]), digests[i]))
+        consumed += counts[i]
+    tree = _build_v2_tree(entries)
+    snapshot = uuid.uuid4().bytes
+    digest = tree.root.digest
+    directory = Directory(snapshot, slots, mode, entries, digest, version=2)
+    packets = {}
+    if mode != 'external':
+        bootstrap = BOOTSTRAP2.pack(2, MODES.index(mode), slots, len(tree.pages),
+                                    tree.height, digest)
+        packets[0] = packets[1] = Packet(1, snapshot, bootstrap)
+        for page in tree.pages:
+            packets[page.slot] = Packet(3 if page.level == 0 else 2, snapshot, page.payload)
+    for entry in entries:
+        key_id = hashlib.sha256(key_bytes(entry.key)).digest()[:8]
+        for i in range(entry.count):
+            chunk = records[entry.key][i * CHUNK_SIZE:(i + 1) * CHUNK_SIZE]
+            payload = DATA_HEADER.pack(digest[:16], key_id, i, entry.count) + chunk
+            packets[entry.start + i] = Packet(4, snapshot, payload)
+    return Layout(directory, packets, len(tree.pages), tree.height)
+
+
+def build_snapshot(records: dict[str, bytes], slots: int, mode: str,
+                   version: int = 2) -> Layout:
+    if type(version) is not int:
+        raise ValueError('Index version must be an integer')
+    if version == 1:
+        return _build_v1_snapshot(records, slots, mode)
+    if version == 2:
+        return _build_v2_snapshot(records, slots, mode)
+    raise UnsupportedVersion(f'Unsupported index version {version}')
