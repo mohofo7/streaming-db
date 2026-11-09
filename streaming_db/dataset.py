@@ -1,0 +1,493 @@
+import hashlib
+import hmac
+import json
+import os
+import re
+import shutil
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterable, Protocol
+from urllib.parse import urljoin, urlsplit
+
+from .index import MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes
+from .media import _BoundedSource, cover_profile
+from .packet import IntegrityError
+from .store import ExpectedIdentityMismatch, VideoStore, _encode
+
+MAX_CATALOG_BYTES = 1024 * 1024
+MAX_VERSIONS = 10_000
+_DATASET_ID = re.compile(r'[0-9a-f]{32}\Z')
+_SHA256 = re.compile(r'[0-9a-f]{64}\Z')
+_SNAPSHOT_PATH = re.compile(r'snapshots/v\d{6}-[0-9a-f]{32}\Z')
+
+
+class CatalogError(IntegrityError):
+    """A dataset catalog is missing, invalid or inconsistent with its snapshot."""
+
+
+class WriterBusy(CatalogError):
+    """Another writer holds the dataset lock."""
+
+
+class StaleHead(CatalogError):
+    """The catalog head changed since the caller's expected version."""
+
+
+class VersionedStore(Protocol):
+    @property
+    def head(self) -> int: ...
+
+    def versions(self) -> list[dict]: ...
+
+    def get(self, key: str, version: int | None = None) -> bytes: ...
+
+    def keys(self, version: int | None = None) -> list[str]: ...
+
+    def apply(self, puts: dict[str, bytes] = {},
+              deletes: Iterable[str] = (), expected_head: int | None = None) -> int: ...
+
+    def create_record(self, key: str, value: bytes) -> int: ...
+
+    def update(self, key: str, value: bytes) -> int: ...
+
+    def delete(self, key: str) -> int: ...
+
+    def rollback(self, version: int) -> int: ...
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+
+def _catalog_with_checksum(value):
+    catalog = dict(value)
+    catalog.pop('checksum', None)
+    catalog['checksum'] = hashlib.sha256(_canonical(catalog)).hexdigest()
+    raw = _canonical(catalog)
+    if len(raw) > MAX_CATALOG_BYTES:
+        raise CatalogError('Catalog exceeds 1 MiB')
+    _parse_catalog(raw)
+    return catalog
+
+
+def _parse_catalog(raw):
+    if len(raw) > MAX_CATALOG_BYTES:
+        raise CatalogError('Catalog exceeds 1 MiB')
+    try:
+        catalog = json.loads(raw)
+    except (UnicodeError, ValueError, TypeError) as exc:
+        raise CatalogError('Invalid catalog JSON') from exc
+    if not isinstance(catalog, dict):
+        raise CatalogError('Catalog must be an object')
+    if catalog.get('format') != 'streaming-db-catalog':
+        raise CatalogError('Unsupported catalog format')
+    version = catalog.get('version')
+    if type(version) is not int or version != 1:
+        raise CatalogError(f'Unsupported catalog version {version!r}')
+    fields = {'format', 'version', 'dataset', 'index_mode', 'cover', 'head',
+              'versions', 'checksum'}
+    if set(catalog) != fields:
+        raise CatalogError('Invalid catalog fields')
+    checksum = catalog['checksum']
+    if not isinstance(checksum, str) or not _SHA256.fullmatch(checksum):
+        raise CatalogError('Invalid catalog checksum')
+    body = dict(catalog)
+    del body['checksum']
+    expected = hashlib.sha256(_canonical(body)).hexdigest()
+    if not hmac.compare_digest(checksum, expected):
+        raise CatalogError('Catalog checksum mismatch')
+    if raw != _canonical(catalog):
+        raise CatalogError('Catalog JSON is not canonical')
+    if not isinstance(catalog['dataset'], str) or not _DATASET_ID.fullmatch(
+            catalog['dataset']):
+        raise CatalogError('Invalid dataset ID')
+    if catalog['index_mode'] not in MODES:
+        raise CatalogError('Invalid index mode')
+
+    cover = catalog['cover']
+    if not isinstance(cover, dict) or set(cover) != {'path', 'sha256'}:
+        raise CatalogError('Invalid cover entry')
+    cover_digest = cover['sha256']
+    if (not isinstance(cover_digest, str) or not _SHA256.fullmatch(cover_digest)
+            or cover['path'] != f'cover/{cover_digest}.mp4'):
+        raise CatalogError('Invalid cover path or SHA-256')
+
+    versions = catalog['versions']
+    if not isinstance(versions, list) or not 1 <= len(versions) <= MAX_VERSIONS:
+        raise CatalogError('Invalid version count')
+    if type(catalog['head']) is not int or catalog['head'] != len(versions):
+        raise CatalogError('Catalog head is not the latest listed version')
+    row_fields = {'version', 'parent', 'operation', 'path', 'snapshot',
+                  'root_digest', 'records'}
+    previous_rows = []
+    for number, row in enumerate(versions, 1):
+        if not isinstance(row, dict) or set(row) != row_fields:
+            raise CatalogError('Invalid version entry')
+        if type(row['version']) is not int or row['version'] != number:
+            raise CatalogError('Version numbers must be contiguous')
+        if row['operation'] not in ('create', 'apply', 'rollback'):
+            raise CatalogError('Invalid version operation')
+        if number == 1:
+            if row['parent'] is not None or row['operation'] != 'create':
+                raise CatalogError('Version 1 must be the create operation')
+        elif (type(row['parent']) is not int or not 1 <= row['parent'] < number
+              or row['operation'] == 'create'):
+            raise CatalogError('Invalid version parent')
+        if type(row['records']) is not int or not 0 <= row['records'] <= MAX_SLOTS:
+            raise CatalogError('Invalid record count')
+        if row['records'] == 0:
+            if any(row[field] is not None for field in ('path', 'snapshot', 'root_digest')):
+                raise CatalogError('Empty versions cannot reference media')
+        elif (not isinstance(row['path'], str) or not _SNAPSHOT_PATH.fullmatch(row['path'])
+              or not isinstance(row['snapshot'], str)
+              or not _DATASET_ID.fullmatch(row['snapshot'])
+              or not isinstance(row['root_digest'], str)
+              or not _SHA256.fullmatch(row['root_digest'])):
+            raise CatalogError('Invalid snapshot reference')
+        if row['operation'] == 'rollback':
+            identity = (row['path'], row['snapshot'], row['root_digest'], row['records'])
+            if not any((previous['path'], previous['snapshot'], previous['root_digest'],
+                        previous['records']) == identity for previous in previous_rows):
+                raise CatalogError('Rollback must reuse an earlier snapshot')
+        previous_rows.append(row)
+    return catalog
+
+
+def _read_catalog(location):
+    source = _BoundedSource(location)
+    try:
+        raw = source.fetch(source.manifest, MAX_CATALOG_BYTES)
+    except IntegrityError as exc:
+        raise CatalogError(f'Cannot read catalog: {exc}') from exc
+    return _parse_catalog(raw)
+
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as source:
+        for block in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+@contextmanager
+def _writer_lock(folder):
+    lock = Path(folder) / '.writer.lock'
+    try:
+        descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError as exc:
+        raise WriterBusy(f'Writer lock already exists: {lock}') from exc
+    try:
+        os.write(descriptor, f'{os.getpid()}\n'.encode())
+        os.fsync(descriptor)
+        yield
+    finally:
+        os.close(descriptor)
+        try:
+            lock.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _publish_catalog(folder, catalog):
+    raw = _canonical(catalog)
+    if len(raw) > MAX_CATALOG_BYTES:
+        raise CatalogError('Catalog exceeds 1 MiB')
+    temporary = Path(folder) / f'catalog.json.tmp-{uuid.uuid4().hex}'
+    try:
+        with temporary.open('xb') as target:
+            target.write(raw)
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(temporary, Path(folder) / 'catalog.json')
+        descriptor = os.open(folder, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _new_catalog(dataset_id, mode, cover, versions):
+    value = {
+        'format': 'streaming-db-catalog',
+        'version': 1,
+        'dataset': dataset_id,
+        'index_mode': mode,
+        'cover': cover,
+        'head': len(versions),
+        'versions': versions,
+    }
+    return _catalog_with_checksum(value)
+
+
+def _verify_snapshot(manifest, layout, records, mode):
+    read_mode = 'external' if mode == 'external' else 'hybrid'
+    expected = (layout.directory.snapshot, layout.directory.root_digest)
+    reader = VideoStore(manifest, mode=read_mode, expected=expected)
+    for key, value in records.items():
+        try:
+            actual = reader.get(key)
+        except ExpectedIdentityMismatch as exc:
+            raise CatalogError(f'Snapshot readback identity mismatch: {exc}') from exc
+        except KeyError as exc:
+            raise CatalogError('Snapshot readback is missing a record') from exc
+        if actual != value:
+            raise CatalogError('Snapshot readback mismatch')
+
+
+class Dataset:
+    def __init__(self, location, catalog, remote_base=None):
+        self._catalog = catalog
+        self._remote_base = remote_base
+        self._root = None if remote_base is not None else Path(location).absolute()
+
+    @classmethod
+    def create(cls, path, cover, records: dict[str, bytes] = {}, mode='hybrid'):
+        folder = Path(path).absolute()
+        if folder.exists() or folder.is_symlink():
+            raise FileExistsError(folder)
+        if mode not in MODES:
+            raise ValueError('Unknown index mode')
+        folder.mkdir()
+        with _writer_lock(folder):
+            source_cover = Path(cover).resolve(strict=True)
+            cover_profile(source_cover)
+            (folder / 'cover').mkdir()
+            source_digest = _sha256_file(source_cover)
+            cover_target = folder / 'cover' / f'{source_digest}.mp4'
+            shutil.copyfile(source_cover, cover_target)
+            cover_digest = _sha256_file(cover_target)
+            if cover_digest != source_digest:
+                raise CatalogError('Cover changed while copying')
+            versions = []
+            path_value = snapshot = root_digest = None
+            if records:
+                snapshots = folder / 'snapshots'
+                snapshots.mkdir()
+                version_path = f'snapshots/v000001-{uuid.uuid4().hex}'
+                manifest, layout = _encode(cover_target, records, folder / version_path, mode)
+                _verify_snapshot(manifest, layout, records, mode)
+                path_value = version_path
+                snapshot = layout.directory.snapshot.hex()
+                root_digest = layout.directory.root_digest.hex()
+            versions.append({
+                'version': 1,
+                'parent': None,
+                'operation': 'create',
+                'path': path_value,
+                'snapshot': snapshot,
+                'root_digest': root_digest,
+                'records': len(records),
+            })
+            catalog = _new_catalog(uuid.uuid4().hex, mode, {
+                'path': f'cover/{cover_digest}.mp4',
+                'sha256': cover_digest,
+            }, versions)
+            _publish_catalog(folder, catalog)
+        return cls(folder, catalog)
+
+    @classmethod
+    def open(cls, path_or_http_url):
+        location = str(path_or_http_url)
+        parsed = urlsplit(location)
+        if parsed.scheme in ('http', 'https'):
+            if (not parsed.hostname or parsed.username or parsed.password or parsed.query
+                    or parsed.fragment):
+                raise CatalogError('Invalid dataset URL')
+            if parsed.path.endswith('/catalog.json'):
+                base = location[:-len('catalog.json')]
+                catalog_url = location
+            else:
+                base = location.rstrip('/') + '/'
+                catalog_url = urljoin(base, 'catalog.json')
+            catalog = _read_catalog(catalog_url)
+            return cls(base, catalog, remote_base=base)
+        if parsed.scheme:
+            raise CatalogError('Dataset path must be local or HTTP(S)')
+        folder = Path(location).absolute()
+        if not folder.is_dir():
+            raise CatalogError('Dataset directory does not exist')
+        catalog = _read_catalog(folder / 'catalog.json')
+        return cls(folder, catalog)
+
+    @property
+    def head(self):
+        return self._catalog['head']
+
+    @property
+    def dataset_id(self):
+        return self._catalog['dataset']
+
+    def versions(self):
+        return [dict(row) for row in self._catalog['versions']]
+
+    def _resolve_version(self, version):
+        if version is None:
+            version = self.head
+        if type(version) is not int or not 1 <= version <= len(self._catalog['versions']):
+            raise KeyError(version)
+        return self._catalog['versions'][version - 1]
+
+    def _store(self, row):
+        if self._remote_base is not None:
+            manifest = urljoin(self._remote_base, f'{row["path"]}/video.m3u8')
+        else:
+            manifest = self._root / row['path'] / 'video.m3u8'
+        mode = 'external' if self._catalog['index_mode'] == 'external' else 'hybrid'
+        expected = (bytes.fromhex(row['snapshot']), bytes.fromhex(row['root_digest']))
+        return VideoStore(manifest, mode=mode, expected=expected)
+
+    def get(self, key, version=None):
+        key_bytes(key)
+        row = self._resolve_version(version)
+        if row['records'] == 0:
+            raise KeyError(key)
+        try:
+            return self._store(row).get(key)
+        except ExpectedIdentityMismatch as exc:
+            raise CatalogError(f'stale catalog: {exc}') from exc
+
+    def keys(self, version=None):
+        row = self._resolve_version(version)
+        if row['records'] == 0:
+            return []
+        try:
+            return self._store(row).entries()
+        except ExpectedIdentityMismatch as exc:
+            raise CatalogError(f'stale catalog: {exc}') from exc
+
+    def _require_local(self):
+        if self._remote_base is not None:
+            raise PermissionError('URL datasets are read-only')
+
+    def _verified_cover(self, catalog):
+        cover = self._root / catalog['cover']['path']
+        try:
+            digest = _sha256_file(cover)
+        except OSError as exc:
+            raise CatalogError('Cannot read dataset cover') from exc
+        if digest != catalog['cover']['sha256']:
+            raise CatalogError('Dataset cover SHA-256 mismatch')
+        return cover
+
+    def _current_records(self, catalog):
+        current = Dataset(self._root, catalog)
+        row = current._resolve_version(None)
+        return {key: current.get(key) for key in current.keys()
+                } if row['records'] else {}
+
+    def apply(self, puts: dict[str, bytes] = {},
+              deletes: Iterable[str] = (), expected_head: int | None = None) -> int:
+        return self._apply(puts, deletes, expected_head)
+
+    def _apply(self, puts, deletes, expected_head, must_absent=None, must_present=None):
+        self._require_local()
+        puts = dict(puts)
+        deletes = tuple(deletes)
+        if not puts and not deletes:
+            raise ValueError('At least one record change is required')
+        for key, value in puts.items():
+            key_bytes(key)
+            if not isinstance(value, bytes) or len(value) > MAX_VALUE:
+                raise CapacityExceeded('Values must be bytes, at most 4096 per record')
+        for key in deletes:
+            key_bytes(key)
+        if set(puts).intersection(deletes):
+            raise ValueError('A key cannot be both put and deleted')
+        with _writer_lock(self._root):
+            catalog = _read_catalog(self._root / 'catalog.json')
+            if (expected_head is not None
+                    and (type(expected_head) is not int or expected_head != catalog['head'])):
+                raise StaleHead(
+                    f'Expected head {expected_head}, current head is {catalog["head"]}')
+            version = len(catalog['versions']) + 1
+            if version > MAX_VERSIONS:
+                raise CatalogError('Catalog version limit reached')
+            cover = self._verified_cover(catalog)
+            records = self._current_records(catalog)
+            if must_absent is not None and must_absent in records:
+                raise ValueError(f'Record already exists: {must_absent}')
+            if must_present is not None and must_present not in records:
+                raise KeyError(must_present)
+            for key in deletes:
+                records.pop(key, None)
+            records.update(puts)
+
+            path_value = snapshot = root_digest = None
+            if records:
+                (self._root / 'snapshots').mkdir(exist_ok=True)
+                path_value = f'snapshots/v{version:06d}-{uuid.uuid4().hex}'
+                manifest, layout = _encode(
+                    cover, records, self._root / path_value, catalog['index_mode'])
+                _verify_snapshot(manifest, layout, records, catalog['index_mode'])
+                snapshot = layout.directory.snapshot.hex()
+                root_digest = layout.directory.root_digest.hex()
+            row = {
+                'version': version,
+                'parent': catalog['head'],
+                'operation': 'apply',
+                'path': path_value,
+                'snapshot': snapshot,
+                'root_digest': root_digest,
+                'records': len(records),
+            }
+            updated = _new_catalog(
+                catalog['dataset'], catalog['index_mode'], catalog['cover'],
+                catalog['versions'] + [row])
+            _publish_catalog(self._root, updated)
+        self._catalog = updated
+        return version
+
+    def create_record(self, key: str, value: bytes) -> int:
+        self._require_local()
+        key_bytes(key)
+        return self._apply({key: value}, (), None, must_absent=key)
+
+    def update(self, key: str, value: bytes) -> int:
+        self._require_local()
+        key_bytes(key)
+        return self._apply({key: value}, (), None, must_present=key)
+
+    def delete(self, key: str) -> int:
+        self._require_local()
+        key_bytes(key)
+        return self._apply({}, (key,), None, must_present=key)
+
+    def rollback(self, version: int) -> int:
+        self._require_local()
+        with _writer_lock(self._root):
+            catalog = _read_catalog(self._root / 'catalog.json')
+            if type(version) is not int or not 1 <= version <= len(catalog['versions']):
+                raise KeyError(version)
+            if len(catalog['versions']) >= MAX_VERSIONS:
+                raise CatalogError('Catalog version limit reached')
+            self._verified_cover(catalog)
+            target = catalog['versions'][version - 1]
+            next_version = len(catalog['versions']) + 1
+            row = dict(target)
+            row.update(version=next_version, parent=catalog['head'], operation='rollback')
+            updated = _new_catalog(
+                catalog['dataset'], catalog['index_mode'], catalog['cover'],
+                catalog['versions'] + [row])
+            _publish_catalog(self._root, updated)
+        self._catalog = updated
+        return next_version
+
+    def orphans(self) -> list[str]:
+        self._require_local()
+        catalog = _read_catalog(self._root / 'catalog.json')
+        referenced = {row['path'] for row in catalog['versions'] if row['path'] is not None}
+        snapshots = self._root / 'snapshots'
+        if not snapshots.exists():
+            return []
+        return sorted(
+            path.relative_to(self._root).as_posix()
+            for path in snapshots.iterdir()
+            if path.is_dir() and path.relative_to(self._root).as_posix() not in referenced
+        )

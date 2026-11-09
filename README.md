@@ -78,6 +78,11 @@ the corresponding video. A missing key raises `KeyError`; damaged/mismatched dat
 `IntegrityError`. Neither silently triggers a full scan. If a sidecar says a key is absent, one
 existing record is checked to establish media identity before reporting absence.
 
+## Immutable datasets
+
+For pinned snapshot versions, record-level CRUD, rollback, and the single-writer catalog
+guarantees, see [docs/datasets.md](docs/datasets.md).
+
 ## On-video layout and random access
 
 - Each one-second window carries at most one independently decodable 255-byte codeword.
