@@ -4,12 +4,14 @@ import shutil
 import tempfile
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .index import (
     BOOTSTRAP, DATA_HEADER, MAX_SIDECAR, MODES, Directory, _validate_entries,
     build_snapshot, decode_leaf, decode_root, key_bytes,
 )
 from .media import HLSSource, cover_profile, encode_media
+from .mp4 import MP4Source
 from .packet import IntegrityError
 
 
@@ -41,7 +43,8 @@ class VideoStore:
                  mode: str = 'hybrid'):
         if mode not in MODES:
             raise ValueError('Unknown read mode')
-        self.source = HLSSource(manifest)
+        source_type = MP4Source if urlsplit(str(manifest)).path.endswith('.mp4') else HLSSource
+        self.source = source_type(manifest)
         self.sidecar, self.mode = sidecar, mode
 
     @property
@@ -85,7 +88,7 @@ class VideoStore:
                 raise IntegrityError('Cannot read sidecar') from exc
             self.stats.bytes_received += len(raw)
         directory = Directory.from_bytes(raw)
-        if directory.slots != len(self.source.segments):
+        if directory.slots != self.source.slots:
             raise IntegrityError('Directory and media duration disagree')
         return directory
 
@@ -97,7 +100,7 @@ class VideoStore:
                 if packet.kind != 1 or len(packet.payload) != BOOTSTRAP.size:
                     raise IntegrityError('Not a bootstrap packet')
                 profile, mode, slots, root_slot, digest = BOOTSTRAP.unpack(packet.payload)
-                if (profile != 1 or mode not in (1, 2) or slots != len(self.source.segments)
+                if (profile != 1 or mode not in (1, 2) or slots != self.source.slots
                         or root_slot != 2):
                     raise IntegrityError('Unsupported bootstrap or duration mismatch')
                 root = self.source.packet(root_slot)

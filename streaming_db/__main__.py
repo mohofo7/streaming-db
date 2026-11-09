@@ -42,7 +42,10 @@ def main(argv=None) -> int:
     writer.add_argument('--index-mode', choices=MODES, default='hybrid')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
-        reader.add_argument('manifest', help='Local path or HTTP(S) URL of video.m3u8')
+        reader.add_argument(
+            'manifest',
+            help='Local path or HTTP(S) URL of video.m3u8, or HTTP(S) URL of an .mp4',
+        )
         reader.add_argument('--mode', choices=MODES, default='hybrid')
         reader.add_argument('--sidecar', help='Explicit sidecar file (or same-origin URL)')
         if command == 'get':

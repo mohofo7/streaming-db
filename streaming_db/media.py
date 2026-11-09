@@ -43,25 +43,7 @@ class _NoRedirect(HTTPRedirectHandler):
         raise MediaError('Redirects are not supported by the bounded transport')
 
 
-def probe(path: Path) -> dict:
-    try:
-        result = subprocess.run([
-            'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
-            '-select_streams', 'v:0', '-show_entries',
-            'stream=width,height,avg_frame_rate,duration:format=duration', '-of', 'json', str(path),
-        ], capture_output=True, check=True, timeout=20)
-        obj = json.loads(result.stdout)
-        stream = obj['streams'][0]
-        if (stream['width'], stream['height']) != (WIDTH, HEIGHT):
-            raise UnsupportedRandomAccess('v1 requires 1280x720 video, without resizing')
-        return obj
-    except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as exc:
-        raise MediaError('Cannot probe compatible local video') from exc
-
-
-class HLSSource:
-    """Constrained one-second MPEG-TS HLS VOD; media bytes never contain a DB sidecar."""
-
+class _BoundedSource:
     def __init__(self, manifest: str | Path):
         self.manifest = str(manifest)
         parsed = urlsplit(self.manifest)
@@ -74,8 +56,6 @@ class HLSSource:
             self.manifest = str(Path(self.manifest).resolve())
         self.stats = ReadStats()
         self._request_base = 0
-        self.segments = self._parse(self.fetch(self.manifest, MAX_MANIFEST_BYTES))
-        self.codec = DCTCodec()
 
     def begin_read(self):
         self._request_base = len(self.stats.requests)
@@ -111,6 +91,32 @@ class HLSSource:
         return (urljoin(self.manifest, name) if self.remote
                 else str(Path(self.manifest).parent / name))
 
+
+def probe(path: Path) -> dict:
+    try:
+        result = subprocess.run([
+            'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
+            '-select_streams', 'v:0', '-show_entries',
+            'stream=width,height,avg_frame_rate,duration:format=duration', '-of', 'json', str(path),
+        ], capture_output=True, check=True, timeout=20)
+        obj = json.loads(result.stdout)
+        stream = obj['streams'][0]
+        if (stream['width'], stream['height']) != (WIDTH, HEIGHT):
+            raise UnsupportedRandomAccess('v1 requires 1280x720 video, without resizing')
+        return obj
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as exc:
+        raise MediaError('Cannot probe compatible local video') from exc
+
+
+class HLSSource(_BoundedSource):
+    """Constrained one-second MPEG-TS HLS VOD; media bytes never contain a DB sidecar."""
+
+    def __init__(self, manifest: str | Path):
+        super().__init__(manifest)
+        self.segments = self._parse(self.fetch(self.manifest, MAX_MANIFEST_BYTES))
+        self.slots = len(self.segments)
+        self.codec = DCTCodec()
+
     def _parse(self, raw: bytes) -> list[str]:
         try:
             lines = [line.strip() for line in raw.decode('utf-8').splitlines() if line.strip()]
@@ -145,7 +151,7 @@ class HLSSource:
         return segments
 
     def packet(self, slot: int) -> Packet:
-        if type(slot) is not int or not 0 <= slot < len(self.segments):
+        if type(slot) is not int or not 0 <= slot < self.slots:
             raise MediaError('Window outside media bounds')
         raw = self.fetch(self.segments[slot], MAX_SEGMENT_BYTES)
         self.stats.segment_slots.append(slot)

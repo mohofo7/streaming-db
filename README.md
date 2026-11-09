@@ -108,8 +108,9 @@ This is actual seekable **HLS VOD**, not a forward-only pipe pretending to seek.
 reader rejects live/master/encrypted/byte-range/discontinuous playlists and absolute or escaping
 segment URIs. It fetches only explicitly required same-origin segments, with byte/request/decode
 limits and timeouts; downloaded bytes are decoded locally without giving FFmpeg network access.
-Other segment durations, general MP4/HTTP Range, arbitrary platform streams, resizing, cropping
-and variable-rate/timeline-changing transformations are not supported yet.
+An HTTP-hosted H.264 MP4 can be read the same way with validated byte-range requests
+([docs/mp4-range.md](docs/mp4-range.md)). Other segment durations, arbitrary platform streams,
+resizing, cropping and variable-rate/timeline-changing transformations are not supported yet.
 
 `ReadStats` is cumulative since reader construction: application response-body bytes (or file
 bytes for a local source), requests, segment slots, decoded frame count and lookup time. It is
