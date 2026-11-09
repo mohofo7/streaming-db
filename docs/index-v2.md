@@ -88,4 +88,31 @@ sidecar plus up to 25 data chunks; hybrid mode uses the embedded bound only when
 
 ## Measured capacity
 
-TODO: Add the measured capacity table.
+These limits come from `build_snapshot` on a 600-second cover in hybrid mode. Keys are
+fixed-length ASCII keys, and every value has the listed size. Index slots include both
+bootstrap copies. External and embedded modes reserve the same slots. One more record is
+rejected with `CapacityExceeded` in every row. Typical embedded reads are bootstrap, one
+page per level, and data. Worst-case reads also try the backup bootstrap and root.
+
+| Key bytes | Value bytes | Max records | Pages | Height | Index slots | Data slots | Usable value bytes | Sidecar bytes | Embedded reads (typical / worst) |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | 0 | 464 | 134 | 4 | 136 | 464 | 0 | 57735 | 6 / 8 |
+| 4 | 167 | 464 | 134 | 4 | 136 | 464 | 77488 | 58663 | 6 / 8 |
+| 4 | 4096 | 23 | 7 | 2 | 9 | 575 | 94208 | 3138 | 28 / 30 |
+| 8 | 0 | 461 | 137 | 4 | 139 | 461 | 0 | 59207 | 6 / 8 |
+| 8 | 167 | 461 | 137 | 4 | 139 | 461 | 76987 | 60129 | 6 / 8 |
+| 8 | 4096 | 23 | 7 | 2 | 9 | 575 | 94208 | 3230 | 28 / 30 |
+| 16 | 0 | 420 | 177 | 5 | 179 | 420 | 0 | 57319 | 7 / 9 |
+| 16 | 167 | 420 | 177 | 5 | 179 | 420 | 70140 | 58159 | 7 / 9 |
+| 16 | 4096 | 23 | 11 | 3 | 13 | 575 | 94208 | 3415 | 29 / 31 |
+| 32 | 0 | 340 | 257 | 6 | 259 | 340 | 0 | 51879 | 8 / 10 |
+| 32 | 167 | 340 | 257 | 6 | 259 | 340 | 56780 | 52559 | 8 / 10 |
+| 32 | 4096 | 23 | 19 | 4 | 21 | 575 | 94208 | 3783 | 30 / 32 |
+
+Index overhead ranges from about 1.5% of the video (9 of 600 slots, large values) to 43%
+(259 slots, 32-byte keys and one-chunk values). Usable value capacity is at most 94,208 bytes
+per 10 minutes. The embedding bitrate does not change: more records consume more windows,
+not more bits per window.
+
+End-to-end HLS tests cover 10 records (height 2) and 33 records (height 3). Larger trees are
+covered by builder and fake-source traversal tests, not by encoded video.

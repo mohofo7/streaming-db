@@ -273,3 +273,53 @@ def test_v2_embedded_rejects_unknown_bootstrap_version_immediately():
     with pytest.raises(UnsupportedVersion):
         reader._embedded('k09')
     assert reader.source.reads == [0]
+
+
+@pytest.mark.parametrize(
+    ('count', 'key_width', 'value_size', 'height', 'pages', 'missing_key'),
+    [
+        (340, 32, 167, 6, 257, '0' * 29 + '1:'),
+        (464, 4, 0, 4, 134, '01:'),
+    ],
+    ids=['32-byte-keys', '4-byte-keys'],
+)
+def test_v2_large_capacity_trees_traverse_with_fake_source(
+        count, key_width, value_size, height, pages, missing_key):
+    value = b'x' * value_size
+
+    def records(record_count):
+        return {f'{index:0{key_width}d}': value for index in range(record_count)}
+
+    snapshot = records(count)
+    layout = build_snapshot(snapshot, 600, 'hybrid')
+    assert (layout.height, layout.pages) == (height, pages)
+    with pytest.raises(CapacityExceeded):
+        build_snapshot(records(count + 1), 600, 'hybrid')
+
+    keys = sorted(snapshot)
+    for key in (keys[0], keys[-1], keys[count // 2]):
+        reader = _embedded_reader(layout.packets, slots=600)
+        entry, snapshot_id, digest = reader._embedded(key)
+        assert reader._record(entry, snapshot_id, digest) == value
+        reads = reader.source.reads
+        assert reads[:2] == [0, 2]
+        assert len(reads) == height + 2
+        assert reads[-1] == entry.start
+        assert reader.source.packets[reads[-1]].kind == 4
+        page_reads = reads[2:-1]
+        assert len(page_reads) == height - 1
+        assert [reader.source.packets[slot].payload[0] for slot in page_reads] == \
+            list(range(height - 2, -1, -1))
+        assert all(2 < slot < 2 + pages for slot in page_reads)
+
+    assert f'{199:0{key_width}d}' < missing_key < f'{200:0{key_width}d}'
+    reader = _embedded_reader(layout.packets, slots=600)
+    with pytest.raises(KeyError):
+        reader._embedded(missing_key)
+    reads = reader.source.reads
+    assert reads[:2] == [0, 2]
+    assert len(reads) == height + 1
+    assert [reader.source.packets[slot].payload[0] for slot in reads[2:]] == \
+        list(range(height - 2, -1, -1))
+    assert all(slot < 2 + pages for slot in reads)
+    assert all(reader.source.packets[slot].kind in (1, 2, 3) for slot in reads)
