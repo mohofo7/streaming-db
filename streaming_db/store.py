@@ -17,6 +17,11 @@ from .packet import IntegrityError, UnsupportedVersion
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
            mode: str = 'hybrid') -> Path:
+    return _encode(cover, records, output, mode)[0]
+
+
+def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
+            mode: str = 'hybrid'):
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -35,17 +40,22 @@ def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
         except OSError:
             shutil.rmtree(output)
             raise
-    return output / 'video.m3u8'
+    return output / 'video.m3u8', layout
+
+
+class ExpectedIdentityMismatch(IntegrityError):
+    """The snapshot does not match the identity pinned by its catalog."""
 
 
 class VideoStore:
     def __init__(self, manifest: str | Path, sidecar: str | Path | None = None,
-                 mode: str = 'hybrid'):
+                 mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None):
         if mode not in MODES:
             raise ValueError('Unknown read mode')
         source_type = MP4Source if urlsplit(str(manifest)).path.endswith('.mp4') else HLSSource
         self.source = source_type(manifest)
         self.sidecar, self.mode = sidecar, mode
+        self.expected = expected
 
     @property
     def stats(self):
@@ -92,7 +102,12 @@ class VideoStore:
         directory = Directory.from_bytes(raw)
         if directory.slots != self.source.slots:
             raise IntegrityError('Directory and media duration disagree')
+        self._check_expected(directory.snapshot, directory.root_digest)
         return directory
+
+    def _check_expected(self, snapshot, root_digest):
+        if self.expected is not None and self.expected != (snapshot, root_digest):
+            raise ExpectedIdentityMismatch('Snapshot does not match expected identity')
 
     def _embedded(self, key):
         try:
@@ -121,6 +136,7 @@ class VideoStore:
 
     def _embedded_v1(self, key, first, first_slot):
         bootstrap, root, digest, slots = None, None, None, None
+        expected_mismatch = False
         for slot in range(first_slot, 2):
             try:
                 packet = first if slot == first_slot else self.source.packet(slot)
@@ -136,6 +152,11 @@ class VideoStore:
                 if (root.kind != 2 or root.snapshot != packet.snapshot
                         or hashlib.sha256(root.payload).digest() != digest):
                     raise IntegrityError('Root identity or digest mismatch')
+                try:
+                    self._check_expected(packet.snapshot, digest)
+                except ExpectedIdentityMismatch:
+                    expected_mismatch = True
+                    continue
                 bootstrap = packet
                 break
             except UnsupportedVersion:
@@ -143,6 +164,8 @@ class VideoStore:
             except IntegrityError:
                 continue
         if bootstrap is None:
+            if expected_mismatch:
+                raise ExpectedIdentityMismatch('Snapshot does not match expected identity')
             raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
         bounds = decode_root(root.payload)
         previous = None
@@ -166,6 +189,7 @@ class VideoStore:
     def _embedded_v2(self, key, first, first_slot):
         bootstrap = root_page = root = digest = None
         slots = pages = height = 0
+        expected_mismatch = False
         for slot in range(first_slot, 2):
             try:
                 packet = first if slot == first_slot else self.source.packet(slot)
@@ -182,6 +206,11 @@ class VideoStore:
                 if (root.snapshot != packet.snapshot
                         or hashlib.sha256(root.payload).digest() != digest):
                     raise IntegrityError('Root identity or digest mismatch')
+                try:
+                    self._check_expected(packet.snapshot, digest)
+                except ExpectedIdentityMismatch:
+                    expected_mismatch = True
+                    continue
                 root_page = decode_v2_page(root.kind, root.payload, height - 1, slots,
                                            2 + pages)
                 bootstrap = packet
@@ -191,6 +220,8 @@ class VideoStore:
             except IntegrityError:
                 continue
         if bootstrap is None:
+            if expected_mismatch:
+                raise ExpectedIdentityMismatch('Snapshot does not match expected identity')
             raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
 
         page, parent_slot, lower_bound = root_page, 2, None
@@ -228,6 +259,178 @@ class VideoStore:
         if entry is None:
             raise KeyError(key)
         return entry, bootstrap.snapshot, digest
+
+    def entries(self) -> list[str]:
+        self.source.begin_read()
+        start = time.monotonic()
+        try:
+            if self.mode != 'embedded':
+                try:
+                    return [entry.key for entry in self._external().entries]
+                except UnsupportedVersion:
+                    raise
+                except IntegrityError:
+                    if self.mode == 'external':
+                        raise
+            return self._embedded_entries()
+        finally:
+            self.stats.elapsed_seconds += time.monotonic() - start
+
+    def _embedded_entries(self):
+        try:
+            first = self.source.packet(0)
+        except IntegrityError:
+            first = None
+        if first is not None and first.kind == 1 and first.payload:
+            profile = first.payload[0]
+            if profile == 1:
+                return self._embedded_entries_v1(first, 0)
+            if profile == 2:
+                return self._embedded_entries_v2(first, 0)
+            raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+        try:
+            second = self.source.packet(1)
+        except IntegrityError as exc:
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt') from exc
+        if second.kind != 1 or not second.payload:
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
+        profile = second.payload[0]
+        if profile == 1:
+            return self._embedded_entries_v1(second, 1)
+        if profile == 2:
+            return self._embedded_entries_v2(second, 1)
+        raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+
+    def _embedded_entries_v1(self, first, first_slot):
+        bootstrap = root = digest = slots = None
+        expected_mismatch = False
+        for slot in range(first_slot, 2):
+            try:
+                packet = first if slot == first_slot else self.source.packet(slot)
+                if packet.kind != 1 or len(packet.payload) != BOOTSTRAP.size:
+                    raise IntegrityError('Not a bootstrap packet')
+                profile, mode, slots, root_slot, digest = BOOTSTRAP.unpack(packet.payload)
+                if profile not in (1, 2):
+                    raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+                if (profile != 1 or mode not in (1, 2) or slots != self.source.slots
+                        or root_slot != 2):
+                    raise IntegrityError('Unsupported bootstrap or duration mismatch')
+                root = self.source.packet(root_slot)
+                if (root.kind != 2 or root.snapshot != packet.snapshot
+                        or hashlib.sha256(root.payload).digest() != digest):
+                    raise IntegrityError('Root identity or digest mismatch')
+                try:
+                    self._check_expected(packet.snapshot, digest)
+                except ExpectedIdentityMismatch:
+                    expected_mismatch = True
+                    continue
+                bootstrap = packet
+                break
+            except UnsupportedVersion:
+                raise
+            except IntegrityError:
+                continue
+        if bootstrap is None:
+            if expected_mismatch:
+                raise ExpectedIdentityMismatch('Snapshot does not match expected identity')
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
+        bounds = decode_root(root.payload)
+        entries = []
+        previous = None
+        minimum = 3 + len(bounds)
+        for last_key, leaf_slot, leaf_digest in bounds:
+            leaf = self.source.packet(leaf_slot)
+            if (leaf.kind != 3 or leaf.snapshot != bootstrap.snapshot
+                    or hashlib.sha256(leaf.payload).digest()[:16] != leaf_digest):
+                raise IntegrityError('Leaf identity or digest mismatch')
+            leaf_entries = decode_leaf(leaf.payload)
+            _validate_entries(leaf_entries, slots, minimum)
+            if (leaf_entries[-1].key != last_key
+                    or (previous is not None and leaf_entries[0].key <= previous)):
+                raise IntegrityError('Leaf does not match root key range')
+            entries.extend(leaf_entries)
+            previous = last_key
+        _validate_entries(entries, slots, minimum)
+        return [entry.key for entry in entries]
+
+    def _embedded_entries_v2(self, first, first_slot):
+        bootstrap = root_page = root = digest = None
+        slots = pages = height = 0
+        expected_mismatch = False
+        for slot in range(first_slot, 2):
+            try:
+                packet = first if slot == first_slot else self.source.packet(slot)
+                if packet.kind != 1 or len(packet.payload) != BOOTSTRAP2.size:
+                    raise IntegrityError('Not a v2 bootstrap packet')
+                profile, mode, slots, pages, height, digest = BOOTSTRAP2.unpack(packet.payload)
+                if profile not in (1, 2):
+                    raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
+                if (profile != 2 or mode not in (1, 2) or slots != self.source.slots
+                        or not 1 <= height <= MAX_HEIGHT
+                        or not 1 <= pages <= slots - 2):
+                    raise IntegrityError('Invalid v2 bootstrap or duration mismatch')
+                root = self.source.packet(2)
+                if (root.snapshot != packet.snapshot
+                        or hashlib.sha256(root.payload).digest() != digest):
+                    raise IntegrityError('Root identity or digest mismatch')
+                try:
+                    self._check_expected(packet.snapshot, digest)
+                except ExpectedIdentityMismatch:
+                    expected_mismatch = True
+                    continue
+                root_page = decode_v2_page(root.kind, root.payload, height - 1, slots,
+                                           2 + pages)
+                bootstrap = packet
+                break
+            except UnsupportedVersion:
+                raise
+            except IntegrityError:
+                continue
+        if bootstrap is None:
+            if expected_mismatch:
+                raise ExpectedIdentityMismatch('Snapshot does not match expected identity')
+            raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
+
+        visited = {2}
+
+        def walk(page, parent_slot, lower_bound):
+            if page.level == 0:
+                entries = page.entries
+                first_key, last_key = entries[0].key, entries[-1].key
+                if lower_bound is not None and first_key <= lower_bound:
+                    raise IntegrityError('Page key range crosses previous separator')
+                return first_key, last_key, entries
+            first_key = None
+            previous = lower_bound
+            entries = []
+            for child in page.children:
+                if (child.slot <= parent_slot or child.slot >= 2 + pages
+                        or child.slot in visited):
+                    raise IntegrityError('Child page slot is outside canonical tree region')
+                visited.add(child.slot)
+                packet = self.source.packet(child.slot)
+                if (packet.snapshot != bootstrap.snapshot
+                        or hashlib.sha256(packet.payload).digest()[:16] != child.digest):
+                    raise IntegrityError('Child page identity or digest mismatch')
+                child_page = decode_v2_page(packet.kind, packet.payload, page.level - 1, slots,
+                                            2 + pages)
+                child_first, child_last, child_entries = walk(
+                    child_page, child.slot, previous)
+                if child_last != child.last_key:
+                    raise IntegrityError('Child last key does not match its separator')
+                if previous is not None and child_first <= previous:
+                    raise IntegrityError('Child key range crosses previous separator')
+                if first_key is None:
+                    first_key = child_first
+                previous = child_last
+                entries.extend(child_entries)
+            return first_key, previous, entries
+
+        _, _, entries = walk(root_page, 2, None)
+        if len(visited) != pages:
+            raise IntegrityError('Canonical tree page count mismatch')
+        _validate_entries(entries, slots, 2 + pages)
+        return [entry.key for entry in entries]
 
     def _record(self, entry, snapshot, digest):
         chunks = []

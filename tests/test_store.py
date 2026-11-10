@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from streaming_db.index import BOOTSTRAP2, CapacityExceeded, MODES, build_snapshot
-from streaming_db.media import cover_profile
+from streaming_db.media import ReadStats, cover_profile
 from streaming_db.packet import IntegrityError, Packet, UnsupportedVersion
 from streaming_db.store import VideoStore, encode
 
@@ -125,10 +125,14 @@ class _PacketSource:
         self.packets = packets
         self.slots = slots
         self.reads = []
+        self.stats = ReadStats()
 
     def packet(self, slot):
         self.reads.append(slot)
         return self.packets[slot]
+
+    def begin_read(self):
+        pass
 
 
 def _records(count=10):
@@ -138,6 +142,9 @@ def _records(count=10):
 def _embedded_reader(packets, slots=18):
     reader = object.__new__(VideoStore)
     reader.source = _PacketSource(packets, slots)
+    reader.mode = 'embedded'
+    reader.sidecar = None
+    reader.expected = None
     return reader
 
 
@@ -323,3 +330,58 @@ def test_v2_large_capacity_trees_traverse_with_fake_source(
         list(range(height - 2, -1, -1))
     assert all(slot < 2 + pages for slot in reads)
     assert all(reader.source.packets[slot].kind in (1, 2, 3) for slot in reads)
+
+
+@pytest.mark.parametrize('version', [1, 2])
+def test_video_store_entries_walks_all_embedded_pages(version):
+    records = _records(6)
+    layout = build_snapshot(records, 18, 'embedded', version=version)
+    reader = _embedded_reader(layout.packets)
+    reader.expected = (layout.directory.snapshot, layout.directory.root_digest)
+    assert reader.entries() == sorted(records)
+
+
+def test_video_store_expected_identity_rejects_embedded_snapshot(snapshot):
+    folder, mode = snapshot
+    reader = VideoStore(folder / 'video.m3u8', mode=mode, expected=(bytes(16), bytes(32)))
+    with pytest.raises(IntegrityError):
+        reader.get('a')
+
+
+def test_encode_internal_helper_returns_layout_and_public_encode_contract(
+        cover, tmp_path, monkeypatch):
+    from streaming_db import store
+
+    def fake_encode_media(source, folder, packets, fps, slots):
+        (folder / 'video.m3u8').write_text('#EXTM3U\\n')
+
+    monkeypatch.setattr(store, 'encode_media', fake_encode_media)
+    output = tmp_path / 'snapshot'
+    manifest, layout = store._encode(cover, {'a': b'alpha'}, output, mode='embedded')
+    assert manifest == output / 'video.m3u8'
+    assert layout.directory.entries == build_snapshot(
+        {'a': b'alpha'}, 18, 'embedded').directory.entries
+    assert (output / 'video.m3u8').read_text() == '#EXTM3U\\n'
+
+
+def test_encode_removes_partial_output_on_copy_failure(cover, tmp_path, monkeypatch):
+    from streaming_db import store
+
+    output = tmp_path / 'snapshot'
+
+    def fake_encode_media(source, folder, packets, fps, slots):
+        (folder / 'media.ts').write_bytes(b'media')
+        (folder / 'video.m3u8').write_bytes(b'#EXTM3U')
+
+    monkeypatch.setattr(store, 'encode_media', fake_encode_media)
+    original_replace = store.os.replace
+
+    def fail_manifest(source, target):
+        if target == output / 'video.m3u8':
+            raise OSError('injected copy failure')
+        return original_replace(source, target)
+
+    monkeypatch.setattr(store.os, 'replace', fail_manifest)
+    with pytest.raises(OSError, match='copy failure'):
+        store._encode(cover, {'a': b'alpha'}, output, mode='embedded')
+    assert not output.exists()
