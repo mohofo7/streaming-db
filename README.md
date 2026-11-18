@@ -81,7 +81,8 @@ existing record is checked to establish media identity before reporting absence.
 ## Immutable datasets
 
 For pinned snapshot versions, record-level CRUD, rollback, and the single-writer catalog
-guarantees, see [docs/datasets.md](docs/datasets.md).
+guarantees, see [docs/datasets.md](docs/datasets.md). The typed `ModelSchema`/`ModelStore`
+layer over the same key space is documented in [docs/models.md](docs/models.md).
 
 ## On-video layout and random access
 

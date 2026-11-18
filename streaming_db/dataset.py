@@ -34,6 +34,18 @@ class StaleHead(CatalogError):
     """The catalog head changed since the caller's expected version."""
 
 
+class UnknownDatasetVersion(KeyError):
+    """The requested version is absent from the opened catalog."""
+
+
+class DuplicateRecord(ValueError):
+    """The key already exists in the current snapshot."""
+
+
+class CatalogCapacityExceeded(CatalogError, CapacityExceeded):
+    """The immutable catalog has reached a profile limit."""
+
+
 class VersionedStore(Protocol):
     @property
     def head(self) -> int: ...
@@ -66,7 +78,7 @@ def _catalog_with_checksum(value):
     catalog['checksum'] = hashlib.sha256(_canonical(catalog)).hexdigest()
     raw = _canonical(catalog)
     if len(raw) > MAX_CATALOG_BYTES:
-        raise CatalogError('Catalog exceeds 1 MiB')
+        raise CatalogCapacityExceeded('Catalog exceeds 1 MiB')
     _parse_catalog(raw)
     return catalog
 
@@ -193,7 +205,7 @@ def _writer_lock(folder):
 def _publish_catalog(folder, catalog):
     raw = _canonical(catalog)
     if len(raw) > MAX_CATALOG_BYTES:
-        raise CatalogError('Catalog exceeds 1 MiB')
+        raise CatalogCapacityExceeded('Catalog exceeds 1 MiB')
     temporary = Path(folder) / f'catalog.json.tmp-{uuid.uuid4().hex}'
     try:
         with temporary.open('xb') as target:
@@ -331,7 +343,7 @@ class Dataset:
         if version is None:
             version = self.head
         if type(version) is not int or not 1 <= version <= len(self._catalog['versions']):
-            raise KeyError(version)
+            raise UnknownDatasetVersion(version)
         return self._catalog['versions'][version - 1]
 
     def _store(self, row):
@@ -408,11 +420,11 @@ class Dataset:
                     f'Expected head {expected_head}, current head is {catalog["head"]}')
             version = len(catalog['versions']) + 1
             if version > MAX_VERSIONS:
-                raise CatalogError('Catalog version limit reached')
+                raise CatalogCapacityExceeded('Catalog version limit reached')
             cover = self._verified_cover(catalog)
             records = self._current_records(catalog)
             if must_absent is not None and must_absent in records:
-                raise ValueError(f'Record already exists: {must_absent}')
+                raise DuplicateRecord(f'Record already exists: {must_absent}')
             if must_present is not None and must_present not in records:
                 raise KeyError(must_present)
             for key in deletes:
@@ -466,7 +478,7 @@ class Dataset:
             if type(version) is not int or not 1 <= version <= len(catalog['versions']):
                 raise KeyError(version)
             if len(catalog['versions']) >= MAX_VERSIONS:
-                raise CatalogError('Catalog version limit reached')
+                raise CatalogCapacityExceeded('Catalog version limit reached')
             self._verified_cover(catalog)
             target = catalog['versions'][version - 1]
             next_version = len(catalog['versions']) + 1
