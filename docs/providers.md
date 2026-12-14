@@ -16,7 +16,7 @@ research only; no code depends on it yet.
    segment format is unworkable. It also documents a DASH manifest, which exercises the
    Phase 2 DASH reader against a real service.
 
-This needs the user's sign-off before Phase 7 builds a real adapter.
+**Signed off by the user on 2026-12-14: Mux.**
 
 ## YouTube: go for survival, no-go for streaming reads
 
