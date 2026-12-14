@@ -111,13 +111,16 @@ V2 supports **1–32 UTF-8 bytes/key**, **0–4096 bytes/value**, and **1–600 
 of records is derived from the canonical page and data-slot capacity. Legacy v1 snapshots retain
 the **1–6 unique key** limit. Over-capacity inputs are rejected before output is created.
 
-This is actual seekable **HLS VOD**, not a forward-only pipe pretending to seek. The constrained
-reader rejects live/master/encrypted/byte-range/discontinuous playlists and absolute or escaping
-segment URIs. It fetches only explicitly required same-origin segments, with byte/request/decode
-limits and timeouts; downloaded bytes are decoded locally without giving FFmpeg network access.
+This is actual seekable **HLS VOD**, not a forward-only pipe pretending to seek. The snapshot's
+own one-second playlist uses a strict reader that fetches exactly one segment per window. The
+readers fetch only same-origin segments that are needed, with byte/request/decode limits and
+timeouts; downloaded bytes are decoded locally without giving FFmpeg network access.
 An HTTP-hosted H.264 MP4 can be read the same way with validated byte-range requests
-([docs/mp4-range.md](docs/mp4-range.md)). Other segment durations, arbitrary platform streams,
-resizing, cropping and variable-rate/timeline-changing transformations are not supported yet.
+([docs/mp4-range.md](docs/mp4-range.md)). Platform-style renditions also work: HLS with any
+segment length (MPEG-TS or fMP4, byte ranges, a master playlist with an explicit 1280×720
+choice), static DASH (`SegmentTemplate`, `SegmentList`, `SegmentBase` + `sidx`), GOPs that do
+not line up with windows, and H.264/HEVC/VP9/AV1. See [docs/transports.md](docs/transports.md).
+Resizing, cropping and variable-rate/timeline-changing transformations are not supported yet.
 
 `ReadStats` is cumulative since reader construction: application response-body bytes (or file
 bytes for a local source), requests, segment slots, decoded frame count and lookup time. It is

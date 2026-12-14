@@ -126,7 +126,7 @@ def _coalesced_video_ranges(path, slots):
 @contextmanager
 def serve(folder, *, forbidden=(), ignore_range=False, bad_content_range=False,
           wrong_start=False, truncate=False, change_etag_after=None,
-          no_validators=False):
+          no_validators=False, allowed=None):
     folder = Path(folder)
     state = {
         'transfers': [],
@@ -147,6 +147,10 @@ def serve(folder, *, forbidden=(), ignore_range=False, bad_content_range=False,
                 return
             raw = path.read_bytes()
             relative = '/' + path.relative_to(folder).as_posix()
+            if allowed is not None and relative not in allowed:
+                state['forbidden_hits'].append(relative)
+                self.send_error(403)
+                return
             range_header = self.headers.get('Range')
             if range_header is None:
                 body = raw

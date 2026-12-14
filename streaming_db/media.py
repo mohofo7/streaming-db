@@ -5,10 +5,11 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from fractions import Fraction
+from http.client import IncompleteRead
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import numpy as np
 
@@ -19,6 +20,8 @@ from .packet import IntegrityError, Packet, encode_packet
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
 MAX_MANIFEST_BYTES = 128 * 1024
 SAMPLES_PER_WINDOW = 8
+
+_CONTENT_RANGE = re.compile(r'bytes (\d+)-(\d+)/(\d+)\Z')
 
 
 class MediaError(IntegrityError):
@@ -56,6 +59,7 @@ class _BoundedSource:
             self.manifest = str(Path(self.manifest).resolve())
         self.stats = ReadStats()
         self._request_base = 0
+        self._ranged = {}
 
     def begin_read(self):
         self._request_base = len(self.stats.requests)
@@ -87,6 +91,104 @@ class _BoundedSource:
             raise MediaError('Resource exceeds byte budget')
         return raw
 
+    def fetch_range(self, location: str, start: int, end: int) -> bytes:
+        """One validated HTTP 206 range, bound to a single unchanged resource."""
+        total_size, known_identity = self._ranged.get(location, (None, None))
+        if start < 0 or end < start:
+            raise MediaError('Invalid byte range')
+        if total_size is not None and start > total_size - 1:
+            raise MediaError('Range starts beyond resource')
+        if total_size is not None and end > total_size - 1:
+            raise MediaError('Range ends beyond resource')
+        if len(self.stats.requests) - self._request_base >= 64:
+            raise MediaError('Per-lookup request budget exceeded')
+        if not self.remote:
+            return self._local_range(location, start, end)
+        original, target = urlsplit(self.manifest), urlsplit(location)
+        if (original.scheme, original.netloc) != (target.scheme, target.netloc):
+            raise MediaError('Cross-origin playlist resources are not supported')
+        path = urlsplit(location).path or '/'
+        self.stats.requests.append(f'{path} bytes={start}-{end}')
+        request = Request(location, headers={
+            'Range': f'bytes={start}-{end}',
+            'Accept-Encoding': 'identity',
+        })
+        if known_identity is not None:
+            etag, _ = known_identity
+            if etag is not None and not etag.startswith('W/'):
+                request.add_header('If-Match', etag)
+        opener = build_opener(_NoRedirect())
+        try:
+            response = opener.open(request, timeout=10)
+        except HTTPError as exc:
+            exc.close()
+            raise MediaError('HTTP Range request failed') from exc
+        except (OSError, URLError) as exc:
+            raise MediaError('Cannot fetch requested range') from exc
+        with response:
+            if response.status == 200:
+                raise UnsupportedRandomAccess('Server ignored Range')
+            if response.status != 206:
+                raise MediaError('Expected HTTP 206 for byte range')
+            content_type = response.headers.get('Content-Type', '').lower()
+            if 'multipart/byteranges' in content_type:
+                raise MediaError('Multipart byte ranges are not supported')
+            match = _CONTENT_RANGE.fullmatch(response.headers.get('Content-Range', ''))
+            if match is None:
+                raise MediaError('Malformed Content-Range')
+            response_start, response_end, total = map(int, match.groups())
+            expected_end = min(end, total - 1)
+            if response_start != start or response_end != expected_end:
+                raise MediaError('Content-Range does not match request')
+            if total > np.iinfo(np.int64).max:
+                raise MediaError('MP4 resource exceeds supported integer range')
+            if total_size is not None and total != total_size:
+                raise MediaError('Resource changed during read')
+            identity = (response.headers.get('ETag'), response.headers.get('Last-Modified'))
+            if known_identity is None:
+                if identity == (None, None):
+                    raise UnsupportedRandomAccess(
+                        'No validator to bind range responses to one resource')
+                self._ranged[location] = (total, identity)
+            elif identity != known_identity:
+                raise MediaError('Resource changed during read')
+            expected_length = response_end - response_start + 1
+            content_length = response.headers.get('Content-Length')
+            if content_length is not None:
+                try:
+                    if int(content_length) != expected_length:
+                        raise MediaError('Content-Length does not match range')
+                except ValueError as exc:
+                    raise MediaError('Invalid Content-Length') from exc
+            try:
+                body = response.read(expected_length + 1)
+            except IncompleteRead as exc:
+                self.stats.bytes_received += len(exc.partial)
+                raise MediaError('Truncated range response') from exc
+            except OSError as exc:
+                raise MediaError('Cannot read range response') from exc
+            self.stats.bytes_received += len(body)
+            if len(body) != expected_length:
+                raise MediaError('Truncated range response')
+            return body
+
+
+    def _local_range(self, location: str, start: int, end: int) -> bytes:
+        self.stats.requests.append(f'{Path(location).name} bytes={start}-{end}')
+        path = Path(location)
+        if path.resolve().parent != Path(self.manifest).parent:
+            raise MediaError('Resource escapes manifest directory')
+        try:
+            with path.open('rb') as source:
+                source.seek(start)
+                raw = source.read(end - start + 1)
+        except OSError as exc:
+            raise MediaError('Cannot fetch requested resource') from exc
+        self.stats.bytes_received += len(raw)
+        if len(raw) != end - start + 1:
+            raise MediaError('Range ends beyond resource')
+        return raw
+
     def sibling(self, name: str) -> str:
         return (urljoin(self.manifest, name) if self.remote
                 else str(Path(self.manifest).parent / name))
@@ -111,9 +213,11 @@ def probe(path: Path) -> dict:
 class HLSSource(_BoundedSource):
     """Constrained one-second MPEG-TS HLS VOD; media bytes never contain a DB sidecar."""
 
-    def __init__(self, manifest: str | Path):
+    def __init__(self, manifest: str | Path, raw: bytes | None = None):
         super().__init__(manifest)
-        self.segments = self._parse(self.fetch(self.manifest, MAX_MANIFEST_BYTES))
+        if raw is None:
+            raw = self.fetch(self.manifest, MAX_MANIFEST_BYTES)
+        self.segments = self._parse(raw)
         self.slots = len(self.segments)
         self.codec = DCTCodec()
 
