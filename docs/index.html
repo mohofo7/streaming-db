@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>streaming-db: key/value data inside ordinary video pixels</title>
+<meta name="description" content="Experimental immutable key/value storage hidden in the pixels of a playable video, read back with bounded random access over HLS or HTTP MP4.">
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #2a313c; --text: #e6edf3; --muted: #9aa4b2;
+    --accent: #f0b429; --ok: #3fb950; --bad: #f85149; --warn: #d29922; --code: #0b0f14;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(13,17,23,.92);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; gap: 20px; align-items: center; height: 56px; overflow-x: auto; }
+  nav .brand { font-family: var(--mono); font-weight: 700; color: var(--text); text-decoration: none;
+    margin-right: auto; white-space: nowrap; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  nav a:hover { color: var(--text); }
+
+  header.hero { padding: 88px 0 56px; position: relative; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: 0; opacity: .18; pointer-events: none;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 8px 8px; mask-image: radial-gradient(ellipse at 70% 30%, #000 0%, transparent 65%); }
+  .tag { display: inline-block; font: 600 12px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase;
+    color: var(--warn); border: 1px solid var(--warn); border-radius: 999px; padding: 6px 10px; }
+  h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.1; margin: 20px 0 16px; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { font-size: 19px; color: var(--muted); max-width: 720px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; font-weight: 600; text-decoration: none;
+    border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+  .btn.primary { background: var(--accent); color: #111; border-color: var(--accent); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 48px; }
+  .fact { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 16px; }
+  .fact b { display: block; font: 700 26px/1.2 var(--mono); color: var(--text); }
+  .fact span { color: var(--muted); font-size: 14px; }
+
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 30px; margin: 0 0 8px; letter-spacing: -.01em; }
+  h3 { font-size: 19px; margin: 28px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 20px; background: var(--panel); }
+  .step .n { font: 700 13px var(--mono); color: var(--accent); }
+  .step h3 { margin: 6px 0 8px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  pre { position: relative; background: var(--code); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); margin: 0 0 16px; }
+  code { font-family: var(--mono); font-size: .92em; }
+  :not(pre) > code { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+  .c { color: #7d8590; } .k { color: #ff7b72; } .s { color: #a5d6ff; } .o { color: #7ee787; }
+  .copy { position: absolute; top: 8px; right: 8px; font: 12px var(--mono); color: var(--muted);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+  .copy:hover { color: var(--text); }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+    padding: 10px 14px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  [role="tabpanel"][hidden] { display: none; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { background: var(--panel); color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-family: var(--mono); text-align: right; }
+  th.num { text-align: right; }
+  .ok { color: var(--ok); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .bars { border: 1px solid var(--line); border-radius: 10px; padding: 20px; background: var(--panel); margin-bottom: 12px; }
+  .bar { display: grid; grid-template-columns: 210px 1fr 120px; gap: 12px; align-items: center; margin: 10px 0; font-size: 14px; }
+  .bar .track { background: var(--code); border-radius: 4px; height: 22px; }
+  .bar .fill { height: 100%; border-radius: 4px; background: var(--accent); }
+  .bar .fill.alt { background: #8b949e; }
+  .bar .v { font-family: var(--mono); text-align: right; }
+  @media (max-width: 640px) { .bar { grid-template-columns: 1fr; gap: 4px; } .bar .v { text-align: left; } }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 20px; background: var(--panel); }
+  .card ul { margin: 0; padding-left: 20px; color: var(--muted); }
+  .card li { margin: 6px 0; }
+  .card h3 { margin-top: 0; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<nav aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top">streaming-db</a>
+    <a href="#how">How it works</a>
+    <a href="#examples">Examples</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="#run">Run it</a>
+    <a href="#limits">Limits</a>
+    <a href="https://github.com/mohofo7/streaming-db">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="tag">Research prototype · v0.1.0</span>
+    <h1>A key/value store hidden <em>inside the pixels</em> of an ordinary video.</h1>
+    <p class="lede">streaming-db writes records into a playable video, then reads any single key back from a
+      seekable stream (HLS VOD or HTTP MP4) by fetching only the one-second segments that hold it.
+      No QR frames, subtitles or container metadata carry the data.</p>
+    <div class="cta">
+      <a class="btn primary" href="#run">Run it locally</a>
+      <a class="btn" href="#examples">See examples</a>
+      <a class="btn" href="https://github.com/mohofo7/streaming-db">View source</a>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>167 B/s</b><span>nominal value bytes per occupied second of video</span></div>
+      <div class="fact"><b>RS(255,223)</b><span>corrects 16 bad bytes per packet; SHA-256 per record</span></div>
+      <div class="fact"><b>1 segment</b><span>fetched for a cold external-index read of one small record</span></div>
+      <div class="fact"><b>271 tests</b><span>passing on the current main branch</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Data lives in the luma DCT coefficients of each frame. The address of a record is a
+      time window in the video, not a byte offset, so a re-encoded rendition with the same timeline still works.</p>
+    <div class="steps">
+      <div class="step"><div class="n">01 · Encode</div><h3>Pack records into packets</h3>
+        <p>Keys are sorted and split into 255-byte Reed–Solomon codewords, one per one-second window,
+          with a CRC32 frame check and a SHA-256 per value.</p></div>
+      <div class="step"><div class="n">02 · Embed</div><h3>Modulate 8×8 DCT blocks</h3>
+        <p>Each bit goes into six scattered 8×8 luma DCT blocks and is repeated across the frames of its
+          window. The result is a normal H.264 HLS playlist with audio kept.</p></div>
+      <div class="step"><div class="n">03 · Index</div><h3>Sidecar, in-video, or both</h3>
+        <p>The key directory is stored in <code>index.json</code> (external), in the pixels themselves
+          (embedded), or both (hybrid, the default).</p></div>
+      <div class="step"><div class="n">04 · Read</div><h3>Fetch only what's needed</h3>
+        <p>A lookup walks the index to the record's windows, downloads just those segments, decodes up to
+          eight frames each locally, and checks every hash before returning bytes.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="examples">
+  <div class="wrap">
+    <h2>Examples</h2>
+    <p class="sub">Every snippet below was run against the current code on a 1280×720, 24 fps cover video.
+      Values are arbitrary bytes.</p>
+
+    <div class="tabs" role="tablist" aria-label="Example type">
+      <button role="tab" id="t-cli" aria-controls="p-cli" aria-selected="true">CLI</button>
+      <button role="tab" id="t-py" aria-controls="p-py" aria-selected="false" tabindex="-1">Python API</button>
+      <button role="tab" id="t-ds" aria-controls="p-ds" aria-selected="false" tabindex="-1">Versioned datasets</button>
+      <button role="tab" id="t-mp4" aria-controls="p-mp4" aria-selected="false" tabindex="-1">HTTP MP4</button>
+    </div>
+
+    <div role="tabpanel" id="p-cli" aria-labelledby="t-cli">
+<pre><code><span class="c"># 1. Records: JSON object of key -> base64 value</span>
+python -c 'import json,base64; print(json.dumps({"id:42":base64.b64encode(b"hello").decode()}))' &gt; records.json
+
+<span class="c"># 2. Embed them into your own 1280x720 cover (output parent must exist)</span>
+mkdir -p artifacts
+streaming-db encode --cover cover.mp4 --records records.json \
+  --output artifacts/snapshot --index-mode hybrid
+
+<span class="c"># 3. Serve the HLS output and read one key back from the stream</span>
+python -m http.server 8000 --bind 127.0.0.1 --directory artifacts/snapshot
+streaming-db get http://127.0.0.1:8000/video.m3u8 id:42 --mode embedded --output value.bin
+streaming-db verify http://127.0.0.1:8000/video.m3u8 --records records.json</code></pre>
+      <p class="note">Read stats are printed to stderr as JSON. On our 12-second test cover, the embedded
+        <code>get</code> above fetched the playlist plus 3 segments (1,915,681 bytes) in 1.13 s; <code>verify</code>
+        with the sidecar fetched 1 segment (653,394 bytes) in 0.37 s.</p>
+    </div>
+
+    <div role="tabpanel" id="p-py" aria-labelledby="t-py" hidden>
+<pre><code><span class="k">from</span> streaming_db.store <span class="k">import</span> VideoStore, encode
+
+encode(<span class="s">"cover.mp4"</span>,
+       {<span class="s">"user:1"</span>: <span class="s">b'{"name":"Ada"}'</span>, <span class="s">"user:2"</span>: <span class="s">b'{"name":"Linus"}'</span>},
+       <span class="s">"snap"</span>, mode=<span class="s">"hybrid"</span>)
+
+<span class="c"># Start from the video alone: no sidecar, no cached directory</span>
+reader = VideoStore(<span class="s">"snap/video.m3u8"</span>, mode=<span class="s">"embedded"</span>)
+reader.get(<span class="s">"user:2"</span>)   <span class="c"># b'{"name":"Linus"}'</span>
+reader.stats           <span class="c"># ReadStats(bytes_received=..., requests=[...], segment_slots=[0, 2, 11], ...)</span>
+
+reader.get(<span class="s">"user:3"</span>)   <span class="c"># KeyError: missing keys never trigger a full scan</span>
+                       <span class="c"># damaged or mismatched media raises IntegrityError</span></code></pre>
+    </div>
+
+    <div role="tabpanel" id="p-ds" aria-labelledby="t-ds" hidden>
+<pre><code><span class="k">from</span> streaming_db.dataset <span class="k">import</span> Dataset
+
+ds = Dataset.create(<span class="s">"ds"</span>, <span class="s">"cover.mp4"</span>, {<span class="s">"user:1"</span>: <span class="s">b"v1"</span>}, mode=<span class="s">"hybrid"</span>)
+ds.update(<span class="s">"user:1"</span>, <span class="s">b"v2"</span>)         <span class="c"># publishes snapshot v2; v1 is never edited</span>
+
+ds.head                            <span class="c"># 2</span>
+ds.get(<span class="s">"user:1"</span>)                   <span class="c"># b'v2'</span>
+ds.get(<span class="s">"user:1"</span>, version=<span class="o">1</span>)        <span class="c"># b'v1'  (pinned read)</span>
+
+ds.rollback(<span class="o">1</span>)                     <span class="c"># appends v3 pointing at v1's snapshot, no re-encode</span>
+ds.get(<span class="s">"user:1"</span>)                   <span class="c"># b'v1'
+
+# Batch changes: every write re-encodes the whole snapshot and reads it back</span>
+ds.apply(puts={<span class="s">"user:2"</span>: <span class="s">b"..."</span>}, deletes=[<span class="s">"user:1"</span>])</code></pre>
+      <p class="note">Single local writer with an exclusive lock file and atomic catalog publication. Readers can also
+        open a dataset over HTTP (read-only). Details in <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/datasets.md">docs/datasets.md</a>.</p>
+    </div>
+
+    <div role="tabpanel" id="p-mp4" aria-labelledby="t-mp4" hidden>
+<pre><code><span class="c"># Read straight from an HTTP-hosted H.264 MP4 with validated byte-range requests.
+# index.json is resolved next to the .mp4; embedded mode needs only the MP4.</span>
+streaming-db get https://example.org/snapshot/video.mp4 id:42 --mode external</code></pre>
+      <p class="note">The reader fetches <code>moov</code> in one range, maps the window to samples, and requests
+        only those byte ranges. A server that ignores <code>Range</code> is rejected rather than downloaded in full.
+        See <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/mp4-range.md">docs/mp4-range.md</a>.</p>
+    </div>
+
+    <h3>Index modes</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Mode</th><th>What's written</th><th>How it reads</th></tr></thead>
+      <tbody>
+        <tr><td><code>external</code></td><td>Data in pixels, directory only in <code>index.json</code></td><td>Sidecar required; checks snapshot identity before returning</td></tr>
+        <tr><td><code>embedded</code></td><td>Data and directory in pixels, no sidecar</td><td>Starts from the video alone</td></tr>
+        <tr><td><code>hybrid</code> (default)</td><td>Both copies of the same directory</td><td>Prefers sidecar, bounded fallback to the embedded directory</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="benchmarks">
+  <div class="wrap">
+    <h2>Benchmarks</h2>
+    <p class="sub">All numbers are measured, not projected. They come from <code>scripts/benchmark.py</code>, which builds a
+      no-data reference and a marked snapshot through the same pipeline, re-encodes both, and reads every record over a
+      real loopback HTTP server. SSIM/PSNR are objective distortion measures, <strong>not</strong> evidence that the
+      watermark is invisible to people.</p>
+
+    <h3>Cold read of the last record vs. downloading the whole video</h3>
+    <p class="note">32-second 720p/24 fps excerpt of <i>Big Buck Bunny</i>, 716 payload bytes, after an additional H.264 CRF 23
+      re-encode (from the README). Byte counts include the playlist and sidecar.</p>
+    <div class="bars" role="img" aria-label="External read 661,814 bytes, embedded read 2,206,969 bytes, all media 9,950,652 bytes">
+      <div class="bar"><span>External index (1 segment)</span><div class="track"><div class="fill" style="width:6.65%"></div></div><span class="v">661,814 B</span></div>
+      <div class="bar"><span>Embedded index (4 segments)</span><div class="track"><div class="fill" style="width:22.18%"></div></div><span class="v">2,206,969 B</span></div>
+      <div class="bar"><span>All media segments</span><div class="track"><div class="fill alt" style="width:100%"></div></div><span class="v">9,950,652 B</span></div>
+    </div>
+
+    <h3>Four-clip robustness corpus</h3>
+    <p class="note">From <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/robustness-results.md">docs/robustness-results.md</a>:
+      12 s clips at 1280×720/24 fps (two <i>Big Buck Bunny</i> excerpts, one <i>Tears of Steel</i> excerpt, one flat synthetic gray),
+      716-byte three-record hybrid snapshot, FFmpeg 4.4.2.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Transformation</th><th>Exact recovery</th><th>HLS read (all 3 modes)</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Baseline, H.264 CRF 18 / 23</td><td>4/4 clips, 0 raw bit errors</td><td class="ok">Pass</td><td>Supported</td></tr>
+        <tr><td>H.264 CRF 28</td><td>4/4 clips, 0 raw bit errors</td><td class="ok">Pass</td><td>Supported (stress)</td></tr>
+        <tr><td>CRF 23 re-encoded 2× and 3×</td><td>4/4 clips, 0 raw bit errors</td><td class="ok">Pass</td><td>Supported</td></tr>
+        <tr><td>Frame rate changed to 30 fps</td><td>4/4 clips</td><td class="ok">Pass</td><td>Supported</td></tr>
+        <tr><td>HEVC, closed GOP, 1 s keyframes</td><td>4/4 clips, 0 raw bit errors</td><td class="ok">Pass</td><td>Supported in this config</td></tr>
+        <tr><td>VP9, AV1</td><td>4/4 clips (offline decode)</td><td>Not measured</td><td>Diagnostic only</td></tr>
+        <tr><td>Half resolution (640×360)</td><td>—</td><td class="bad">Fail</td><td>Unsupported</td></tr>
+        <tr><td>Crop 16 px + rescale</td><td>0/10 packets (~50% bits wrong)</td><td class="bad">Fail</td><td>Fails</td></tr>
+        <tr><td>YouTube / provider transcodes</td><td colspan="2">Not tested</td><td>Untested</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">On the natural clips, whole-clip SSIM stayed at 0.955–0.965 and PSNR at 38.6–41.6 dB; marked media was
+      about 18–58% larger than the matched clean media.</p>
+
+    <h3>Fresh run for this page</h3>
+    <p class="note">Re-measured on 2026-12-14 (Linux x86_64, Python 3.13, FFmpeg 6.1.1) with a <strong>synthetic</strong> 12 s
+      1280×720/24 fps cover (FFmpeg <code>testsrc2</code>), because the licensed corpus could not be downloaded from that machine.
+      Same 716-byte, three-record hybrid snapshot in 8 occupied windows. Read times are over loopback, so they show decode cost,
+      not real network latency.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Case</th><th>Result</th><th class="num">Exact packets</th><th class="num">SSIM whole / worst</th><th class="num">PSNR</th>
+        <th class="num">Cold last read, external</th><th class="num">embedded</th><th class="num">Size overhead</th></tr></thead>
+      <tbody>
+        <tr><td>baseline</td><td class="ok">passed</td><td class="num">8/8</td><td class="num">0.956 / 0.933</td><td class="num">42.2 dB</td><td class="num">618,497 B · 0.34 s</td><td class="num">1,848,753 B · 0.93 s</td><td class="num">13.1%</td></tr>
+        <tr><td>crf18</td><td class="ok">passed</td><td class="num">8/8</td><td class="num">0.955 / 0.933</td><td class="num">41.7 dB</td><td class="num">603,269 B · 0.32 s</td><td class="num">1,821,305 B · 0.96 s</td><td class="num">12.6%</td></tr>
+        <tr><td>crf23</td><td class="ok">passed</td><td class="num">8/8</td><td class="num">0.953 / 0.930</td><td class="num">40.2 dB</td><td class="num">393,085 B · 0.30 s</td><td class="num">1,195,453 B · 0.89 s</td><td class="num">12.1%</td></tr>
+        <tr><td>crf28</td><td class="ok">passed</td><td class="num">8/8</td><td class="num">0.955 / 0.933</td><td class="num">39.0 dB</td><td class="num">224,261 B · 0.28 s</td><td class="num">678,453 B · 0.90 s</td><td class="num">15.4%</td></tr>
+        <tr><td>crf23 ×3</td><td class="ok">passed</td><td class="num">8/8</td><td class="num">0.950 / 0.928</td><td class="num">39.0 dB</td><td class="num">370,149 B · 0.28 s</td><td class="num">1,107,281 B · 0.83 s</td><td class="num">11.4%</td></tr>
+        <tr><td>30 fps</td><td class="ok">passed</td><td class="num">8/8</td><td class="num">0.953 / 0.930</td><td class="num">40.1 dB</td><td class="num">395,153 B · 0.34 s</td><td class="num">1,196,017 B · 0.97 s</td><td class="num">11.7%</td></tr>
+        <tr><td>crop + rescale</td><td class="bad">failed</td><td class="num">0/8</td><td class="num">0.958 / 0.937</td><td class="num">40.4 dB</td><td class="num">read failed</td><td class="num">read failed</td><td class="num">33.6%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Measured payload rate in this snapshot: 477 bit/s (716 bytes over 12 s; nominal 1,336 bit/s per occupied window).
+      Embedding CPU time: 3.8 s for 8 windows. A plain CLI <code>encode</code> of the same cover took 5.8 s wall time.
+      HEVC, VP9, AV1 and half-resolution cases were not re-run here.
+      Full details: <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/landing-benchmark.md">docs/landing-benchmark.md</a>.</p>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>Run it</h2>
+    <p class="sub">Needs Python 3.10+ and <code>ffmpeg</code>/<code>ffprobe</code> with <code>libx264</code> on your PATH.</p>
+    <div class="grid2">
+      <div>
+        <h3>1. Install</h3>
+<pre><code>git clone https://github.com/mohofo7/streaming-db
+cd streaming-db
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade 'pip&gt;=24,&lt;25'
+python -m pip install -e '.[dev]'</code></pre>
+        <h3>2. Run the tests</h3>
+<pre><code>python -m pytest -q   <span class="c"># 271 passed, ~5 min</span>
+ruff check .</code></pre>
+        <p class="note">Tests make their own small synthetic covers and need no network.</p>
+      </div>
+      <div>
+        <h3>3. Bring a cover video</h3>
+        <p class="note">Your own authorized video: exactly 1280×720, integer frame rate (1–60 fps), up to 600 seconds,
+          with enough whole seconds for the index and data. No test video? Make one:</p>
+<pre><code>ffmpeg -f lavfi -i testsrc2=size=1280x720:rate=24:duration=12 \
+  -c:v libx264 -crf 18 -pix_fmt yuv420p cover.mp4</code></pre>
+        <h3>4. Benchmark it</h3>
+<pre><code>python scripts/benchmark.py --cover cover.mp4 \
+  --output artifacts/benchmark
+<span class="c"># or a quick subset:</span>
+python scripts/benchmark.py --cover cover.mp4 \
+  --output artifacts/smoke --cases baseline crf23</code></pre>
+        <p class="note">Writes <code>report.json</code> with recovery, SSIM/PSNR, byte counts and timings. Exits nonzero if
+          baseline, CRF 18 or CRF 23 fails.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>What it is, and what it isn't yet</h2>
+    <p class="sub">This is an honest proof of concept. The goal of reading data from a public video platform is not reached yet.</p>
+    <div class="grid2">
+      <div class="card"><h3 class="ok">Works today</h3><ul>
+        <li>Byte-exact key/value reads from 1280×720 H.264 HLS VOD or HTTP MP4</li>
+        <li>Bounded random access: only the needed segments are fetched</li>
+        <li>Survives H.264 CRF 18–28, up to three re-encodes, 30 fps CFR, closed-GOP HEVC</li>
+        <li>Immutable, versioned datasets with pinned reads and rollback</li>
+        <li>Keys 1–32 bytes, values 0–4096 bytes, covers 1–600 seconds</li>
+      </ul></div>
+      <div class="card"><h3 class="bad">Not yet</h3><ul>
+        <li>No YouTube or other platform integration has been attempted</li>
+        <li>Rescaling and cropping break recovery</li>
+        <li>Not an ORM, and not a production database</li>
+        <li>Invisibility is unproven: no human viewing study has been run</li>
+        <li>Hiding is not encryption: embedding locations are public</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>streaming-db · <a href="https://github.com/mohofo7/streaming-db">github.com/mohofo7/streaming-db</a></p>
+    <p>Benchmark covers include excerpts of <i>Big Buck Bunny</i> © 2008 Blender Foundation and <i>Tears of Steel</i> © Blender Foundation,
+      both <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Excerpting, frame-rate normalization and data
+      embedding are modifications.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'copy';
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(pre.querySelector('code').innerText).then(function () {
+        b.textContent = 'copied'; setTimeout(function () { b.textContent = 'copy'; }, 1200);
+      });
+    });
+    pre.appendChild(b);
+  });
+  var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    tab.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(t); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') select(tabs[(i + 1) % tabs.length]);
+      if (e.key === 'ArrowLeft') select(tabs[(i - 1 + tabs.length) % tabs.length]);
+    });
+  });
+</script>
+</body>
+</html>
