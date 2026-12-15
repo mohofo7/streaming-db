@@ -10,9 +10,17 @@ from .index import (
     BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
 )
-from .media import HLSSource, cover_profile, encode_media
+from .media import (
+    MAX_MANIFEST_BYTES,
+    HLSSource,
+    UnsupportedRandomAccess,
+    _BoundedSource,
+    cover_profile,
+    encode_media,
+)
 from .mp4 import MP4Source
 from .packet import IntegrityError, UnsupportedVersion
+from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
@@ -43,6 +51,25 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     return output / 'video.m3u8', layout
 
 
+def open_source(manifest: str | Path):
+    """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader."""
+    path = urlsplit(str(manifest)).path
+    if path.endswith('.mp4'):
+        return MP4Source(manifest)
+    if path.endswith('.mpd'):
+        return DASHSource(manifest)
+    reader = _BoundedSource(manifest)
+    raw = reader.fetch(reader.manifest, MAX_MANIFEST_BYTES)
+    try:
+        source = HLSSource(manifest, raw)
+    except UnsupportedRandomAccess:
+        if not raw.startswith(b'#EXTM3U'):
+            raise
+        source = HLSPlaylistSource(manifest, raw)
+    source.stats = reader.stats  # keeps the single manifest request in the accounting
+    return source
+
+
 class ExpectedIdentityMismatch(IntegrityError):
     """The snapshot does not match the identity pinned by its catalog."""
 
@@ -52,8 +79,7 @@ class VideoStore:
                  mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None):
         if mode not in MODES:
             raise ValueError('Unknown read mode')
-        source_type = MP4Source if urlsplit(str(manifest)).path.endswith('.mp4') else HLSSource
-        self.source = source_type(manifest)
+        self.source = open_source(manifest)
         self.sidecar, self.mode = sidecar, mode
         self.expected = expected
 

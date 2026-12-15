@@ -1,16 +1,12 @@
 import os
-import re
 import selectors
 import struct
 import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
-from http.client import IncompleteRead
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, build_opener
 
 import numpy as np
 
@@ -21,7 +17,6 @@ from .media import (
     MediaError,
     UnsupportedRandomAccess,
     _BoundedSource,
-    _NoRedirect,
 )
 from .packet import Packet
 
@@ -31,8 +26,6 @@ MAX_GAP_BYTES = 256 * 1024
 MAX_DECODE_SAMPLES = 600
 MAX_TOP_LEVEL_BOXES = 32
 DECODE_TIMEOUT = 60
-
-_CONTENT_RANGE = re.compile(r'bytes (\d+)-(\d+)/(\d+)\Z')
 
 
 @dataclass
@@ -448,8 +441,6 @@ class MP4Source(_BoundedSource):
             raise UnsupportedRandomAccess('MP4 random access requires an HTTP(S) URL')
         super().__init__(manifest)
         self.codec = DCTCodec()
-        self._total_size = None
-        self._identity = None
         moov = None
         offset = 0
         top_boxes = 0
@@ -493,6 +484,13 @@ class MP4Source(_BoundedSource):
             raise UnsupportedRandomAccess('Fragmented MP4 is not supported')
         self._parse_metadata(moov)
 
+    @property
+    def _total_size(self):
+        return self._ranged.get(self.manifest, (None, None))[0]
+
+    def _range(self, start: int, end: int):
+        return self.fetch_range(self.manifest, start, end)
+
     def _header(self, raw: bytes):
         if len(raw) < 8:
             raise MediaError('Truncated MP4 box header')
@@ -503,82 +501,6 @@ class MP4Source(_BoundedSource):
                 raise MediaError('Truncated MP4 extended box header')
             return struct.unpack_from('>Q', raw, 8)[0], kind, 16
         return size, kind, 8
-
-    def _range(self, start: int, end: int):
-        if start < 0 or end < start:
-            raise MediaError('Invalid byte range')
-        if self._total_size is not None and start > self._total_size - 1:
-            raise MediaError('Range starts beyond resource')
-        if self._total_size is not None and end > self._total_size - 1:
-            raise MediaError('Range ends beyond resource')
-        if len(self.stats.requests) - self._request_base >= 64:
-            raise MediaError('Per-lookup request budget exceeded')
-        path = urlsplit(self.manifest).path or '/'
-        self.stats.requests.append(f'{path} bytes={start}-{end}')
-        request = Request(self.manifest, headers={
-            'Range': f'bytes={start}-{end}',
-            'Accept-Encoding': 'identity',
-        })
-        if self._identity is not None:
-            etag, _ = self._identity
-            if etag is not None and not etag.startswith('W/'):
-                request.add_header('If-Match', etag)
-        opener = build_opener(_NoRedirect())
-        try:
-            response = opener.open(request, timeout=10)
-        except HTTPError as exc:
-            exc.close()
-            raise MediaError('HTTP Range request failed') from exc
-        except (OSError, URLError) as exc:
-            raise MediaError('Cannot fetch requested range') from exc
-        with response:
-            if response.status == 200:
-                raise UnsupportedRandomAccess('Server ignored Range')
-            if response.status != 206:
-                raise MediaError('Expected HTTP 206 for byte range')
-            content_type = response.headers.get('Content-Type', '').lower()
-            if 'multipart/byteranges' in content_type:
-                raise MediaError('Multipart byte ranges are not supported')
-            match = _CONTENT_RANGE.fullmatch(response.headers.get('Content-Range', ''))
-            if match is None:
-                raise MediaError('Malformed Content-Range')
-            response_start, response_end, total = map(int, match.groups())
-            expected_end = min(end, total - 1)
-            if response_start != start or response_end != expected_end:
-                raise MediaError('Content-Range does not match request')
-            if total > np.iinfo(np.int64).max:
-                raise MediaError('MP4 resource exceeds supported integer range')
-            if self._total_size is None:
-                self._total_size = total
-            elif total != self._total_size:
-                raise MediaError('Resource changed during read')
-            identity = (response.headers.get('ETag'), response.headers.get('Last-Modified'))
-            if self._identity is None:
-                if identity == (None, None):
-                    raise UnsupportedRandomAccess(
-                        'No validator to bind range responses to one resource')
-                self._identity = identity
-            elif identity != self._identity:
-                raise MediaError('Resource changed during read')
-            expected_length = response_end - response_start + 1
-            content_length = response.headers.get('Content-Length')
-            if content_length is not None:
-                try:
-                    if int(content_length) != expected_length:
-                        raise MediaError('Content-Length does not match range')
-                except ValueError as exc:
-                    raise MediaError('Invalid Content-Length') from exc
-            try:
-                body = response.read(expected_length + 1)
-            except IncompleteRead as exc:
-                self.stats.bytes_received += len(exc.partial)
-                raise MediaError('Truncated range response') from exc
-            except OSError as exc:
-                raise MediaError('Cannot read range response') from exc
-            self.stats.bytes_received += len(body)
-            if len(body) != expected_length:
-                raise MediaError('Truncated range response')
-            return body
 
     def _parse_metadata(self, moov: bytes):
         movie = _only_child(moov, 'mvhd')
