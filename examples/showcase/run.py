@@ -24,11 +24,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from scripts.provider_survival import make_cover, media_info
-from streaming_db.model import MAX_KEY, MAX_VALUE, ModelSchema, ModelStore
-from streaming_db.packet import IntegrityError
-from streaming_db.providers import ProviderStore
-from streaming_db.store import _encode
+from scripts.provider_survival import make_cover, media_info  # noqa: E402
+from streaming_db.model import MAX_KEY, MAX_VALUE, ModelSchema, ModelStore  # noqa: E402
+from streaming_db.packet import IntegrityError  # noqa: E402
+from streaming_db.providers import ProviderStore  # noqa: E402
+from streaming_db.store import _encode  # noqa: E402
 
 
 @dataclass
