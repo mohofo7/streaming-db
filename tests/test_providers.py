@@ -151,7 +151,7 @@ def test_pinned_rendition_must_match(provider, snapshot):
 
 def test_unsupported_media(provider, snapshot):
     asset = provider.upload(snapshot)
-    provider.platform.media[asset.asset_id] = 'dash'
+    provider.platform.media[asset.asset_id] = 'webm'
     with pytest.raises(UnsupportedMedia):
         ProviderStore(provider, asset).get('a')
 
