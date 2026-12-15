@@ -17,7 +17,7 @@ from ..packet import IntegrityError
 from ..store import VideoStore
 
 # Renditions the existing bounded readers can seek in.
-SUPPORTED_MEDIA = ('hls-ts', 'mp4')
+SUPPORTED_MEDIA = ('hls-ts', 'hls', 'dash', 'mp4')
 # Treat a URL this close to expiry as expired, so a read never starts on a dying URL.
 EXPIRY_SKEW_SECONDS = 5.0
 
@@ -107,14 +107,15 @@ def _translate(exc: BaseException) -> ProviderError | None:
 class ProviderStore:
     """A ``VideoStore`` over a provider asset, re-resolving an expired URL at most once.
 
+    ``sidecar`` is a local or HTTP ``index.json`` for platforms that host only the video.
     The first rendition seen is pinned unless ``rendition_id`` is given; a later
     resolve that returns another rendition raises ``RenditionChanged``.
     """
 
     def __init__(self, provider: Provider, asset: Asset, rendition_id: str | None = None,
                  mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None,
-                 clock: Callable[[], float] = time.time):
-        self.provider, self.asset = provider, asset
+                 clock: Callable[[], float] = time.time, sidecar: str | Path | None = None):
+        self.provider, self.asset, self.sidecar = provider, asset, sidecar
         self.rendition_id = rendition_id
         self.mode, self.expected, self.clock = mode, expected, clock
         self.rendition: Rendition | None = None
@@ -124,7 +125,8 @@ class ProviderStore:
         rendition = _checked(self.provider.resolve(self.asset), self.rendition_id, self.clock())
         self.rendition_id = rendition.rendition_id
         try:
-            store = VideoStore(rendition.url, mode=self.mode, expected=self.expected)
+            store = VideoStore(rendition.url, sidecar=self.sidecar, mode=self.mode,
+                               expected=self.expected)
         except IntegrityError as exc:
             raise (_translate(exc) or exc) from exc
         self.rendition, self._store = rendition, store
