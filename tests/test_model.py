@@ -126,12 +126,12 @@ def test_schema_construction():
     assert schema.model_type is Profile
     assert schema.primary_key == "id"
     assert schema.version == 1
-    assert dict(schema._fields) == {
-        "id": str,
-        "name": str,
-        "age": int,
-        "active": bool,
-        "avatar": bytes,
+    assert dict(schema._layout) == {
+        "id": (str,),
+        "name": (str,),
+        "age": (int,),
+        "active": (bool,),
+        "avatar": (bytes,),
     }
 
 
@@ -294,7 +294,7 @@ def test_schema_rejects_unsupported_field_type():
     @dataclass(frozen=True)
     class Odd:
         id: str
-        ratio: float
+        ratio: dict[str, int]
 
     with pytest.raises(InvalidModel):
         ModelSchema(Odd, "id", version=1)

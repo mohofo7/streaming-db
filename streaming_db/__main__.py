@@ -1,5 +1,6 @@
 import argparse
 import base64
+import importlib
 import json
 import sys
 from dataclasses import asdict
@@ -32,6 +33,56 @@ def load_records(path: str) -> dict[str, bytes]:
         raise ValueError('Values must be base64 strings') from exc
 
 
+def load_schemas(spec: str) -> list:
+    """Import ``module:attribute`` naming one ModelSchema or a list of them."""
+    from .model import InvalidModel, ModelSchema
+
+    module_name, _, attribute = spec.partition(':')
+    if not module_name or not attribute:
+        raise ValueError('--schema must look like package.module:ATTRIBUTE')
+    if '' not in sys.path and str(Path.cwd()) not in sys.path:
+        sys.path.insert(0, str(Path.cwd()))  # the console script lacks the cwd entry
+    value = getattr(importlib.import_module(module_name), attribute)
+    schemas = [value] if isinstance(value, ModelSchema) else list(value)
+    if not schemas or not all(isinstance(schema, ModelSchema) for schema in schemas):
+        raise InvalidModel(f'{spec} must name a ModelSchema or a list of them')
+    return schemas
+
+
+def _model_command(args) -> int:
+    from .model import ModelDatabase
+
+    schemas = load_schemas(args.schema)
+    if args.model is not None:
+        schemas = [schema for schema in schemas if schema.name == args.model]
+        if not schemas:
+            raise ValueError(f'No schema named {args.model!r}')
+    elif len(schemas) > 1:
+        raise ValueError('Several schemas found; choose one with --model NAME')
+    schema = schemas[0]
+    database = ModelDatabase.open(args.dataset, [schema])
+    store = database.store(schema.model_type)
+    if args.model_command == 'get':
+        primary_key = int(args.key) if schema._key_type is int else args.key
+        record = store.get(primary_key, version=args.version)
+        print(json.dumps(schema.to_json(record), ensure_ascii=False))
+    elif args.model_command == 'list':
+        print(json.dumps(store.keys(version=args.version), ensure_ascii=False))
+    else:
+        with Path(args.records).open('rb') as source:
+            raw = source.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            raise ValueError('Records JSON exceeds 1 MiB')
+        loaded = json.loads(raw, object_pairs_hook=_unique)
+        records = [schema.from_json(item)
+                   for item in (loaded if isinstance(loaded, list) else [loaded])]
+        with database.session() as session:
+            for record in records:
+                session.put(record)
+        print(json.dumps({'version': session.version, 'records': len(records)}))
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description='Experimental seekable video key/value storage')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -53,8 +104,24 @@ def main(argv=None) -> int:
             reader.add_argument('--output', default='-', help='New file, or - for binary stdout')
         else:
             reader.add_argument('--records', required=True, help='Expected key/base64-value pairs')
+    model = sub.add_parser('model', help='Typed records through a ModelSchema (docs/models.md)')
+    model_sub = model.add_subparsers(dest='model_command', required=True)
+    for command in ('get', 'put', 'list'):
+        action = model_sub.add_parser(command)
+        action.add_argument('--schema', required=True,
+                            help='package.module:ATTRIBUTE naming a ModelSchema or a list')
+        action.add_argument('--model', help='Schema name when the attribute lists several')
+        action.add_argument('dataset', help='Dataset directory, or HTTP(S) URL for get/list')
+        if command == 'get':
+            action.add_argument('key', help='Primary key; parsed as int for int keys')
+        if command == 'put':
+            action.add_argument('records', help='JSON file: one record object or an array')
+        else:
+            action.add_argument('--version', type=int, help='Pinned dataset version')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'model':
+            return _model_command(args)
         if args.command == 'encode':
             manifest = encode(args.cover, load_records(args.records), args.output, args.index_mode)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode}))
@@ -76,7 +143,8 @@ def main(argv=None) -> int:
                     raise ValueError(f'Value mismatch for {key!r}')
             print(json.dumps({'verified': len(records), 'stats': asdict(store.stats)}))
         return 0
-    except (ValueError, OSError, KeyError) as exc:
+    except (ValueError, OSError, KeyError, NotImplementedError, ImportError,
+            AttributeError, TypeError) as exc:
         print(f'streaming-db: {exc}', file=sys.stderr)
         return 1
 
