@@ -2,13 +2,15 @@ import http.server
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
+from typing import Optional
 
 import pytest
 
 from streaming_db.dataset import Dataset
 from streaming_db.model import (
-    CorruptMedia, DatasetBackend, DuplicatePrimaryKey, MissingRecord, ModelSchema, ModelStore,
-    UnknownVersion,
+    CorruptMedia, DatasetBackend, DuplicatePrimaryKey, MissingRecord, ModelDatabase, ModelSchema,
+    ModelStore, UnknownVersion,
 )
 
 
@@ -115,3 +117,73 @@ def test_model_crud_and_cold_pinned_http_read(cover, tmp_path, mode):
     (folder / pinned / 'seg-000017.ts').unlink()
     with pytest.raises(CorruptMedia):
         reopened.get(original.id, version=3)
+
+
+@dataclass(frozen=True)
+class Channel:
+    id: str
+    title: str
+
+
+@dataclass(frozen=True)
+class Episode:
+    id: int
+    channel: str
+    aired: datetime
+    rating: Optional[float]
+    tags: list[str]
+
+
+@pytest.mark.parametrize('mode', ['external', 'embedded', 'hybrid'])
+def test_two_models_batch_pinned_and_bounded_http_read(cover, tmp_path, mode):
+    folder = tmp_path / 'library'
+    channels = ModelSchema(Channel, 'id', name='channel')
+    episodes = ModelSchema(Episode, 'id', name='ep')
+    db = ModelDatabase.open(Dataset.create(folder, cover, mode=mode), [channels, episodes])
+    first = [Channel('news', 'Newsroom'), Channel('arts', 'Arts desk')]
+    shows = [Episode(n, 'news', datetime(2026, 12, n, tzinfo=timezone.utc), n / 4,
+                     [f't{n}', 'daily']) for n in range(1, 6)]
+    with db.session() as session:
+        for record in first + shows:
+            session.create(record)
+    assert session.version == 2
+    assert db.backend.dataset.versions()[1]['records'] == 7
+
+    with db.session() as session:
+        session.update(Channel('news', 'Newsroom Live'))
+        session.delete(Episode, 1)
+        session.create(Episode(6, 'arts', datetime(2026, 12, 6), None, []))
+    assert session.version == 3
+
+    reopened = ModelDatabase.open(folder, [channels, episodes])
+    assert reopened.store(Channel).keys() == ['arts', 'news']
+    assert reopened.store(Episode).keys() == [2, 3, 4, 5, 6]
+    assert reopened.store(Channel).get('news').title == 'Newsroom Live'
+    assert reopened.store(Channel).get('news', version=2) == first[0]
+    assert reopened.store(Episode).get(1, version=2) == shows[0]
+    with pytest.raises(MissingRecord):
+        reopened.store(Episode).get(1)
+
+    catalog = folder / 'catalog.json'
+    before = catalog.read_bytes()
+    with pytest.raises(DuplicatePrimaryKey):
+        with reopened.session() as session:
+            session.put(Channel('sport', 'Sport'))
+            session.create(Episode(2, 'news', datetime(2026, 1, 1), None, []))
+    assert catalog.read_bytes() == before
+
+    served = {'/' + path.relative_to(folder).as_posix()
+              for path in folder.rglob('*') if path.is_file()}
+    pinned = db.backend.dataset.versions()[1]['path']
+    with _serve_pinned_version(folder, served, set()) as (base, transfers):
+        remote = ModelDatabase.open(base, [channels, episodes])
+        assert remote.store(Episode).get(1, version=2) == shows[0]
+        with pytest.raises(PermissionError):
+            remote.store(Channel).create(Channel('x', 'x'))
+    assert all(path.startswith(('/catalog.json', f'/{pinned}/')) for path, _, _ in transfers)
+    segments = [count for path, status, count in transfers
+                if path.endswith('.ts') and status == 200]
+    full_media = sum(part.stat().st_size for part in (folder / pinned).glob('*.ts'))
+    # A cold pinned get reads the catalog, one playlist, and a few index/data segments.
+    assert 0 < len(segments) <= 4
+    assert sum(count for _, _, count in transfers) < full_media / 2

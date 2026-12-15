@@ -395,20 +395,23 @@ class Dataset:
                 } if row['records'] else {}
 
     def apply(self, puts: dict[str, bytes] = {},
-              deletes: Iterable[str] = (), expected_head: int | None = None) -> int:
-        return self._apply(puts, deletes, expected_head)
+              deletes: Iterable[str] = (), expected_head: int | None = None, *,
+              absent: Iterable[str] = (), present: Iterable[str] = ()) -> int:
+        """Publish one version; keys in ``absent``/``present`` are checked under the lock."""
+        return self._apply(puts, deletes, expected_head, absent, present)
 
-    def _apply(self, puts, deletes, expected_head, must_absent=None, must_present=None):
+    def _apply(self, puts, deletes, expected_head, must_absent=(), must_present=()):
         self._require_local()
         puts = dict(puts)
         deletes = tuple(deletes)
+        must_absent, must_present = tuple(must_absent), tuple(must_present)
         if not puts and not deletes:
             raise ValueError('At least one record change is required')
         for key, value in puts.items():
             key_bytes(key)
             if not isinstance(value, bytes) or len(value) > MAX_VALUE:
                 raise CapacityExceeded('Values must be bytes, at most 4096 per record')
-        for key in deletes:
+        for key in deletes + must_absent + must_present:
             key_bytes(key)
         if set(puts).intersection(deletes):
             raise ValueError('A key cannot be both put and deleted')
@@ -423,10 +426,12 @@ class Dataset:
                 raise CatalogCapacityExceeded('Catalog version limit reached')
             cover = self._verified_cover(catalog)
             records = self._current_records(catalog)
-            if must_absent is not None and must_absent in records:
-                raise DuplicateRecord(f'Record already exists: {must_absent}')
-            if must_present is not None and must_present not in records:
-                raise KeyError(must_present)
+            for key in must_absent:
+                if key in records:
+                    raise DuplicateRecord(key)
+            for key in must_present:
+                if key not in records:
+                    raise KeyError(key)
             for key in deletes:
                 records.pop(key, None)
             records.update(puts)
@@ -459,17 +464,17 @@ class Dataset:
     def create_record(self, key: str, value: bytes) -> int:
         self._require_local()
         key_bytes(key)
-        return self._apply({key: value}, (), None, must_absent=key)
+        return self._apply({key: value}, (), None, must_absent=(key,))
 
     def update(self, key: str, value: bytes) -> int:
         self._require_local()
         key_bytes(key)
-        return self._apply({key: value}, (), None, must_present=key)
+        return self._apply({key: value}, (), None, must_present=(key,))
 
     def delete(self, key: str) -> int:
         self._require_local()
         key_bytes(key)
-        return self._apply({}, (key,), None, must_present=key)
+        return self._apply({}, (key,), None, must_present=(key,))
 
     def rollback(self, version: int) -> int:
         self._require_local()

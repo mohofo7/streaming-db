@@ -107,7 +107,12 @@ def test_rejects_unsupported_definitions():
     @dataclass
     class UnsupportedType:
         id: int
-        value: list[int]
+        value: int | str
+
+    @dataclass
+    class SetField:
+        id: int
+        value: set[int]
 
     @dataclass
     class AnnotatedField:
@@ -124,7 +129,7 @@ def test_rejects_unsupported_definitions():
         value: InitVar[int]
 
     invalid_models = (
-        int, MutableRecord(1), UnsupportedType, AnnotatedField, NonInitField, NeedsInitVar,
+        int, MutableRecord(1), UnsupportedType, SetField, AnnotatedField, NonInitField, NeedsInitVar,
     )
     for model in invalid_models:
         with pytest.raises(InvalidModel):
