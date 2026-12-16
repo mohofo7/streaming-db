@@ -1,1 +1,1 @@
-"""Experimental immutable key/value snapshots carried by video pixels."""
+"""Python ORM for typed records stored in video pixels and read back from a video stream."""

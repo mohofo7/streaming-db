@@ -4,13 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "streaming-db"
-version = "0.1.0"
-description = "Experimental indexed key/value storage in ordinary video pixels"
+version = "0.2.0"
+description = "Python ORM for typed records stored in video pixels and read back from a video stream"
+readme = "README.md"
 requires-python = ">=3.10"
+authors = [{ name = "mohofo7" }]
+keywords = ["orm", "video", "steganography", "hls", "dash", "key-value", "database"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Multimedia :: Video",
+]
 dependencies = ["numpy>=1.24,<3", "scipy>=1.10,<2", "reedsolo==1.7.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "ruff>=0.11,<0.12"]
+
+[project.urls]
+Homepage = "https://streaming-db.vercel.app/"
+Source = "https://github.com/mohofo7/streaming-db"
+Documentation = "https://github.com/mohofo7/streaming-db/blob/main/docs/models.md"
+Changelog = "https://github.com/mohofo7/streaming-db/blob/main/CHANGELOG.md"
+Issues = "https://github.com/mohofo7/streaming-db/issues"
 
 [project.scripts]
 streaming-db = "streaming_db.__main__:main"

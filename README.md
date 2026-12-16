@@ -1,12 +1,34 @@
 # streaming-db
 
-Experimental immutable key/value storage **inside ordinary video pixels**, with indexed reads
-from a seekable video stream. This is a proof of concept, **not an ORM or a production database**.
+**A Python ORM whose records live inside the pixels of an ordinary video.** Declare
+dataclass models, write them into a 1280×720 cover video, upload that video to a streaming
+platform, and read single records back from the platform's stream. A lookup fetches only
+the few one-second segments that hold the record, not the whole video.
 
-The first implementation uses spatially redundant DCT modulation, Reed–Solomon error correction
-and per-record SHA-256 checks. The cover remains a playable color video; source audio is retained
-and re-encoded to AAC. No QR frames, subtitles or container metadata carry database contents.
-Imperceptibility is an experimental goal, not a guarantee.
+```python
+from dataclasses import dataclass
+from streaming_db.dataset import Dataset
+from streaming_db.model import ModelDatabase, ModelSchema, ModelStore
+
+@dataclass(frozen=True)
+class Post:
+    id: int
+    title: str
+    tags: list[str]
+
+posts = ModelSchema(Post, 'id', name='post')
+db = ModelDatabase.open(Dataset.create('blog', 'cover.mp4'), [posts])
+with db.session() as session:
+    session.create(Post(1, 'Hello from the pixels', ['intro']))
+
+# Later, from anywhere that can reach the files over HTTP(S):
+store = ModelStore.open('https://example.com/blog', posts)
+assert store.get(1).title == 'Hello from the pixels'
+```
+
+Status: **alpha (0.2.0)**. It works and is tested end to end, but the on-video format may
+still change and the limits below are real. Live demo with an in-browser decoder:
+[streaming-db.vercel.app](https://streaming-db.vercel.app/).
 
 ## Install
 
@@ -16,118 +38,91 @@ Requirements: Python 3.10+, `ffmpeg` and `ffprobe` with H.264 (`libx264`) suppor
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade 'pip>=24,<25'
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[dev]'   # from a clone; or: pip install streaming-db once released
 ```
 
-## Quick start
-
-Use your own authorized **1280×720** video with integer frame rate (1–60 fps), at most 600
-whole seconds. Encoding preserves the timeline and dimensions, normalizes to the probed integer
-frame rate, and drops any fractional final second. The container must declare video-track duration;
-longer audio does not add video capacity. Provide enough whole seconds for indexes and
-data; otherwise encoding fails before creating output. Existing outputs are never overwritten.
-
-Values in the input JSON are base64-encoded arbitrary bytes, not text-only records:
+## Quick start (about 10 seconds)
 
 ```sh
-python -c 'import json,base64; print(json.dumps({"id:42":base64.b64encode(b"hello").decode()}))' > records.json
-streaming-db encode --cover cover.mp4 --records records.json --output artifacts/snapshot \
-  --index-mode hybrid
+python examples/quickstart.py
 ```
 
-The output parent directory must already exist (e.g. run `mkdir -p artifacts` first). The output
-contains a normal HLS VOD playlist, one-second MPEG-TS video segments and, when requested, an
-`index.json` sidecar. The sidecar contains locations and hashes, **never record values**.
+It makes a 12-second synthetic cover with FFmpeg, writes an `Author` and two `Post` records
+in one dataset version, serves the dataset over local HTTP, and reads every record back
+cold through `ModelStore.open(url, schema)`. CI runs it on every push, from the built wheel
+as well as from the source tree.
 
-Read locally, or serve the output through a local HTTP server:
+## How it works
+
+- **ORM** ([docs/models.md](https://github.com/mohofo7/streaming-db/blob/main/docs/models.md)). `ModelSchema` declares a dataclass, its
+  primary key, a layout version and an optional name. Fields can be `str`, `bytes`, `int`,
+  `bool`, `float`, `datetime`, `Optional[T]`, `list[T]` and nested dataclasses, with exact
+  type checks. `ModelStore` gives `get`, `keys`, `create`, `update`, `delete` and reads
+  pinned to an earlier version. `ModelDatabase` holds several models and batches writes from
+  all of them into one version with `session()`. Queries are primary-key lookups only.
+- **Versioned datasets** ([docs/datasets.md](https://github.com/mohofo7/streaming-db/blob/main/docs/datasets.md)). Every write publishes a
+  new immutable snapshot video and appends it to a catalog, so old versions stay readable
+  and rollback is a catalog change. One local writer at a time.
+- **Data in pixels** ([docs/key-value.md](https://github.com/mohofo7/streaming-db/blob/main/docs/key-value.md)). Each one-second window
+  carries one 255-byte Reed–Solomon codeword, spread over 8×8 luma DCT blocks and repeated
+  across frames. An index (embedded in the video, in an `index.json` sidecar, or both) maps
+  keys to windows. Values are checked with SHA-256.
+- **Streaming reads** ([docs/transports.md](https://github.com/mohofo7/streaming-db/blob/main/docs/transports.md)). Readers fetch only the
+  needed segments from HLS (MPEG-TS or fMP4), static DASH or an HTTP MP4 with byte ranges,
+  with byte, request and decode limits.
+- **Platforms** ([docs/providers.md](https://github.com/mohofo7/streaming-db/blob/main/docs/providers.md),
+  [docs/showcase.md](https://github.com/mohofo7/streaming-db/blob/main/docs/showcase.md)). Provider adapters upload a snapshot and resolve
+  the platform's 720p rendition: a mock platform, [Mux](https://www.mux.com) and a
+  self-hosted [PeerTube](https://joinpeertube.org).
+
+Command line, for a schema module on the import path:
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory artifacts/snapshot
-# In another terminal:
-streaming-db get http://127.0.0.1:8000/video.m3u8 id:42 --mode embedded --output value.bin
-streaming-db verify http://127.0.0.1:8000/video.m3u8 --records records.json
+streaming-db model put  --schema app.schemas:SCHEMAS --model post blog posts.json
+streaming-db model get  --schema app.schemas:SCHEMAS --model post https://example.com/blog 1
+streaming-db model list --schema app.schemas:SCHEMAS --model post blog
 ```
 
-`get` writes raw value bytes to stdout unless `--output` is supplied. Read statistics go to
-stderr as JSON. An output value file must not already exist. `verify` checks against independently
-supplied expected values; it does not declare a record valid just because decoding returned bytes.
-Python API:
+## Measured results
 
-```python
-from streaming_db.store import VideoStore, encode
+Only measured numbers are listed here. Each links to the run that produced it.
 
-encode("cover.mp4", {"id:42": b"hello\x00world"}, "new-snapshot", mode="hybrid")
-reader = VideoStore("new-snapshot/video.m3u8", mode="embedded")
-assert reader.get("id:42") == b"hello\x00world"
-print(reader.stats)
-```
+- **Through a real re-encoding platform.** The `End-to-end (PeerTube)` CI job uploads a
+  six-record catalog to a self-hosted PeerTube at 24, 30 and 60 fps. PeerTube re-encodes the
+  video, and all 54 reads (6 records × 3 index modes × 3 frame rates) come back exact
+  through the ORM. ([docs/showcase.md](https://github.com/mohofo7/streaming-db/blob/main/docs/showcase.md#peertube-adapter-and-ci))
+- **Re-encoding survival, synthetic cover.** 8 of 8 packets exact after H.264 CRF 18, 23 and
+  28, three CRF 23 passes, and 30 fps CFR. Cropping plus rescaling fails (0 of 8). A cold read
+  of the last record after CRF 23 fetched 393,085 bytes in 0.30 s with the sidecar, out of
+  4,574,792 bytes of media. ([docs/landing-benchmark.md](https://github.com/mohofo7/streaming-db/blob/main/docs/landing-benchmark.md))
+- **Licensed corpus.** Exact recovery after H.264 CRF 18–28, repeated re-encoding, 30 fps CFR
+  and closed-GOP HEVC on four licensed clips; failure under rescaling and cropping.
+  ([docs/robustness-results.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robustness-results.md))
+- **Overhead.** On a *Big Buck Bunny* excerpt, marked media was about 24% larger than the same
+  clip encoded without data. ([docs/key-value.md](https://github.com/mohofo7/streaming-db/blob/main/docs/key-value.md#initial-measurement-not-a-service-guarantee))
 
-## Three index modes
+**YouTube: pending.** The survival kit is ready ([docs/youtube-results.md](https://github.com/mohofo7/streaming-db/blob/main/docs/youtube-results.md)),
+and results will be added after the test videos are uploaded and downloaded from YouTube
+Studio. YouTube offers no permitted way to stream a video's bytes to a third-party reader,
+so YouTube is a survival test, and streaming reads use platforms with documented HLS/DASH
+access (Mux, PeerTube). A real Mux run is also still to do; the Mux adapter is tested
+against a mock.
 
-| Mode | Write | Read |
-| --- | --- | --- |
-| `external` | Data in pixels; directory only in `index.json` | Sidecar required; verify video packet/snapshot identity before returning a value |
-| `embedded` | Data **and directory** in pixels; no sidecar | Start from the video alone, with no persisted encoder state or directory cache |
-| `hybrid` (default) | Both copies of the same directory | Prefer sidecar; bounded fallback to embedded directory if absent, corrupt or mismatched |
+## Limits
 
-`--mode` selects a read strategy, independently of `--index-mode` used for writing. A hybrid
-snapshot can be read with any strategy. Embedded reads cannot work on an external-only snapshot.
-`--sidecar` may explicitly supply a local file or a same-origin HTTP URL; otherwise `index.json`
-is resolved next to the playlist. Snapshot IDs, page digests and record headers bind an index to
-the corresponding video. A missing key raises `KeyError`; damaged/mismatched data raises
-`IntegrityError`. Neither silently triggers a full scan. If a sidecar says a key is absent, one
-existing record is checked to establish media identity before reporting absence.
-
-## Immutable datasets
-
-For pinned snapshot versions, record-level CRUD, rollback, and the single-writer catalog
-guarantees, see [docs/datasets.md](docs/datasets.md). The typed `ModelSchema`/`ModelStore`
-layer over the same key space is documented in [docs/models.md](docs/models.md).
-
-## On-video layout and random access
-
-- Each one-second window carries at most one independently decodable 255-byte codeword.
-- RS(255,223) corrects up to 16 erroneous bytes per codeword. CRC32 checks framing; SHA-256
-  checks recovered values. Each bit is embedded in six scattered 8×8 luma DCT blocks, and the
-  packet is repeated across frames in its own window. The reader decodes at most one second
-  (up to 60 frames) per requested window and samples up to eight frames for watermark extraction.
-- A packet has 195 payload bytes. A data-fragment header consumes 28, leaving **167 value bytes
-  per occupied second**, before index/unused-cover overhead. This is nominal capacity, not a
-  measured universal reliable bitrate.
-- V2 embedded/hybrid slots 0 and 1 are redundant bootstrap copies, and the root page is at slot
-  2. Digest-linked pages are assigned breadth-first; all modes use the same canonical page and
-  data-slot layout. External mode leaves the index slots without packets. V1 snapshots retain
-  their original layout. See [docs/index-v2.md](docs/index-v2.md) for the binary format, limits,
-  versioning and lookup bounds. There is no whole-video decode dependency.
-- Addresses are time windows, not byte offsets in the original file. The HLS playlist of the
-  *current* rendition locates media segments. Re-encoding can change bytes, but must retain
-  dimensions, timebase/timeline, and this version's independent one-second segment layout.
-- Records are placed in sorted-key order, spreading free cover time between them; the last
-  record in a multi-record snapshot ends at the last full video second. An external lookup
-  reads just its data windows plus playlist/sidecar metadata. A typical embedded lookup reads
-  the bootstrap, root-to-leaf path and its data windows. Backup-bootstrap/fallback attempts are
-  bounded.
-
-V2 supports **1–32 UTF-8 bytes/key**, **0–4096 bytes/value**, and **1–600 seconds**; the number
-of records is derived from the canonical page and data-slot capacity. Legacy v1 snapshots retain
-the **1–6 unique key** limit. Over-capacity inputs are rejected before output is created.
-
-This is actual seekable **HLS VOD**, not a forward-only pipe pretending to seek. The snapshot's
-own one-second playlist uses a strict reader that fetches exactly one segment per window. The
-readers fetch only same-origin segments that are needed, with byte/request/decode limits and
-timeouts; downloaded bytes are decoded locally without giving FFmpeg network access.
-An HTTP-hosted H.264 MP4 can be read the same way with validated byte-range requests
-([docs/mp4-range.md](docs/mp4-range.md)). Platform-style renditions also work: HLS with any
-segment length (MPEG-TS or fMP4, byte ranges, a master playlist with an explicit 1280×720
-choice), static DASH (`SegmentTemplate`, `SegmentList`, `SegmentBase` + `sidx`), GOPs that do
-not line up with windows, and H.264/HEVC/VP9/AV1. See [docs/transports.md](docs/transports.md).
-Resizing, cropping and variable-rate/timeline-changing transformations are not supported yet.
-
-`ReadStats` is cumulative since reader construction: application response-body bytes (or file
-bytes for a local source), requests, segment slots, decoded frame count and lookup time. It is
-**not** a TCP wire-byte counter and excludes protocol headers. Playlist metadata can grow with
-video length; there is no claim of mathematically constant total network cost. A corrupt or
-unsupported source fails explicitly instead of downloading the remaining video.
+- Covers must be 1280×720 with an integer frame rate (1–60 fps), 1–600 seconds long.
+  Keys are 1–32 UTF-8 bytes; encoded records are at most 4096 bytes. Each occupied second
+  holds at most 167 value bytes.
+- Rescaling, cropping and timeline changes break recovery. The platform rendition must keep
+  1280×720.
+- Every write re-encodes the whole snapshot, so writes are slow and meant to be batched.
+- Lookups by primary key only: no filters, joins or full-text search.
+- Hiding is not encryption: embedding locations are public. Encrypt values yourself if
+  they are secret.
+- Invisibility is unproven. SSIM/PSNR are measured; no human viewing study has been run
+  ([docs/visual-assessment.md](https://github.com/mohofo7/streaming-db/blob/main/docs/visual-assessment.md)).
+- No production durability or concurrency guarantees. Use only video you are authorized to
+  use and publish.
 
 ## Tests and reproducible experiments
 
@@ -149,55 +144,17 @@ reports SSIM/PSNR, actual media size and payload size in `report.json`. Baseline
 failure makes the command exit nonzero; CRF28 is an explicitly reported stress test. SSIM/PSNR
 are whole-clip averages, including windows without data, **not evidence of human imperceptibility**.
 
-### Initial measurement (not a service guarantee)
+More: [benchmark report](https://github.com/mohofo7/streaming-db/blob/main/docs/benchmark-report.md),
+[v2 index format](https://github.com/mohofo7/streaming-db/blob/main/docs/index-v2.md), [neural codec comparison](https://github.com/mohofo7/streaming-db/blob/main/docs/neural-codec.md),
+[changelog](https://github.com/mohofo7/streaming-db/blob/main/CHANGELOG.md).
 
-One 32-second 720p/24fps excerpt (seconds 45–77) from *Big Buck Bunny*, 716 payload bytes,
-H.264/yuv420p, two encoding passes for the CRF cases:
+## Releasing
 
-| Case | Exact recovery, all 3 read strategies | SSIM vs matched no-data reference | PSNR |
-| --- | --- | --- | --- |
-| Initial CRF18 encode | Yes | 0.985523 | 44.82 dB |
-| Additional CRF18 | Yes | 0.984840 | 44.54 dB |
-| Additional CRF23 | Yes | 0.983390 | 43.76 dB |
-| Additional CRF28 | Yes | 0.982903 | 43.03 dB |
+The repository has no license file yet, so the code is not licensed for reuse and the
+first PyPI release waits until one is chosen.
 
-In the additional CRF23 rendition, a cold last-record read fetched **661,814 bytes / one media
-segment** externally, or **2,206,969 bytes / four media segments** embedded, versus **9,950,652
-bytes** for all media segments. Both also fetch small metadata files; the byte counts include
-those response bodies. Original marked media occupied 17,571,420 bytes versus 14,202,084 without
-data: about **24% size overhead** in this test. Reliable capacity, visual quality and overhead
-depend on the cover and encoding. This tiny experiment does not establish a universal bound.
-
-A second 20-second 720p/24fps excerpt from the same film also recovered all 716 bytes in all
-three read strategies after each CRF. For additional CRF23, its whole-clip SSIM was 0.971057
-and PSNR 42.84 dB; cold last-record reads fetched 254,974 bytes externally or 1,183,113 bytes
-embedded, against 5,460,272 bytes for all media. These are two excerpts of one animated film,
-not a broad content or perceptual evaluation.
-
-Sample provenance: *Big Buck Bunny*, © copyright 2008, Blender Foundation / www.bigbuckbunny.org,
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),
-[license information](https://peach.blender.org/about/). Source archive:
-[720p H.264](https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_720p_h264.mov.zip).
-Excerpt, frame-rate normalization and data embedding are modifications. Large sample media and
-generated benchmark outputs are deliberately not committed.
-
-### Corpus robustness matrix and blinded viewing package
-
-[docs/robustness-results.md](docs/robustness-results.md) has the support/limitations matrix
-and per-case measurements on a four-clip licensed corpus ([docs/corpus.md](docs/corpus.md)):
-exact recovery with bounded HLS reads after H.264 CRF 18–28, repeated re-encoding, 30 fps CFR
-and closed-GOP HEVC; failure under rescaling and cropping; VP9/AV1 offline diagnostics only.
-Run it with `python scripts/benchmark.py --corpus manifest.json --output DIR`
-([docs/benchmark-report.md](docs/benchmark-report.md)). `scripts/blind_package.py` exports
-blinded clean/marked trials for a human viewing study
-([docs/visual-assessment.md](docs/visual-assessment.md)); no participant data exists yet.
-
-## What this does not prove
-
-No YouTube/other streaming integration has been attempted. No arbitrary codec, resolution,
-provider keyframe layout or repeated transcoding is guaranteed. An opt-in VideoSeal neural
-candidate was compared and rejected for now ([docs/neural-codec.md](docs/neural-codec.md)). Visual concealment is not encryption or authentication;
-public fixed embedding locations are not a security boundary. Only use authorized cover material.
-No blinded human perceptual assessment has been run (only the package/procedure exists), and no production durability/concurrency claims are made.
-The next useful experiments are broader covers/transforms within `dct-v1`, not adding an ORM
-before the media channel's limits are established.
+Bump `version` in `pyproject.toml`, move the `CHANGELOG.md` entry out of "unreleased", and
+push a tag `vX.Y.Z`. The `Release` workflow builds, checks the tag against the version,
+runs the quick start from the wheel and publishes to PyPI through
+[trusted publishing](https://docs.pypi.org/trusted-publishers/) (PyPI publisher: this
+repository, workflow `release.yml`, environment `pypi`).

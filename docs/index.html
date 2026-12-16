@@ -112,10 +112,10 @@
 
 <header class="hero" id="top">
   <div class="wrap">
-    <span class="tag">Research prototype · v0.1.0</span>
-    <h1>A key/value store hidden <em>inside the pixels</em> of an ordinary video.</h1>
-    <p class="lede">streaming-db writes records into a playable video, then reads any single key back from a
-      seekable stream (HLS VOD or HTTP MP4) by fetching only the one-second segments that hold it.
+    <span class="tag">Alpha · v0.2.0</span>
+    <h1>A Python ORM whose records live <em>inside the pixels</em> of an ordinary video.</h1>
+    <p class="lede">streaming-db writes typed dataclass records into a playable video, then reads any single record back
+      from a stream (HLS, DASH or HTTP MP4) by fetching only the one-second segments that hold it.
       No QR frames, subtitles or container metadata carry the data.</p>
     <div class="cta">
       <a class="btn primary" href="#run">Run it locally</a>
@@ -273,7 +273,8 @@ streaming-db get https://example.org/snapshot/video.mp4 id:42 --mode external</c
         <tr><td>VP9, AV1</td><td>4/4 clips (offline decode)</td><td>Not measured</td><td>Diagnostic only</td></tr>
         <tr><td>Half resolution (640×360)</td><td>—</td><td class="bad">Fail</td><td>Unsupported</td></tr>
         <tr><td>Crop 16 px + rescale</td><td>0/10 packets (~50% bits wrong)</td><td class="bad">Fail</td><td>Fails</td></tr>
-        <tr><td>YouTube / provider transcodes</td><td colspan="2">Not tested</td><td>Untested</td></tr>
+        <tr><td>PeerTube re-encode (self-hosted, CI), 24/30/60 fps</td><td colspan="2">54/54 ORM reads exact, all 3 modes</td><td>Supported</td></tr>
+        <tr><td>YouTube transcode</td><td colspan="2">Kit ready, results pending</td><td>Pending</td></tr>
       </tbody>
     </table></div>
     <p class="note">On the natural clips, whole-clip SSIM stayed at 0.955–0.965 and PSNR at 38.6–41.6 dB; marked media was
@@ -318,7 +319,7 @@ python -m venv .venv
 python -m pip install --upgrade 'pip&gt;=24,&lt;25'
 python -m pip install -e '.[dev]'</code></pre>
         <h3>2. Run the tests</h3>
-<pre><code>python -m pytest -q   <span class="c"># 271 passed, ~5 min</span>
+<pre><code>python -m pytest -q   <span class="c"># several minutes</span>
 ruff check .</code></pre>
         <p class="note">Tests make their own small synthetic covers and need no network.</p>
       </div>
@@ -344,19 +345,20 @@ python scripts/benchmark.py --cover cover.mp4 \
 <section id="limits">
   <div class="wrap">
     <h2>What it is, and what it isn't yet</h2>
-    <p class="sub">This is an honest proof of concept. The goal of reading data from a public video platform is not reached yet.</p>
+    <p class="sub">Alpha. Reads through a re-encoding video platform work in CI (self-hosted PeerTube). YouTube results are pending.</p>
     <div class="grid2">
       <div class="card"><h3 class="ok">Works today</h3><ul>
         <li>Byte-exact key/value reads from 1280×720 H.264 HLS VOD or HTTP MP4</li>
         <li>Bounded random access: only the needed segments are fetched</li>
         <li>Survives H.264 CRF 18–28, up to three re-encodes, 30 fps CFR, closed-GOP HEVC</li>
+        <li>Typed Python ORM: dataclass models, batched sessions, pinned versions</li>
         <li>Immutable, versioned datasets with pinned reads and rollback</li>
         <li>Keys 1–32 bytes, values 0–4096 bytes, covers 1–600 seconds</li>
       </ul></div>
       <div class="card"><h3 class="bad">Not yet</h3><ul>
-        <li>No YouTube or other platform integration has been attempted</li>
+        <li>YouTube survival test pending; real Mux run not done yet</li>
         <li>Rescaling and cropping break recovery</li>
-        <li>Not an ORM, and not a production database</li>
+        <li>Primary-key lookups only, and not a production database</li>
         <li>Invisibility is unproven: no human viewing study has been run</li>
         <li>Hiding is not encryption: embedding locations are public</li>
       </ul></div>
