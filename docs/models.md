@@ -8,6 +8,9 @@ several named schemas over one backend and batches writes from all of them into 
 version through a `ModelSession`. `DatasetBackend` adapts a local or URL-opened
 `Dataset` to the backend contract. Stores serve direct primary-key lookups and key
 listings, and raise `UnsupportedQuery` for filters, joins, and full-text queries.
+Every store takes a required `key`: a 32-byte key encrypts each record with
+AES-256-GCM before it reaches the video (see [Encryption](#encryption)), and
+`key=None` stores records in the clear.
 
 ## Public API
 
@@ -17,11 +20,12 @@ runs as a test (`tests/test_docs_models.py`) from a folder holding `cover.mp4`.
 | Name | Purpose |
 | --- | --- |
 | `ModelSchema(model_type, primary_key, version=1, name=None)` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
-| `ModelStore(schema, backend)` / `ModelStore.open(location, schema)` | `get(pk, version=None)`, `keys(version=None)`, `create`, `update`, `delete`, `query` |
-| `ModelDatabase(backend, schemas)` / `ModelDatabase.open(location, schemas)` | `store(model_type)`, `session()`, `schemas` |
+| `ModelStore(schema, backend, *, key)` / `ModelStore.open(location, schema, *, key)` | `get(pk, version=None)`, `keys(version=None)`, `create`, `update`, `delete`, `query` |
+| `ModelDatabase(backend, schemas, *, key)` / `ModelDatabase.open(location, schemas, *, key)` | `store(model_type)`, `session()`, `schemas` |
 | `ModelSession` | `create(record)`, `update(record)`, `put(record)`, `delete(model_type, pk)`, `commit()`, `version` |
 | `DatasetBackend(dataset)` | Backend over `streaming_db.dataset.Dataset` |
 | `ModelBackend` | Protocol for custom backends |
+| `generate_key()` | A new random 32-byte AES-256 key |
 
 `location` is a dataset directory, an HTTP(S) URL of a dataset directory or its
 `catalog.json`, a resolved provider `Rendition` whose URL points at `catalog.json`, or
@@ -50,7 +54,7 @@ class VideoRecord:
 
 schema = ModelSchema(VideoRecord, 'id', version=1)
 dataset = Dataset.create('catalog-folder', 'cover.mp4')
-model = ModelStore(schema, DatasetBackend(dataset))
+model = ModelStore(schema, DatasetBackend(dataset), key=None)   # public, unencrypted records
 
 record = VideoRecord('a', 'Title', 80, False, b'\x00\xff')
 assert model.create(record) == 2      # the empty catalog already holds version 1
@@ -90,6 +94,59 @@ else:
     raise AssertionError('a deleted record was returned')
 assert model.get('a', version=3) == VideoRecord('a', 'Retitled', 90, True, b'\x00\xff')
 ```
+
+## Encryption
+
+Hiding data in pixels is not encryption: anyone who knows the format can decode a
+plaintext record. Pass a key and only someone holding that key can read the records.
+The key is required on purpose, so a dataset is never left readable by accident:
+`key=None` must be written out to store records in the clear.
+
+```python
+from dataclasses import dataclass
+
+from streaming_db.dataset import Dataset
+from streaming_db.model import (
+    EncryptedRecord, ModelDatabase, ModelSchema, ModelStore, WrongKey, generate_key,
+)
+
+@dataclass(frozen=True)
+class Note:
+    id: str
+    body: str
+
+notes = ModelSchema(Note, 'id', name='note')
+key = generate_key()                     # 32 random bytes; store it like a password
+db = ModelDatabase.open(Dataset.create('private', 'cover.mp4'), [notes], key=key)
+with db.session() as session:
+    session.create(Note('n1', 'Meet at noon'))
+
+assert ModelStore.open('private', notes, key=key).get('n1').body == 'Meet at noon'
+for wrong in (None, generate_key()):
+    try:
+        ModelStore.open('private', notes, key=wrong).get('n1')
+    except (EncryptedRecord, WrongKey):
+        pass                             # no key, or the wrong one, reads nothing
+    else:
+        raise AssertionError('an encrypted record was read without its key')
+```
+
+How it works: each encoded record is sealed with AES-256-GCM from the
+[`cryptography`](https://cryptography.io) package, with a fresh random 96-bit nonce per
+write. The stored payload is `SDBE`, a format byte (`1`), the 12-byte nonce, the
+ciphertext and the 16-byte tag, so encryption adds 33 bytes per record and the
+schema's payload budget shrinks to 4063 bytes. The record's index key (`<name>:<pk>`)
+and the header are authenticated as associated data: a record copied under another
+key, or changed in any byte, fails to decrypt. Readers raise `WrongKey` for a wrong
+key or altered ciphertext, and `EncryptedRecord` when a key is missing or given for a
+plaintext record.
+
+What stays visible to anyone with the video: primary keys and schema names (the index
+maps them to video positions), the number of records, each record's approximate size,
+and the dataset's version history. Use opaque primary keys, such as random IDs, if the
+keys themselves are sensitive. The raw key/value layer (`streaming-db encode`/`get`,
+`VideoStore`) does not encrypt. There is no key rotation: re-encrypting means writing
+every record again under a new key. Losing the key loses the data.
 
 ## Schema rules
 
@@ -176,7 +233,7 @@ removed. Both return the new catalog version and raise `MissingRecord` for an ab
 key. `keys(version=None)` lists the schema's primary keys in index order, skipping
 keys from other namespaces. An unnamed schema lists every key in the dataset that is
 a valid primary key for it. `query(...)` always raises `UnsupportedQuery`.
-`ModelStore.open(location, schema)` builds a `DatasetBackend` for `location`.
+`ModelStore.open(location, schema, key=...)` builds a `DatasetBackend` for `location`.
 
 Every `get` confirms the stored payload is `bytes` within the value budget, decodes
 it, and recomputes the index key from the returned record's primary-key field. Any
@@ -196,6 +253,9 @@ All model errors are importable from `streaming_db.model`.
 | `CapacityExceeded` | `ValueError` | A key, record, or catalog exceeds a bounded profile limit |
 | `UnsupportedQuery` | `NotImplementedError` | A call requests more than a direct primary-key lookup |
 | `CorruptMedia` | `ValueError` | The catalog, snapshot, or model payload fails integrity or layout checks |
+| `InvalidKey` | `ValueError` | An encryption key is not exactly 32 bytes |
+| `WrongKey` | `ValueError` | An encrypted record fails authentication: wrong key, or altered data |
+| `EncryptedRecord` | `ValueError` | A record is encrypted but no key was given, or a key was given for a plaintext record |
 
 `DatasetBackend` translates dataset-layer failures into these errors.
 `UnknownDatasetVersion` surfaces as `UnknownVersion`, `DuplicateRecord` as
@@ -250,7 +310,7 @@ class Video:
 
 channels = ModelSchema(Channel, 'id', name='channel')
 videos = ModelSchema(Video, 'id', name='video')
-db = ModelDatabase.open(Dataset.create('library', 'cover.mp4'), [channels, videos])
+db = ModelDatabase.open(Dataset.create('library', 'cover.mp4'), [channels, videos], key=None)
 
 clip = Video(7, 'news', datetime(2026, 12, 15, 9, 30, tzinfo=timezone.utc), None,
              ['launch', 'demo'], [Chapter(0.0, 'Intro'), Chapter(12.5, 'Demo')])
@@ -269,7 +329,7 @@ with db.session() as session:
 assert db.store(Video).keys() == []
 assert db.store(Video).get(7, version=2) == clip      # pinned historical read
 
-reader = ModelStore.open('library', videos)              # or an HTTP(S) dataset URL
+reader = ModelStore.open('library', videos, key=None)    # or an HTTP(S) dataset URL
 assert reader.get(7, version=2) == clip
 assert videos.from_json(videos.to_json(clip)) == clip
 ```
@@ -309,15 +369,22 @@ objects, `None` as `null`. A float field also accepts a JSON integer it can hold
 exactly.
 
 ```text
-streaming-db model put  --schema app.schemas:SCHEMAS --model video DATASET records.json
-streaming-db model get  --schema app.schemas:SCHEMAS --model video DATASET_OR_URL 7 [--version N]
-streaming-db model list --schema app.schemas:SCHEMAS --model video DATASET_OR_URL [--version N]
+streaming-db keygen video.key
+streaming-db model put  --schema app.schemas:SCHEMAS --model video --key-file video.key DATASET records.json
+streaming-db model get  --schema app.schemas:SCHEMAS --model video --key-file video.key DATASET_OR_URL 7 [--version N]
+streaming-db model list --schema app.schemas:SCHEMAS --model video --key-file video.key DATASET_OR_URL [--version N]
 ```
 
 `put` takes one record object or an array, upserts all of them in one session, and
 prints `{"version": N, "records": COUNT}`. `get` prints the record as JSON. `list`
 prints the primary keys as a JSON array. Errors print one `streaming-db:` line and
 exit with status 1.
+
+Every `model` command needs exactly one key source: `--key-file FILE`, the
+`STREAMING_DB_KEY` environment variable (the same base64 text), or `--no-encryption`
+for plaintext records. `streaming-db keygen FILE` writes a new base64 key to a new
+file with mode 0600 and never overwrites one. The key is not accepted as a
+command-line value, because other local users can read process arguments.
 
 ## Custom backends
 

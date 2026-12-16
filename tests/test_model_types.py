@@ -219,7 +219,7 @@ class MemoryBackend:
 def test_database_sessions_publish_one_version_and_check_preconditions():
     backend = MemoryBackend()
     tags, items = ModelSchema(Tag, 'id', name='tag'), ModelSchema(Item, 'id', name='item')
-    db = ModelDatabase(backend, [tags, items])
+    db = ModelDatabase(backend, [tags, items], key=None)
     with db.session() as session:
         session.create(Tag('a'))
         session.create(Item('a', ['x']))
@@ -264,5 +264,5 @@ def test_database_rejects_colliding_schemas():
                     [named, ModelSchema(Item, 'id', name='tag')],
                     [named, ModelSchema(Tag, 'id', name='other')], [object()]):
         with pytest.raises(InvalidModel):
-            ModelDatabase(MemoryBackend(), schemas)
-    assert ModelDatabase(MemoryBackend(), [ModelSchema(Tag, 'id')]).schemas
+            ModelDatabase(MemoryBackend(), schemas, key=None)
+    assert ModelDatabase(MemoryBackend(), [ModelSchema(Tag, 'id')], key=None).schemas

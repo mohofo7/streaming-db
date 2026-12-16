@@ -27,3 +27,15 @@ class UnsupportedQuery(NotImplementedError):
 
 class CorruptMedia(ValueError):
     """The catalog, snapshot, or model payload cannot be read reliably."""
+
+
+class InvalidKey(ValueError):
+    """The encryption key is malformed (it must be 32 bytes)."""
+
+
+class WrongKey(ValueError):
+    """An encrypted record failed authentication: wrong key, or altered data."""
+
+
+class EncryptedRecord(ValueError):
+    """The record's encryption state does not match the key given (or not given)."""

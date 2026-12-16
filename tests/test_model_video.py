@@ -9,8 +9,8 @@ import pytest
 
 from streaming_db.dataset import Dataset
 from streaming_db.model import (
-    CorruptMedia, DatasetBackend, DuplicatePrimaryKey, MissingRecord, ModelDatabase, ModelSchema,
-    ModelStore, UnknownVersion,
+    CorruptMedia, DatasetBackend, DuplicatePrimaryKey, EncryptedRecord, MissingRecord,
+    ModelDatabase, ModelSchema, ModelStore, UnknownVersion, WrongKey, generate_key,
 )
 
 
@@ -58,7 +58,7 @@ def test_model_crud_and_cold_pinned_http_read(cover, tmp_path, mode):
     folder = tmp_path / 'models'
     dataset = Dataset.create(folder, cover, mode=mode)
     schema = ModelSchema(VideoRecord, 'id', version=1)
-    model = ModelStore(schema, DatasetBackend(dataset))
+    model = ModelStore(schema, DatasetBackend(dataset), key=None)
     other = VideoRecord('a', 'Earlier record', 15, True)
     original = VideoRecord('z', 'Crème brûlée', 80, False)
     updated = replace(original, duration=105, published=True)
@@ -70,7 +70,7 @@ def test_model_crud_and_cold_pinned_http_read(cover, tmp_path, mode):
     assert model.get(original.id) == updated
     assert model.delete(original.id) == 5
 
-    reopened = ModelStore(schema, DatasetBackend(Dataset.open(folder)))
+    reopened = ModelStore(schema, DatasetBackend(Dataset.open(folder)), key=None)
     with pytest.raises(MissingRecord):
         reopened.get(original.id)
     assert reopened.get(other.id) == other
@@ -100,7 +100,7 @@ def test_model_crud_and_cold_pinned_http_read(cover, tmp_path, mode):
     missing = {sidecar} if mode == 'embedded' else set()
 
     with _serve_pinned_version(folder, allowed, missing) as (base, transfers):
-        remote = ModelStore(schema, DatasetBackend(Dataset.open(base)))
+        remote = ModelStore(schema, DatasetBackend(Dataset.open(base)), key=None)
         assert remote.get(original.id, version=3) == original
 
     # The embedded dataset may probe for a sidecar before following its in-video index.
@@ -139,7 +139,9 @@ def test_two_models_batch_pinned_and_bounded_http_read(cover, tmp_path, mode):
     folder = tmp_path / 'library'
     channels = ModelSchema(Channel, 'id', name='channel')
     episodes = ModelSchema(Episode, 'id', name='ep')
-    db = ModelDatabase.open(Dataset.create(folder, cover, mode=mode), [channels, episodes])
+    key = generate_key()
+    db = ModelDatabase.open(Dataset.create(folder, cover, mode=mode), [channels, episodes],
+                            key=key)
     first = [Channel('news', 'Newsroom'), Channel('arts', 'Arts desk')]
     shows = [Episode(n, 'news', datetime(2026, 12, n, tzinfo=timezone.utc), n / 4,
                      [f't{n}', 'daily']) for n in range(1, 6)]
@@ -155,7 +157,7 @@ def test_two_models_batch_pinned_and_bounded_http_read(cover, tmp_path, mode):
         session.create(Episode(6, 'arts', datetime(2026, 12, 6), None, []))
     assert session.version == 3
 
-    reopened = ModelDatabase.open(folder, [channels, episodes])
+    reopened = ModelDatabase.open(folder, [channels, episodes], key=key)
     assert reopened.store(Channel).keys() == ['arts', 'news']
     assert reopened.store(Episode).keys() == [2, 3, 4, 5, 6]
     assert reopened.store(Channel).get('news').title == 'Newsroom Live'
@@ -163,6 +165,12 @@ def test_two_models_batch_pinned_and_bounded_http_read(cover, tmp_path, mode):
     assert reopened.store(Episode).get(1, version=2) == shows[0]
     with pytest.raises(MissingRecord):
         reopened.store(Episode).get(1)
+    # The video holds only ciphertext: no key or a wrong key cannot read a record.
+    with pytest.raises(EncryptedRecord):
+        ModelDatabase.open(folder, [channels, episodes], key=None).store(Channel).get('news')
+    with pytest.raises(WrongKey):
+        ModelDatabase.open(folder, [channels, episodes],
+                           key=generate_key()).store(Channel).get('news')
 
     catalog = folder / 'catalog.json'
     before = catalog.read_bytes()
@@ -176,7 +184,7 @@ def test_two_models_batch_pinned_and_bounded_http_read(cover, tmp_path, mode):
               for path in folder.rglob('*') if path.is_file()}
     pinned = db.backend.dataset.versions()[1]['path']
     with _serve_pinned_version(folder, served, set()) as (base, transfers):
-        remote = ModelDatabase.open(base, [channels, episodes])
+        remote = ModelDatabase.open(base, [channels, episodes], key=key)
         assert remote.store(Episode).get(1, version=2) == shows[0]
         with pytest.raises(PermissionError):
             remote.store(Channel).create(Channel('x', 'x'))

@@ -8,7 +8,7 @@ the few one-second segments that hold the record, not the whole video.
 ```python
 from dataclasses import dataclass
 from streaming_db.dataset import Dataset
-from streaming_db.model import ModelDatabase, ModelSchema, ModelStore
+from streaming_db.model import ModelDatabase, ModelSchema, ModelStore, generate_key
 
 @dataclass(frozen=True)
 class Post:
@@ -17,12 +17,13 @@ class Post:
     tags: list[str]
 
 posts = ModelSchema(Post, 'id', name='post')
-db = ModelDatabase.open(Dataset.create('blog', 'cover.mp4'), [posts])
+key = generate_key()   # AES-256: only someone with this key can read the records
+db = ModelDatabase.open(Dataset.create('blog', 'cover.mp4'), [posts], key=key)
 with db.session() as session:
     session.create(Post(1, 'Hello from the pixels', ['intro']))
 
 # Later, from anywhere that can reach the files over HTTP(S):
-store = ModelStore.open('https://example.com/blog', posts)
+store = ModelStore.open('https://example.com/blog', posts, key=key)
 assert store.get(1).title == 'Hello from the pixels'
 ```
 
@@ -39,7 +40,7 @@ data you cannot afford to lose, and do not rely on it in production.
 - Follow the terms of service of every platform you upload to or read from (YouTube, Mux, a PeerTube instance, or any other). Some platforms do not allow uploads whose purpose is to carry data. Check before you upload.
 - Read only through documented APIs and the stream URLs a platform gives you. Do not scrape, use undocumented endpoints, or get around access controls or DRM.
 - Do not use it to hide content from moderation, to evade a platform's rules, or to carry anything unlawful.
-- Hiding is not encryption. Anyone who knows the format can read the data, so encrypt anything private before you store it.
+- Hiding is not encryption, so the ORM encrypts. Give it a key and each record is sealed with AES-256-GCM before it goes into the video; without that key it reads as noise. Primary keys, record sizes and the record count stay visible. Records written with `key=None`, and the raw key/value layer, are readable by anyone who knows the format.
 
 You are responsible for how you use it. It is provided as is, without any warranty.
 
@@ -62,7 +63,7 @@ python examples/quickstart.py
 
 It makes a 12-second synthetic cover with FFmpeg, writes an `Author` and two `Post` records
 in one dataset version, serves the dataset over local HTTP, and reads every record back
-cold through `ModelStore.open(url, schema)`. CI runs it on every push, from the built wheel
+cold through `ModelStore.open(url, schema, key=key)`. The records are encrypted. CI runs it on every push, from the built wheel
 as well as from the source tree.
 
 ## How it works
@@ -73,6 +74,10 @@ as well as from the source tree.
   type checks. `ModelStore` gives `get`, `keys`, `create`, `update`, `delete` and reads
   pinned to an earlier version. `ModelDatabase` holds several models and batches writes from
   all of them into one version with `session()`. Queries are primary-key lookups only.
+- **Encryption** ([docs/models.md#encryption](https://github.com/mohofo7/streaming-db/blob/main/docs/models.md#encryption)).
+  Every store takes a required `key`. A 32-byte key seals each record with AES-256-GCM
+  (the `cryptography` package), bound to its primary key; a wrong key or altered data
+  fails loudly. `key=None` has to be written out to store plaintext.
 - **Versioned datasets** ([docs/datasets.md](https://github.com/mohofo7/streaming-db/blob/main/docs/datasets.md)). Every write publishes a
   new immutable snapshot video and appends it to a catalog, so old versions stay readable
   and rollback is a catalog change. One local writer at a time.
@@ -91,9 +96,10 @@ as well as from the source tree.
 Command line, for a schema module on the import path:
 
 ```sh
-streaming-db model put  --schema app.schemas:SCHEMAS --model post blog posts.json
-streaming-db model get  --schema app.schemas:SCHEMAS --model post https://example.com/blog 1
-streaming-db model list --schema app.schemas:SCHEMAS --model post blog
+streaming-db keygen blog.key        # new 0600 file; or set STREAMING_DB_KEY
+streaming-db model put  --schema app.schemas:SCHEMAS --model post --key-file blog.key blog posts.json
+streaming-db model get  --schema app.schemas:SCHEMAS --model post --key-file blog.key https://example.com/blog 1
+streaming-db model list --schema app.schemas:SCHEMAS --model post --key-file blog.key blog
 ```
 
 ## Measured results
@@ -130,8 +136,9 @@ against a mock.
   1280×720.
 - Every write re-encodes the whole snapshot, so writes are slow and meant to be batched.
 - Lookups by primary key only: no filters, joins or full-text search.
-- Hiding is not encryption: embedding locations are public. Encrypt values yourself if
-  they are secret.
+- Encryption covers record contents only. Primary keys, schema names, record count and
+  sizes, and version history are visible to anyone with the video. Lose the key and the
+  records are gone; there is no key rotation.
 - Invisibility is unproven. SSIM/PSNR are measured; no human viewing study has been run
   ([docs/visual-assessment.md](https://github.com/mohofo7/streaming-db/blob/main/docs/visual-assessment.md)).
 - No production durability or concurrency guarantees. Use only video you are authorized to

@@ -98,7 +98,7 @@ def backend():
 
 @pytest.fixture
 def store(backend):
-    return ModelStore(ModelSchema(Profile, "id", version=1), backend)
+    return ModelStore(ModelSchema(Profile, "id", version=1), backend, key=None)
 
 
 def _record(key="u1", name="Ada", age=36, active=True, avatar=b"\x89PNG"):
@@ -207,13 +207,13 @@ def test_backend_errors_propagate(store):
         def get(self, key, version=None):
             raise CorruptMedia("unreadable payload")
 
-    broken = ModelStore(ModelSchema(Profile, "id", version=1), BrokenBackend())
+    broken = ModelStore(ModelSchema(Profile, "id", version=1), BrokenBackend(), key=None)
     with pytest.raises(CorruptMedia):
         broken.get("u1")
 
 
 def test_invalid_record_makes_no_write_calls(backend):
-    store = ModelStore(ModelSchema(Profile, "id", version=1), ExplodingBackend())
+    store = ModelStore(ModelSchema(Profile, "id", version=1), ExplodingBackend(), key=None)
     with pytest.raises(InvalidModel):
         store.create("not a record")
     with pytest.raises(InvalidModel):
@@ -226,7 +226,7 @@ def test_invalid_record_makes_no_write_calls(backend):
 
 
 def test_oversized_key_and_value_make_no_write_calls(backend):
-    store = ModelStore(ModelSchema(Profile, "id", version=1), ExplodingBackend())
+    store = ModelStore(ModelSchema(Profile, "id", version=1), ExplodingBackend(), key=None)
     with pytest.raises(CapacityExceeded):
         store.create(_record("k" * 33))
     with pytest.raises(CapacityExceeded):
@@ -237,7 +237,7 @@ def test_oversized_key_and_value_make_no_write_calls(backend):
 
 
 def test_oversized_read_key_makes_no_backend_get(backend):
-    store = ModelStore(ModelSchema(Profile, "id", version=1), ExplodingBackend())
+    store = ModelStore(ModelSchema(Profile, "id", version=1), ExplodingBackend(), key=None)
     with pytest.raises(CapacityExceeded):
         store.get("k" * 33)
     with pytest.raises(InvalidModel):

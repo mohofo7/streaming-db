@@ -2,6 +2,7 @@ import argparse
 import base64
 import importlib
 import json
+import os
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -49,9 +50,35 @@ def load_schemas(spec: str) -> list:
     return schemas
 
 
+KEY_ENV = 'STREAMING_DB_KEY'
+
+
+def _model_key(args) -> bytes | None:
+    """Key from --key-file or $STREAMING_DB_KEY; plaintext only with --no-encryption."""
+    from .crypto import parse_key
+
+    sources = [args.key_file is not None, KEY_ENV in os.environ, args.no_encryption]
+    if sum(sources) != 1:
+        raise ValueError(f'Give exactly one of --key-file, ${KEY_ENV} or --no-encryption')
+    if args.no_encryption:
+        return None
+    if args.key_file is not None:
+        return parse_key(Path(args.key_file).read_text(encoding='ascii'))
+    return parse_key(os.environ[KEY_ENV])
+
+
+def _keygen(path: str) -> None:
+    from .crypto import generate_key
+
+    # 0600 and never overwritten: a lost or clobbered key makes every record unreadable.
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as output:
+        output.write(base64.b64encode(generate_key()).decode() + '\n')
+
+
 def _model_command(args) -> int:
     from .model import ModelDatabase
 
+    key = _model_key(args)
     schemas = load_schemas(args.schema)
     if args.model is not None:
         schemas = [schema for schema in schemas if schema.name == args.model]
@@ -60,7 +87,7 @@ def _model_command(args) -> int:
     elif len(schemas) > 1:
         raise ValueError('Several schemas found; choose one with --model NAME')
     schema = schemas[0]
-    database = ModelDatabase.open(args.dataset, [schema])
+    database = ModelDatabase.open(args.dataset, [schema], key=key)
     store = database.store(schema.model_type)
     if args.model_command == 'get':
         primary_key = int(args.key) if schema._key_type is int else args.key
@@ -104,6 +131,8 @@ def main(argv=None) -> int:
             reader.add_argument('--output', default='-', help='New file, or - for binary stdout')
         else:
             reader.add_argument('--records', required=True, help='Expected key/base64-value pairs')
+    keygen = sub.add_parser('keygen', help='Write a new AES-256 key (base64) to a new file')
+    keygen.add_argument('path', help='New file, created with mode 0600; never overwritten')
     model = sub.add_parser('model', help='Typed records through a ModelSchema (docs/models.md)')
     model_sub = model.add_subparsers(dest='model_command', required=True)
     for command in ('get', 'put', 'list'):
@@ -111,6 +140,9 @@ def main(argv=None) -> int:
         action.add_argument('--schema', required=True,
                             help='package.module:ATTRIBUTE naming a ModelSchema or a list')
         action.add_argument('--model', help='Schema name when the attribute lists several')
+        action.add_argument('--key-file', help=f'Key file from keygen (or set ${KEY_ENV})')
+        action.add_argument('--no-encryption', action='store_true',
+                            help='Store or read records in the clear, readable by anyone')
         action.add_argument('dataset', help='Dataset directory, or HTTP(S) URL for get/list')
         if command == 'get':
             action.add_argument('key', help='Primary key; parsed as int for int keys')
@@ -122,6 +154,10 @@ def main(argv=None) -> int:
     try:
         if args.command == 'model':
             return _model_command(args)
+        if args.command == 'keygen':
+            _keygen(args.path)
+            print(json.dumps({'key_file': args.path}))
+            return 0
         if args.command == 'encode':
             manifest = encode(args.cover, load_records(args.records), args.output, args.index_mode)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode}))

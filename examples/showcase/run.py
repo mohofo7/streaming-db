@@ -27,7 +27,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from scripts.provider_survival import make_cover, media_info  # noqa: E402
-from streaming_db.model import MAX_KEY, MAX_VALUE, ModelSchema, ModelStore  # noqa: E402
+from streaming_db.model import (  # noqa: E402
+    MAX_KEY, MAX_VALUE, ModelSchema, ModelStore, generate_key,
+)
 from streaming_db.packet import IntegrityError  # noqa: E402
 from streaming_db.providers import ProviderStore  # noqa: E402
 from streaming_db.store import _encode  # noqa: E402
@@ -50,6 +52,8 @@ CATALOG = [
     Product('sku-005', 'Oak monitor stand', 8900, True),
     Product('sku-006', 'Ceramic mug, 350 ml', 1800, False),
 ]
+# One key per run: the platform only ever sees AES-256-GCM ciphertext in the pixels.
+KEY = generate_key()
 # (mode, use local sidecar). 'external' and 'hybrid' read the index from the local sidecar.
 CASES = [('embedded', False), ('external', True), ('hybrid', True)]
 
@@ -91,7 +95,7 @@ def cold_read(provider, asset, mode, sidecar, product):
     store = ProviderStore(provider, asset, mode=mode, sidecar=sidecar)
     start = time.monotonic()
     try:
-        got = ModelStore(SCHEMA, ReadOnlyBackend(store)).get(product.sku)
+        got = ModelStore(SCHEMA, ReadOnlyBackend(store), key=KEY).get(product.sku)
         error = None
     except (IntegrityError, KeyError, ValueError) as exc:
         got, error = None, f'{type(exc).__name__}: {exc}'
@@ -112,12 +116,13 @@ def run(args):
             scratch = Path(scratch)
             cover = scratch / 'cover.mp4'
             make_cover('testsrc', args.fps, cover)
-            records = {SCHEMA.key(p.sku): SCHEMA.encode(p) for p in CATALOG}
+            sealer = ModelStore(SCHEMA, ReadOnlyBackend(None), key=KEY)
+            records = dict(sealer._encode(p) for p in CATALOG)
             manifest, layout = _encode(cover, records, scratch / 'snapshot', 'hybrid')
             snapshot_bytes = sum(f.stat().st_size for f in manifest.parent.iterdir())
             sidecar = manifest.parent / 'index.json'
-            other = _encode(cover, {SCHEMA.key('sku-999'): SCHEMA.encode(
-                Product('sku-999', 'Other', 1, True))}, scratch / 'other', 'hybrid')[0]
+            other = _encode(cover, dict([sealer._encode(Product('sku-999', 'Other', 1, True))]),
+                            scratch / 'other', 'hybrid')[0]
 
             provider = provider_for(args.provider, args, stack)
             start = time.monotonic()
@@ -136,6 +141,7 @@ def run(args):
                 'when_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
                 'cover': f'ffmpeg testsrc2 1280x720 {args.fps} fps, 20 s (synthetic)',
                 'records': len(CATALOG),
+                'encryption': 'AES-256-GCM, random key per run',
                 'snapshot_bytes_local': snapshot_bytes,
                 'snapshot_id': layout.directory.snapshot.hex(),
                 'upload_seconds': round(upload_seconds, 1),
