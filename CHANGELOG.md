@@ -13,6 +13,12 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- Record encryption: `ModelStore`, `ModelDatabase` and their `open` take a required `key`.
+  A 32-byte key (`generate_key()`) seals every record with AES-256-GCM, bound to its primary
+  key; `key=None` stores plaintext. New errors `InvalidKey`, `WrongKey`, `EncryptedRecord`.
+  CLI: `streaming-db keygen FILE`, and `model` commands need `--key-file`,
+  `STREAMING_DB_KEY` or `--no-encryption`. New dependency: `cryptography`.
+  See [docs/models.md#encryption](docs/models.md#encryption).
 - Typed ORM (`streaming_db.model`): `ModelSchema` over dataclasses (str, bytes, int, bool,
   float, datetime, Optional, list, nested dataclasses), `ModelStore` with
   `get`/`keys`/`create`/`update`/`delete` and pinned-version reads, `ModelDatabase` with

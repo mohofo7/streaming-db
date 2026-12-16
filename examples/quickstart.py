@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from streaming_db.dataset import Dataset
-from streaming_db.model import ModelDatabase, ModelSchema, ModelStore
+from streaming_db.model import ModelDatabase, ModelSchema, ModelStore, generate_key
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,8 @@ def main(workdir: Path) -> None:
     cover = workdir / 'cover.mp4'
     make_cover(cover)
 
-    db = ModelDatabase.open(Dataset.create(workdir / 'blog', cover), [authors, posts])
+    key = generate_key()  # keep it secret: without it the records are unreadable ciphertext
+    db = ModelDatabase.open(Dataset.create(workdir / 'blog', cover), [authors, posts], key=key)
     with db.session() as session:
         session.create(Author('ada', 'Ada'))
         session.create(Post(1, 'ada', 'Hello from the pixels', ['intro']))
@@ -67,12 +68,12 @@ def main(workdir: Path) -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         url = f'http://127.0.0.1:{server.server_port}/blog'
-        post_store = ModelStore.open(url, posts)
+        post_store = ModelStore.open(url, posts, key=key)
         ids = post_store.keys()
         assert ids == [1, 2]
         for pk in ids:
             print(post_store.get(pk))
-        print(ModelStore.open(url, authors).get('ada'))
+        print(ModelStore.open(url, authors, key=key).get('ada'))
     finally:
         server.shutdown()
 

@@ -5,16 +5,20 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Generic, NoReturn, Protocol, TypeVar
 
+from . import crypto
 from .dataset import Dataset, DuplicateRecord, StaleHead, UnknownDatasetVersion, WriterBusy
 from .index import MAX_KEY, MAX_VALUE, CapacityExceeded
 from .model_errors import (
     CorruptMedia,
     DuplicatePrimaryKey,
+    EncryptedRecord,
+    InvalidKey,
     InvalidModel,
     MissingRecord,
     SchemaVersionMismatch,
     UnknownVersion,
     UnsupportedQuery,
+    WrongKey,
 )
 from .packet import IntegrityError
 from .providers.base import Rendition
@@ -22,9 +26,11 @@ from .schema import ModelSchema
 
 __all__ = [
     'CapacityExceeded', 'CorruptMedia', 'DatasetBackend', 'DuplicatePrimaryKey',
-    'InvalidModel', 'MissingRecord', 'ModelBackend', 'ModelDatabase', 'ModelSchema',
-    'ModelSession', 'ModelStore', 'SchemaVersionMismatch', 'UnknownVersion', 'UnsupportedQuery',
+    'EncryptedRecord', 'InvalidKey', 'InvalidModel', 'MissingRecord', 'ModelBackend',
+    'ModelDatabase', 'ModelSchema', 'ModelSession', 'ModelStore', 'SchemaVersionMismatch',
+    'UnknownVersion', 'UnsupportedQuery', 'WrongKey', 'generate_key',
 ]
+generate_key = crypto.generate_key
 
 T = TypeVar('T')
 
@@ -122,20 +128,28 @@ def _check_version(version: int | None) -> None:
 
 
 class ModelStore(Generic[T]):
-    """Expose one caller-managed schema over a dataset's primary-key space."""
+    """Expose one caller-managed schema over a dataset's primary-key space.
 
-    def __init__(self, schema: ModelSchema[T], backend: ModelBackend):
+    ``key`` is required: a 32-byte AES-256 key (see ``generate_key``) seals every record
+    with AES-256-GCM before it is embedded, or ``None`` stores records in the clear,
+    readable by anyone who has the video.
+    """
+
+    def __init__(self, schema: ModelSchema[T], backend: ModelBackend, *, key: bytes | None):
+        if key is not None:
+            crypto.check_key(key)
         self.schema = schema
         self.backend = backend
+        self._secret = key
 
     @classmethod
     def open(cls, location: str | Path | Rendition | Dataset,
-             schema: ModelSchema[T]) -> 'ModelStore[T]':
+             schema: ModelSchema[T], *, key: bytes | None) -> 'ModelStore[T]':
         """Open a dataset path, HTTP(S) URL, provider rendition, or Dataset.
 
         URL and rendition datasets are read-only: writes raise ``PermissionError``.
         """
-        return cls(schema, DatasetBackend(_open_dataset(location)))
+        return cls(schema, DatasetBackend(_open_dataset(location)), key=key)
 
     def _key(self, primary_key: str | int) -> str:
         return self.schema.key(primary_key, max_size=self.backend.max_key_size)
@@ -152,6 +166,10 @@ class ModelStore(Generic[T]):
         data = self.backend.get(key, version=version)
         if type(data) is not bytes or len(data) > self.backend.max_value_size:
             raise CorruptMedia('Stored payload violates the active profile')
+        if self._secret is not None:
+            data = crypto.open_sealed(self._secret, key, data)
+        elif crypto.is_sealed(data):
+            raise EncryptedRecord('Record is encrypted; open the dataset with its key')
         record = self.schema.decode(data)
         try:
             stored_key = self._key(getattr(record, self.schema.primary_key))
@@ -162,8 +180,11 @@ class ModelStore(Generic[T]):
         return record
 
     def _encode(self, record: T) -> tuple[str, bytes]:
-        data = self.schema.encode(record, max_size=self.backend.max_value_size)
+        budget = self.backend.max_value_size - (crypto.OVERHEAD if self._secret else 0)
+        data = self.schema.encode(record, max_size=max(budget, 0))
         key = self._key(getattr(record, self.schema.primary_key))
+        if self._secret is not None:
+            data = crypto.seal(self._secret, key, data)
         return key, data
 
     def create(self, record: T) -> int:
@@ -194,11 +215,14 @@ class ModelStore(Generic[T]):
 class ModelDatabase:
     """Several named schemas sharing one backend, plus batched writes.
 
+    ``key`` is required and applies to every model, as for ``ModelStore``.
+
     Every schema needs a distinct ``name`` when more than one is registered, so
     each model owns the ``<name>:`` key prefix and cannot collide with another.
     """
 
-    def __init__(self, backend: ModelBackend, schemas: Iterable[ModelSchema]):
+    def __init__(self, backend: ModelBackend, schemas: Iterable[ModelSchema], *,
+                 key: bytes | None):
         schemas = tuple(schemas)
         if not schemas or not all(isinstance(schema, ModelSchema) for schema in schemas):
             raise InvalidModel('At least one ModelSchema is required')
@@ -210,13 +234,14 @@ class ModelDatabase:
         if len({schema.model_type for schema in schemas}) != len(schemas):
             raise InvalidModel('Each model type may be registered once')
         self.backend = backend
-        self._stores = {schema.model_type: ModelStore(schema, backend) for schema in schemas}
+        self._stores = {schema.model_type: ModelStore(schema, backend, key=key)
+                        for schema in schemas}
 
     @classmethod
     def open(cls, location: str | Path | Rendition | Dataset,
-             schemas: Iterable[ModelSchema]) -> 'ModelDatabase':
+             schemas: Iterable[ModelSchema], *, key: bytes | None) -> 'ModelDatabase':
         """Open like ``ModelStore.open``; URL and rendition datasets are read-only."""
-        return cls(DatasetBackend(_open_dataset(location)), schemas)
+        return cls(DatasetBackend(_open_dataset(location)), schemas, key=key)
 
     @property
     def schemas(self) -> list[ModelSchema]:

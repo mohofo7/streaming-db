@@ -92,7 +92,9 @@ def test_cli_model_put_get_list(cover, tmp_path):
             [sys.executable, '-m', 'streaming_db', 'model', *map(str, args)],
             capture_output=True, timeout=120, cwd=tmp_path)
 
-    spec = ('--schema', 'cli_schemas:SCHEMAS', '--model', 'note')
+    key = tmp_path / 'data.key'
+    assert subprocess.run([sys.executable, '-m', 'streaming_db', 'keygen', key]).returncode == 0
+    spec = ('--schema', 'cli_schemas:SCHEMAS', '--model', 'note', '--key-file', key)
     result = model('put', *spec, folder, records)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == {'version': 2, 'records': 2}
@@ -101,15 +103,20 @@ def test_cli_model_put_get_list(cover, tmp_path):
     assert json.loads(result.stdout) == json.loads(records.read_text())[0]
     result = model('list', *spec, folder)
     assert json.loads(result.stdout) == [1, 2]
-    result = model('list', '--schema', 'cli_schemas:SCHEMAS', '--model', 'tag', folder)
+    result = model('list', '--schema', 'cli_schemas:SCHEMAS', '--model', 'tag', '--no-encryption',
+                   folder)
     assert json.loads(result.stdout) == []
     result = model('list', *spec, folder, '--version', '1')
     assert json.loads(result.stdout) == []
+    plain = ('--schema', 'cli_schemas:SCHEMAS', '--model', 'note', '--no-encryption')
+    result = model('get', *plain, folder, '1')
+    assert result.returncode == 1 and b'Record is encrypted' in result.stderr
 
     for args in (('get', *spec, folder, '3'), ('get', *spec, folder, 'x'),
-                 ('list', '--schema', 'cli_schemas:SCHEMAS', folder),
-                 ('list', '--schema', 'cli_schemas:MISSING', folder),
-                 ('list', '--schema', 'no_such_module:X', folder)):
+                 ('list', '--schema', 'cli_schemas:SCHEMAS', '--key-file', key, folder),
+                 ('list', '--schema', 'cli_schemas:MISSING', '--key-file', key, folder),
+                 ('list', '--schema', 'no_such_module:X', '--key-file', key, folder),
+                 ('list', *spec[:4], folder)):
         result = model(*args)
         assert result.returncode == 1, args
         assert b'Traceback' not in result.stderr

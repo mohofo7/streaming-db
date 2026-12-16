@@ -3,6 +3,8 @@
 A small product catalog (`Product(sku, name, price_cents, in_stock)`, 6 records) is encoded
 into one 20 s 1280×720 hybrid snapshot, uploaded to a video platform, and every product is
 read back cold through the platform's stream with the typed ORM (`ModelStore.get(sku)`).
+The records are encrypted with AES-256-GCM under a random key made for each run, so the
+platform only ever holds ciphertext.
 
 ```bash
 pip install -e '.[dev]'
