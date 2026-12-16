@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T00:00:00Z",
+  "title": "Design System: streaming-db",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f4f4f0",
+        "tonalRamp": [
+          "oklch(15% 0.004 110)",
+          "oklch(25% 0.007 110)",
+          "oklch(35% 0.01 110)",
+          "oklch(45% 0.012 110)",
+          "oklch(55% 0.012 110)",
+          "oklch(65% 0.01 110)",
+          "oklch(80% 0.006 110)",
+          "oklch(95% 0.002 110)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0b0b0f",
+        "tonalRamp": [
+          "oklch(15% 0.004 285)",
+          "oklch(25% 0.007 285)",
+          "oklch(35% 0.01 285)",
+          "oklch(45% 0.012 285)",
+          "oklch(55% 0.012 285)",
+          "oklch(65% 0.01 285)",
+          "oklch(80% 0.006 285)",
+          "oklch(95% 0.002 285)"
+        ]
+      },
+      "ultra": {
+        "role": "primary",
+        "displayName": "Ultramarine Field",
+        "canonical": "#1d24d6",
+        "tonalRamp": [
+          "oklch(15% 0.084 268)",
+          "oklch(25% 0.144 268)",
+          "oklch(35% 0.204 268)",
+          "oklch(45% 0.24 268)",
+          "oklch(55% 0.24 268)",
+          "oklch(65% 0.204 268)",
+          "oklch(80% 0.12 268)",
+          "oklch(95% 0.036 268)"
+        ]
+      },
+      "ultra-deep": {
+        "role": "primary",
+        "displayName": "Deep Ultramarine",
+        "canonical": "#10147e",
+        "tonalRamp": [
+          "oklch(15% 0.063 268)",
+          "oklch(25% 0.108 268)",
+          "oklch(35% 0.153 268)",
+          "oklch(45% 0.18 268)",
+          "oklch(55% 0.18 268)",
+          "oklch(65% 0.153 268)",
+          "oklch(80% 0.09 268)",
+          "oklch(95% 0.027 268)"
+        ]
+      },
+      "on-ultra": {
+        "role": "neutral",
+        "displayName": "On-Ultra White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0 268)",
+          "oklch(25% 0.0 268)",
+          "oklch(35% 0.0 268)",
+          "oklch(45% 0.0 268)",
+          "oklch(55% 0.0 268)",
+          "oklch(65% 0.0 268)",
+          "oklch(80% 0.0 268)",
+          "oklch(95% 0.0 268)"
+        ]
+      },
+      "on-ultra-dim": {
+        "role": "neutral",
+        "displayName": "On-Ultra Dim",
+        "canonical": "#c9cbff",
+        "tonalRamp": [
+          "oklch(15% 0.032 275)",
+          "oklch(25% 0.054 275)",
+          "oklch(35% 0.076 275)",
+          "oklch(45% 0.09 275)",
+          "oklch(55% 0.09 275)",
+          "oklch(65% 0.076 275)",
+          "oklch(80% 0.045 275)",
+          "oklch(95% 0.013 275)"
+        ]
+      },
+      "run-well": {
+        "role": "neutral",
+        "displayName": "Run Well",
+        "canonical": "#16161d",
+        "tonalRamp": [
+          "oklch(15% 0.005 285)",
+          "oklch(25% 0.009 285)",
+          "oklch(35% 0.013 285)",
+          "oklch(45% 0.015 285)",
+          "oklch(55% 0.015 285)",
+          "oklch(65% 0.013 285)",
+          "oklch(80% 0.007 285)",
+          "oklch(95% 0.002 285)"
+        ]
+      },
+      "run-dim": {
+        "role": "neutral",
+        "displayName": "Run Dim",
+        "canonical": "#b7b7c2",
+        "tonalRamp": [
+          "oklch(15% 0.005 285)",
+          "oklch(25% 0.009 285)",
+          "oklch(35% 0.013 285)",
+          "oklch(45% 0.015 285)",
+          "oklch(55% 0.015 285)",
+          "oklch(65% 0.013 285)",
+          "oklch(80% 0.007 285)",
+          "oklch(95% 0.002 285)"
+        ]
+      },
+      "fault-on-ultra": {
+        "role": "error",
+        "displayName": "Fault Tint",
+        "canonical": "#ffd1d1",
+        "tonalRamp": [
+          "oklch(15% 0.042 20)",
+          "oklch(25% 0.072 20)",
+          "oklch(35% 0.102 20)",
+          "oklch(45% 0.12 20)",
+          "oklch(55% 0.12 20)",
+          "oklch(65% 0.102 20)",
+          "oklch(80% 0.06 20)",
+          "oklch(95% 0.018 20)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One per section."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The action bar; picker keys at 900."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, lede, captions and notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase tags, table heads, measure terms, step headings."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Measured numbers in tables and the live strip."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Hex, record headers, sizes, timecode, shell commands."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "House ease for all state transitions."
+      },
+      {
+        "name": "pick",
+        "value": ".35s",
+        "purpose": "Picker hover and checked inversion."
+      },
+      {
+        "name": "action",
+        "value": ".4s",
+        "purpose": "Action bar inversion."
+      },
+      {
+        "name": "step",
+        "value": ".5s",
+        "purpose": "Active pipeline step."
+      },
+      {
+        "name": "scroll",
+        "value": "smooth",
+        "purpose": "Anchor scrolling; auto under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "960px"
+      },
+      {
+        "name": "phone",
+        "value": "600px"
+      }
+    ],
+    "texture": [
+      {
+        "name": "block-lattice",
+        "value": "repeating-linear-gradient(90deg, rgba(255,255,255,.09) 0 1px, transparent 1px 8px), repeating-linear-gradient(0deg, rgba(255,255,255,.09) 0 1px, transparent 1px 8px)",
+        "purpose": "The codec's 8x8 block grid over the ultramarine compare field."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "3px solid #1d24d6, offset 3px; #ffffff inside the field",
+        "purpose": "All focusable elements."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Action Bar",
+      "kind": "button",
+      "refersTo": "action",
+      "description": "Full-width ink slab that sends the visitor to the decode; inverts to paper on hover.",
+      "html": "<a class=\"ds-action\" href=\"#read\">Read a record out of it</a>",
+      "css": ".ds-action { display: flex; justify-content: space-between; align-items: center; padding: 24px; background: var(--ink, #0b0b0f); color: var(--on-ultra, #ffffff); font: 800 clamp(1.25rem, 2.2vw, 1.75rem)/1.1 Archivo, \"Helvetica Neue\", Arial, sans-serif; letter-spacing: -0.02em; text-decoration: none; transition: background .4s cubic-bezier(.16, 1, .3, 1), color .4s cubic-bezier(.16, 1, .3, 1); } .ds-action::after { content: \"\"; width: 24px; height: 24px; flex: none; background: currentColor; -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v16M5 12l7 7 7-7' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E\") center / contain no-repeat; mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v16M5 12l7 7 7-7' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E\") center / contain no-repeat; } .ds-action:hover { background: var(--paper, #f4f4f0); color: var(--ink, #0b0b0f); } .ds-action:focus-visible { outline: 3px solid var(--ultra, #1d24d6); outline-offset: 3px; } .ds-action:active { background: var(--paper, #f4f4f0); color: var(--ink, #0b0b0f); }"
+    },
+    {
+      "name": "Play Button",
+      "kind": "button",
+      "refersTo": "button-play",
+      "description": "Small white toggle on the ultramarine field for pausing the comparison.",
+      "html": "<div class=\"ds-field\"><button class=\"ds-play\" type=\"button\" aria-pressed=\"true\">Pause</button></div>",
+      "css": ".ds-field { background: var(--ultra, #1d24d6); padding: 24px; } .ds-play { font: 700 0.9375rem Archivo, \"Helvetica Neue\", Arial, sans-serif; color: var(--ultra, #1d24d6); background: var(--on-ultra, #ffffff); border: 0; border-radius: 0; padding: 8px 16px; min-width: 88px; cursor: pointer; } .ds-play:hover { background: var(--paper, #f4f4f0); } .ds-play:focus-visible { outline: 3px solid var(--on-ultra, #ffffff); outline-offset: 3px; } .ds-play:active { background: var(--paper, #f4f4f0); }"
+    },
+    {
+      "name": "Record Picker",
+      "kind": "chip",
+      "refersTo": "pick",
+      "description": "Radio-group tiles on the field; checked inverts to white.",
+      "html": "<div class=\"ds-picker\" role=\"radiogroup\" aria-label=\"Record\"><button class=\"ds-pick\" role=\"radio\" aria-checked=\"true\"><span class=\"ds-k\">hello</span><span class=\"ds-s\">93 B · second 3</span></button><button class=\"ds-pick\" role=\"radio\" aria-checked=\"false\"><span class=\"ds-k\">user:ada</span><span class=\"ds-s\">99 B · second 11</span></button></div>",
+      "css": ".ds-picker { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--ultra, #1d24d6); color: var(--on-ultra, #ffffff); border-top: 2px solid var(--on-ultra, #ffffff); border-bottom: 2px solid var(--on-ultra, #ffffff); } .ds-pick { font: 400 18px/1.5 Archivo, \"Helvetica Neue\", Arial, sans-serif; color: inherit; background: transparent; border: 0; border-right: 2px solid var(--on-ultra, #ffffff); text-align: left; cursor: pointer; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 4px; transition: background .35s cubic-bezier(.16, 1, .3, 1), color .35s cubic-bezier(.16, 1, .3, 1); } .ds-pick:last-child { border-right: 0; } .ds-k { font-weight: 900; font-size: 1.5rem; letter-spacing: -0.03em; line-height: 1.05; } .ds-s { font: 400 0.8125rem \"JetBrains Mono\", ui-monospace, Menlo, monospace; color: var(--on-ultra-dim, #c9cbff); } .ds-pick:hover { background: var(--ultra-deep, #10147e); } .ds-pick:focus-visible { outline: 3px solid var(--on-ultra, #ffffff); outline-offset: 3px; } .ds-pick:active { background: var(--ultra-deep, #10147e); } .ds-pick[aria-checked=\"true\"] { background: var(--on-ultra, #ffffff); color: var(--ultra, #1d24d6); } .ds-pick[aria-checked=\"true\"] .ds-s { color: var(--ultra, #1d24d6); }"
+    },
+    {
+      "name": "Video Tags",
+      "kind": "custom",
+      "refersTo": "tag-original",
+      "description": "Corner labels naming each side of the wipe compare; the data side is white on ultramarine.",
+      "html": "<div class=\"ds-stage\"><span class=\"ds-tag\">Original</span><span class=\"ds-tag ds-tag-data\">With data</span></div>",
+      "css": ".ds-stage { position: relative; aspect-ratio: 16 / 9; background: var(--ink, #0b0b0f); } .ds-tag { position: absolute; top: 16px; left: 16px; padding: 4px 8px; font: 800 0.8125rem/1.5 Archivo, \"Helvetica Neue\", Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; background: var(--ink, #0b0b0f); color: var(--on-ultra, #ffffff); outline: 1px solid var(--on-ultra, #ffffff); } .ds-tag-data { left: auto; right: 16px; background: var(--on-ultra, #ffffff); color: var(--ultra, #1d24d6); outline: 0; }"
+    },
+    {
+      "name": "Block Lattice Field",
+      "kind": "custom",
+      "description": "The ultramarine field with the codec's 8px block lattice drawn at 1:1; hosts the signature compare.",
+      "html": "<figure class=\"ds-lattice\"><figcaption>second <b>4</b> of 12, one data packet per second</figcaption></figure>",
+      "css": ".ds-lattice { margin: 0; min-height: 160px; padding: 48px 40px; display: flex; align-items: flex-end; background: repeating-linear-gradient(90deg, rgba(255,255,255,.09) 0 1px, transparent 1px 8px), repeating-linear-gradient(0deg, rgba(255,255,255,.09) 0 1px, transparent 1px 8px), var(--ultra, #1d24d6); color: var(--on-ultra-dim, #c9cbff); font: 400 0.9375rem/1.5 Archivo, \"Helvetica Neue\", Arial, sans-serif; } .ds-lattice b { color: var(--on-ultra, #ffffff); font-weight: 800; }"
+    },
+    {
+      "name": "Cost Figures Table",
+      "kind": "custom",
+      "description": "Measured numbers on paper: uppercase heads, 2px ink rules, mono figures, data side in ultramarine.",
+      "html": "<table class=\"ds-figures\"><thead><tr><th></th><th>Original</th><th>With data</th></tr></thead><tbody><tr><th>File size</th><td>12.9 MB</td><td>15.5 MB</td></tr><tr><th>SSIM (luma)</th><td>0.994</td><td>0.925</td></tr></tbody></table>",
+      "css": ".ds-figures { border-collapse: collapse; width: 100%; background: var(--paper, #f4f4f0); color: var(--ink, #0b0b0f); font: 400 18px/1.5 Archivo, \"Helvetica Neue\", Arial, sans-serif; } .ds-figures th, .ds-figures td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 2px solid var(--ink, #0b0b0f); vertical-align: baseline; } .ds-figures thead th { font-size: 0.8125rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; } .ds-figures tbody th { font-weight: 600; } .ds-figures td { font: 700 clamp(1.25rem, 2.2vw, 2rem)/1.1 \"JetBrains Mono\", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; } .ds-figures td:last-child { color: var(--ultra, #1d24d6); }"
+    },
+    {
+      "name": "Record Value Well",
+      "kind": "custom",
+      "refersTo": "value-well",
+      "description": "Decoded record value: dashed dim outline while empty, solid white well with ink mono once read.",
+      "html": "<div class=\"ds-field2\"><pre class=\"ds-value\"></pre><pre class=\"ds-value\">Hello from inside the pixels.</pre></div>",
+      "css": ".ds-field2 { background: var(--ultra, #1d24d6); padding: 24px; display: grid; gap: 16px; } .ds-value { margin: 0; font: 400 0.875rem/1.5 \"JetBrains Mono\", ui-monospace, Menlo, monospace; white-space: pre-wrap; background: var(--on-ultra, #ffffff); color: var(--ink, #0b0b0f); padding: 12px; min-height: 6em; } .ds-value:empty { background: transparent; border: 2px dashed var(--on-ultra-dim, #c9cbff); }"
+    },
+    {
+      "name": "Command Block",
+      "kind": "custom",
+      "refersTo": "command-block",
+      "description": "Shell commands in the ink Run section; paper mono on the run well, scrolls instead of wrapping.",
+      "html": "<div class=\"ds-run\"><pre class=\"ds-cmd\"><code>python -m pip install -e '.[dev]'\nstreaming-db get http://127.0.0.1:8000/video.m3u8 hello --mode embedded</code></pre></div>",
+      "css": ".ds-run { background: var(--ink, #0b0b0f); padding: 32px; } .ds-cmd { margin: 0; padding: 24px; background: #16161d; color: var(--paper, #f4f4f0); font: 400 0.9375rem/1.7 \"JetBrains Mono\", ui-monospace, Menlo, monospace; overflow-x: auto; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Codec Poster",
+    "overview": "The page is a Swiss International Style poster whose grid is the video codec's own 8×8 luma block. Paper white ground, near-black grotesk type set huge and tight, and one committed ultramarine field that carries a large share of the surface: the right seven columns of the hero, the whole Read section, and the footer. The mechanism is the hero, so the field is where the work happens: the wipe-compare, the record picker, the decode pipeline, the live measurements.\n\nThe world refuses the dark neon \"hacker matrix\" page that steganography demos usually ship. Dark appears once, as the plain ink ground of the Run section, and it carries commands in paper-colored mono, never green-on-black glow. Everything is rectangles on hard alignments; depth comes from inverting fields and 2px rules, never from shadows or rounding.",
+    "keyCharacteristics": [
+      "Paper, ink and one ultramarine field; no second accent.",
+      "12-column asymmetric grid, 5/7 split in the hero, 7/5 in section heads and the cost grid.",
+      "Archivo at weight 900 with negative tracking for headlines; JetBrains Mono only for machine material.",
+      "The 8px block lattice drawn at 1:1 over the ultramarine field behind the videos.",
+      "2px rules for every division; zero radius, zero shadow."
+    ],
+    "rules": [
+      {
+        "name": "The One Field Rule",
+        "body": "Ultramarine is a field, never a sprinkle: it fills whole grid regions or marks the data-carrying side of a comparison. A button, link or border tinted ultramarine on paper as decoration is off-system.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inversion Rule",
+        "body": "States invert rather than tint: on the field, selected becomes white with ultramarine text; on ink, hover becomes paper with ink text. No opacity fades, no lighter-shade hovers.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Means Measured Rule",
+        "body": "Monospace is reserved for bytes, hex, keys, timecode, commands and measured figures. Prose, labels and headings are always Archivo.",
+        "section": "typography"
+      },
+      {
+        "name": "The Block Grid Rule",
+        "body": "Every spacing is a multiple of 8px (`--grid`), the codec's block edge, written as `calc(var(--grid) * n)`. The 4px half-step is allowed only inside tags and between a label and its value; 12px (1.5 grid) is allowed for caption offsets and well padding.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hard Edge Rule",
+        "body": "Zero radius, zero shadow, zero blur. Separation comes from 2px solid rules, 2px gaps, or a change of field.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put spacing on the 8px grid with `calc(var(--grid) * n)`.",
+      "**Do** give ultramarine (#1d24d6) whole regions, and use it on paper only for the data-carrying side of a comparison.",
+      "**Do** separate with 2px solid rules or 2px gaps.",
+      "**Do** show state by inverting fields (white tile with ultramarine text, paper with ink text).",
+      "**Do** set every number, byte and command in JetBrains Mono with tabular numerals.",
+      "**Do** draw icons as inline SVG masks in `currentColor`."
+    ],
+    "donts": [
+      "**Don't** round corners or add `box-shadow`, blur or glow.",
+      "**Don't** add a second accent hue; Fault Tint (#ffd1d1) is for failed verdicts only.",
+      "**Don't** use gradients for decoration; the only gradient is the 8px block lattice on the ultramarine field.",
+      "**Don't** turn the ink Run section into a neon terminal: no green-on-black, no scanlines, no glow.",
+      "**Don't** set prose, labels or headings in monospace.",
+      "**Don't** mark sections with small uppercase kickers above headlines; a section opens with its headline."
+    ]
+  }
+}

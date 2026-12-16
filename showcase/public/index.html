@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>streaming-db: a database inside the picture</title>
+<meta name="description" content="Key/value records written into the pixels of an ordinary video, and read back in your browser.">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="#top">streaming-db</a>
+  <nav aria-label="Primary">
+    <a href="#read">Read</a>
+    <a href="#cost">Cost</a>
+    <a href="#run">Run it</a>
+    <a href="https://github.com/mohofo7/streaming-db">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>The data is in the picture.</h1>
+      <p class="lede">This clip carries <b data-stat="records">4</b> records, <b data-stat="record_bytes">931</b> bytes, inside its pixels. No subtitles, no metadata, no side file. Drag across the video to compare it with the original, then pull a record back out.</p>
+    </div>
+    <figure class="compare" aria-label="Original video and the same video with data, compared with a slider">
+      <div class="stage" id="stage">
+        <video id="vid-original" src="media/original.mp4" muted loop playsinline autoplay preload="auto"></video>
+        <div class="clip" id="clip"><video id="vid-data" src="media/data.mp4" muted loop playsinline autoplay preload="auto"></video></div>
+        <span class="tag tag-left">Original</span>
+        <span class="tag tag-right">With data</span>
+        <div class="handle" id="handle" aria-hidden="true"></div>
+        <input id="wipe" class="wipe" type="range" min="0" max="100" value="50" aria-label="Compare: drag left to see more of the video with data">
+      </div>
+      <figcaption>
+        <button class="play" id="play" type="button" aria-pressed="true">Pause</button>
+        <span class="time" id="time">0:00.0</span>
+        <span class="slot-label">second <b id="slot">0</b> of <span data-stat="seconds">12</span>, one data packet per second</span>
+      </figcaption>
+      <a class="action" href="#read" id="cta">Read a record out of it</a>
+    </figure>
+  </section>
+
+  <section class="read" id="read" aria-labelledby="read-title">
+    <div class="read-head">
+      <h2 id="read-title">Read it back. In your browser, now.</h2>
+      <p>Pick a record. This page seeks the video to the seconds that hold it, takes the frames off the screen, and decodes them with the same math as the Python reader: two DCT coefficients per 8×8 block, six copies of every bit, Reed–Solomon, then SHA-256.</p>
+    </div>
+    <div class="picker" role="radiogroup" aria-label="Record to read" id="picker"></div>
+    <div class="pipeline" aria-live="polite">
+      <div class="step step-frame">
+        <h3>Frame</h3>
+        <canvas id="frame" width="1280" height="720" aria-label="The frame taken from the video"></canvas>
+        <canvas id="loupe" width="320" height="180" aria-label="Magnified 8 by 8 blocks of the frame"></canvas>
+        <p class="note" id="frame-note">Waiting for a record.</p>
+      </div>
+      <div class="step step-bits">
+        <h3>2,040 bits</h3>
+        <canvas id="bits" width="510" height="400" aria-label="Bit scores, one cell per bit"></canvas>
+        <p class="note">Each cell is one bit, averaged over 6 blocks and 3 frames. Brighter is a surer bit.</p>
+      </div>
+      <div class="step step-bytes">
+        <h3>Reed–Solomon</h3>
+        <pre class="hex" id="hex" aria-label="The 255-byte codeword"></pre>
+        <p class="note" id="rs-note">255 bytes in, 223 out. Up to 16 wrong bytes are repaired.</p>
+      </div>
+      <div class="step step-record">
+        <h3>Record</h3>
+        <dl class="header" id="header"></dl>
+        <pre class="value" id="value"></pre>
+        <p class="verdict" id="verdict"></p>
+      </div>
+    </div>
+    <dl class="live" id="live" aria-label="Measured in this browser">
+      <div><dt>Frames read</dt><dd id="m-frames">–</dd></div>
+      <div><dt>Bytes repaired</dt><dd id="m-fixed">–</dd></div>
+      <div><dt>Time</dt><dd id="m-ms">–</dd></div>
+      <div><dt>SHA-256</dt><dd id="m-sha">–</dd></div>
+    </dl>
+  </section>
+
+  <section class="cost" id="cost" aria-labelledby="cost-title">
+    <h2 id="cost-title">What it costs.</h2>
+    <div class="cost-grid">
+      <figure class="delta">
+        <div class="zoom" role="img" aria-label="The change the encoder adds, magnified: a checkerboard of 8 by 8 blocks, each with a faint diagonal stripe pattern"></div>
+        <figcaption>The change written into one frame before H.264, amplified 8× and magnified 10×: each square is one 8×8 block. Largest change: <b data-stat="delta.max_abs">53</b> luma levels. <b data-stat="delta.blocks_used">12,240</b> of <b data-stat="delta.blocks_total">14,400</b> blocks carry bits.</figcaption>
+      </figure>
+      <table class="figures">
+        <caption>Both files encoded by x264 at crf 18 from the same 1280×720 cover, measured against that cover.</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Original</th><th scope="col">With data</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">File size</th><td data-fmt="mb" data-stat="bytes.original"></td><td data-fmt="mb" data-stat="bytes.data"></td></tr>
+          <tr><th scope="row">PSNR (luma)</th><td data-fmt="db" data-stat="quality_vs_cover.original.psnr_y"></td><td data-fmt="db" data-stat="quality_vs_cover.data.psnr_y"></td></tr>
+          <tr><th scope="row">SSIM (luma)</th><td data-fmt="ssim" data-stat="quality_vs_cover.original.ssim_y"></td><td data-fmt="ssim" data-stat="quality_vs_cover.data.ssim_y"></td></tr>
+        </tbody>
+      </table>
+      <figure class="whole">
+        <img src="media/delta.png" width="1280" height="720" alt="The same change across the whole frame: an even gray field with fine block texture" loading="lazy">
+        <figcaption>The whole frame, same amplification.</figcaption>
+      </figure>
+      <div class="reads">
+        <h3>Reading over HTTP, Python reader</h3>
+        <p>No sidecar, no download of the whole file: the reader finds the index inside the video, then fetches only the seconds it needs with byte-range requests.</p>
+        <table>
+          <thead><tr><th scope="col">Record</th><th scope="col">Size</th><th scope="col">Downloaded</th><th scope="col">Requests</th><th scope="col">Time</th></tr></thead>
+          <tbody id="reads"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="fine" id="provenance">Measured by <code>showcase/build_assets.py</code>.</p>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it is written.</h2>
+    <ol class="steps">
+      <li><b>Packets.</b> Each record is cut into pieces of up to 167 bytes, each with a header binding it to its key and a CRC-32, then Reed–Solomon makes each a 255-byte codeword.</li>
+      <li><b>One per second.</b> Every second of video holds one codeword, repeated in all its frames, so any frame of that second can be read.</li>
+      <li><b>Into the blocks.</b> Each bit picks six 8×8 luma blocks and pushes two mid-frequency DCT coefficients apart: one way for 1, the other for 0.</li>
+      <li><b>An index in the video.</b> A small tree of keys lives in its own packets, so a reader can start from the video alone.</li>
+      <li><b>Survives re-encoding.</b> In CI the clip is uploaded to a self-hosted PeerTube, which re-encodes it; 54 of 54 reads come back exact.</li>
+    </ol>
+  </section>
+
+  <section class="run" id="run" aria-labelledby="run-title">
+    <h2 id="run-title">Run it yourself.</h2>
+    <pre class="cmd"><code>git clone https://github.com/mohofo7/streaming-db && cd streaming-db
+python -m pip install -e '.[dev]'
+python showcase/build_assets.py      # rebuilds this page's videos and numbers
+streaming-db encode --cover cover.mp4 --records records.json --output out
+streaming-db get http://127.0.0.1:8000/video.m3u8 hello --mode embedded</code></pre>
+    <p class="fine">A proof of concept, not a production database. The cover here is ffmpeg's generated Mandelbrot zoom. Runs on YouTube and Mux have not been done yet.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>streaming-db</span>
+  <a href="https://github.com/mohofo7/streaming-db">github.com/mohofo7/streaming-db</a>
+</footer>
+<video id="vid-reader" src="media/data.mp4" muted playsinline preload="auto" hidden></video>
+</body>
+</html>
