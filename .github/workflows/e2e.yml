@@ -1,0 +1,35 @@
+name: End-to-end (PeerTube)
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  peertube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PEERTUBE_URL: http://localhost:9000
+      PEERTUBE_USERNAME: root
+      PEERTUBE_PASSWORD: ci-root-password  # throwaway instance, not a secret
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PeerTube
+        run: docker compose -f ci/peertube/docker-compose.yml up -d
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install --upgrade 'pip>=24,<25'
+      - run: python -m pip install '.[dev]'
+      - name: Wait for PeerTube
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf "$PEERTUBE_URL/api/v1/config" >/dev/null && exit 0
+            sleep 5
+          done
+          docker compose -f ci/peertube/docker-compose.yml logs peertube
+          exit 1
+      - name: Upload, let PeerTube re-encode, read back through the ORM
+        run: python -m pytest -v tests/test_peertube.py -k real
+      - name: PeerTube logs
+        if: failure()
+        run: docker compose -f ci/peertube/docker-compose.yml logs --tail 200 peertube

@@ -1,0 +1,38 @@
+# Throwaway PeerTube for CI end-to-end tests. Not for production: fixed test secrets.
+services:
+  peertube:
+    image: chocobozzz/peertube:v8.3.2-trixie
+    ports: ['127.0.0.1:9000:9000']
+    environment:
+      PEERTUBE_DB_HOSTNAME: postgres
+      PEERTUBE_DB_USERNAME: peertube
+      PEERTUBE_DB_PASSWORD: peertube
+      PEERTUBE_DB_SSL: 'false'
+      PEERTUBE_REDIS_HOSTNAME: redis
+      PEERTUBE_WEBSERVER_HOSTNAME: localhost
+      PEERTUBE_WEBSERVER_PORT: '9000'
+      PEERTUBE_WEBSERVER_HTTPS: 'false'
+      PEERTUBE_TRUST_PROXY: '["127.0.0.1", "loopback", "172.16.0.0/12"]'
+      PEERTUBE_SECRET: ci-only-not-a-secret
+      PEERTUBE_ADMIN_EMAIL: admin@example.invalid
+      PT_INITIAL_ROOT_PASSWORD: ${PEERTUBE_PASSWORD:-ci-root-password}
+      # Real platform behaviour: re-encode every upload with PeerTube's default x264
+      # profile into an HLS (fMP4) rendition. Only 720p, the size the readers need.
+      PEERTUBE_TRANSCODING_ENABLED: 'true'
+      PEERTUBE_TRANSCODING_HLS_ENABLED: 'true'
+      PEERTUBE_TRANSCODING_WEB_VIDEOS_ENABLED: 'false'
+      PEERTUBE_TRANSCODING_720P: 'true'
+      PEERTUBE_TRANSCODING_THREADS: '2'
+      PEERTUBE_TRANSCODING_FPS_MAX: '60'
+      PEERTUBE_RATES_LIMIT_API_MAX: '10000'
+      PEERTUBE_RATES_LIMIT_LOGIN_MAX: '1000'
+      PEERTUBE_SIGNUP_ENABLED: 'false'
+    depends_on: [postgres, redis]
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: peertube
+      POSTGRES_PASSWORD: peertube
+      POSTGRES_DB: peertube
+  redis:
+    image: redis:7-alpine

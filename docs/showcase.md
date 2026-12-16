@@ -27,6 +27,38 @@ Index modes on a video platform:
 A sidecar from a different snapshot is also tried: `external` must fail with an integrity
 error, `hybrid` must fall back to the embedded index and still return the exact record.
 
+## PeerTube adapter and CI
+
+[PeerTube](https://joinpeertube.org) is an open-source (AGPL) video platform that runs in
+Docker, so CI can upload to a real platform that re-encodes, not just a file server.
+`streaming_db.providers.peertube.PeerTubeProvider` uses its documented REST API:
+
+- `upload(path)`: same MP4 remux as Mux, OAuth password login
+  (`$PEERTUBE_USERNAME`, `$PEERTUBE_PASSWORD`), `POST /api/v1/videos/upload` as a public
+  video, then polls until the video is published with an HLS rendition.
+- `resolve(asset)`: needs no credentials; picks the 1280×720 HLS file and returns its
+  per-resolution playlist. The rendition ID is the file ID plus fps, so a re-transcode
+  raises `RenditionChanged`.
+- `$PEERTUBE_URL` is the instance, for example `http://localhost:9000`.
+
+Run it locally:
+
+```bash
+docker compose -f ci/peertube/docker-compose.yml up -d   # ready in about 10 s
+PEERTUBE_URL=http://localhost:9000 PEERTUBE_USERNAME=root PEERTUBE_PASSWORD=ci-root-password \
+  python -m pytest -v tests/test_peertube.py
+```
+
+The `End-to-end (PeerTube)` workflow (`.github/workflows/e2e.yml`) does the same on every
+push and pull request: it runs the showcase at 24, 30 and 60 fps, checks every record reads
+back exactly in all three index modes, and checks that the stream was re-encoded (keyframe
+spacing differs from the snapshot's). The compose file is test-only: fixed passwords, no
+SMTP, signup off.
+
+Other open-source options were not chosen: MediaMTX, nginx-rtmp and Owncast are live-stream
+servers (MediaMTX only remuxes), so they give no seekable VOD after a platform-style
+transcode.
+
 ## Mux adapter
 
 `streaming_db.providers.mux.MuxProvider` implements the provider contract with the standard
@@ -65,6 +97,30 @@ server with signed, expiring URLs; no transcode. Snapshot on disk: 11,495,683 by
 
 Mismatched sidecar: `external` failed with `IntegrityError: Record identity mismatch`;
 `hybrid` fell back to the embedded index and returned the exact record.
+
+### PeerTube (self-hosted, real transcode)
+
+Run 2026-12-16 in the cloud sandbox (Python 3.13, FFmpeg 6.1.1) against PeerTube v8.3.2 in
+Docker (`ci/peertube/docker-compose.yml`), synthetic `testsrc2` cover. PeerTube re-encoded
+each upload with its default x264 profile into one 720p HLS rendition (fragmented MP4 with
+byte ranges). Measured with `--probe` at 24 fps: H.264 High, 1280×720, about 2.7 Mbit/s,
+keyframes every 2 s (the snapshot has one per second). Upload plus transcode took about 5 s.
+
+| fps | Snapshot on disk | Mode | Exact | Bytes per cold read | Requests | Time |
+| --- | --- | --- | --- | --- | --- | --- |
+| 24 | 11,500,007 | embedded | 6/6 | 2,547,027–3,916,315 | 4–5 | 0.94–1.31 s |
+| 24 | | external | 6/6 | 1,204,127–1,328,514 | 4 | 0.25–0.36 s |
+| 24 | | hybrid | 6/6 | 1,204,127–1,328,514 | 4 | 0.24–0.35 s |
+| 30 | 13,298,039 | embedded | 6/6 | 5,247,287–8,033,285 | 4–5 | 1.23–1.75 s |
+| 30 | | external | 6/6 | 2,440,152–2,664,013 | 4 | 0.31–0.53 s |
+| 30 | | hybrid | 6/6 | 2,440,152–2,664,013 | 4 | 0.26–0.50 s |
+| 60 | 19,913,195 | embedded | 6/6 | 7,799,130–11,918,089 | 4–5 | 1.71–2.52 s |
+| 60 | | external | 6/6 | 3,679,047–3,956,620 | 4 | 0.34–0.76 s |
+| 60 | | hybrid | 6/6 | 3,679,047–3,956,620 | 4 | 0.40–0.81 s |
+
+Mismatched sidecar at every frame rate: `external` failed with `IntegrityError`, `hybrid`
+fell back and returned the exact record. Times are on a local network, so they mostly
+measure decoding, not transfer.
 
 ### Mux
 

@@ -10,15 +10,20 @@ showcase needs private assets.
 import base64
 import json
 import os
-import subprocess
-import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from .base import Asset, ProviderAuthError, ProviderError, Rendition, UnsupportedMedia
+from .base import (
+    Asset,
+    ProviderAuthError,
+    ProviderError,
+    Rendition,
+    UnsupportedMedia,
+    as_mp4,
+)
 
 API = 'https://api.mux.com'
 STREAM = 'https://stream.mux.com'
@@ -75,16 +80,7 @@ class MuxProvider:
 
     def upload(self, path: str | Path) -> Asset:
         """Upload an MP4, or a snapshot folder/``video.m3u8`` remuxed to MP4 without re-encode."""
-        path = Path(path)
-        if path.suffix == '.mp4':
-            return self._upload_file(path)
-        manifest = path / 'video.m3u8' if path.is_dir() else path
-        if manifest.name != 'video.m3u8' or not manifest.is_file():
-            raise ProviderError('Upload an MP4 or a snapshot folder')
-        with tempfile.TemporaryDirectory(prefix='mux-upload-') as scratch:
-            video = Path(scratch) / 'snapshot.mp4'
-            subprocess.run(['ffmpeg', '-v', 'error', '-i', str(manifest), '-c', 'copy',
-                            '-movflags', '+faststart', str(video)], check=True, timeout=600)
+        with as_mp4(path) as video:
             return self._upload_file(video)
 
     def _upload_file(self, video: Path) -> Asset:

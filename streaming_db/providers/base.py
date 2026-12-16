@@ -4,8 +4,11 @@ Record, index and dataset code never sees a provider. A provider only answers
 ``upload(path) -> Asset`` and ``resolve(asset) -> Rendition``; ``ProviderStore``
 and ``open_dataset`` check the rendition and hand its URL to the existing readers.
 """
+import subprocess
+import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -73,6 +76,23 @@ class Provider(Protocol):
     def upload(self, path: str | Path) -> Asset: ...
 
     def resolve(self, asset: Asset) -> Rendition: ...
+
+
+@contextmanager
+def as_mp4(path: str | Path) -> Iterator[Path]:
+    """An MP4 as is, or a snapshot folder/``video.m3u8`` remuxed to one MP4 without re-encode."""
+    path = Path(path)
+    if path.suffix == '.mp4':
+        yield path
+        return
+    manifest = path / 'video.m3u8' if path.is_dir() else path
+    if manifest.name != 'video.m3u8' or not manifest.is_file():
+        raise ProviderError('Upload an MP4 or a snapshot folder')
+    with tempfile.TemporaryDirectory(prefix='provider-upload-') as scratch:
+        video = Path(scratch) / 'snapshot.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-i', str(manifest), '-c', 'copy',
+                        '-movflags', '+faststart', str(video)], check=True, timeout=600)
+        yield video
 
 
 def _checked(rendition: Rendition, pinned: str | None, now: float) -> Rendition:
