@@ -30,6 +30,19 @@ Status: **alpha (0.2.0)**. It works and is tested end to end, but the on-video f
 still change and the limits below are real. Live demo with an in-browser decoder:
 [streaming-db.vercel.app](https://streaming-db.vercel.app/).
 
+## Proof of concept: use it within the rules
+
+**streaming-db is a proof of concept.** It is a research prototype, not a product. Do not store
+data you cannot afford to lose, and do not rely on it in production.
+
+- Use only videos you made or have the rights to, and only accounts that are yours.
+- Follow the terms of service of every platform you upload to or read from (YouTube, Mux, a PeerTube instance, or any other). Some platforms do not allow uploads whose purpose is to carry data. Check before you upload.
+- Read only through documented APIs and the stream URLs a platform gives you. Do not scrape, use undocumented endpoints, or get around access controls or DRM.
+- Do not use it to hide content from moderation, to evade a platform's rules, or to carry anything unlawful.
+- Hiding is not encryption. Anyone who knows the format can read the data, so encrypt anything private before you store it.
+
+You are responsible for how you use it. It is provided as is, without any warranty.
+
 ## Install
 
 Requirements: Python 3.10+, `ffmpeg` and `ffprobe` with H.264 (`libx264`) support on PATH.

@@ -112,11 +112,13 @@
 
 <header class="hero" id="top">
   <div class="wrap">
-    <span class="tag">Alpha · v0.2.0</span>
+    <span class="tag">Proof of concept · v0.2.0</span>
     <h1>A Python ORM whose records live <em>inside the pixels</em> of an ordinary video.</h1>
     <p class="lede">streaming-db writes typed dataclass records into a playable video, then reads any single record back
       from a stream (HLS, DASH or HTTP MP4) by fetching only the one-second segments that hold it.
       No QR frames, subtitles or container metadata carry the data.</p>
+    <p class="note"><strong>Proof of concept only.</strong> Not a product or a production database.
+      <a href="#use">Use it within the rules</a>: your own videos, each platform's terms, documented APIs only.</p>
     <div class="cta">
       <a class="btn primary" href="#run">Run it locally</a>
       <a class="btn" href="#examples">See examples</a>
@@ -339,6 +341,22 @@ python scripts/benchmark.py --cover cover.mp4 \
           baseline, CRF 18 or CRF 23 fails.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="use">
+  <div class="wrap">
+    <h2>Proof of concept: use it within the rules</h2>
+    <p class="sub">streaming-db is a research prototype, not a product. Do not store data you cannot afford to lose,
+      and do not rely on it in production.</p>
+    <div class="card"><ul>
+        <li>Use only videos you made or have the rights to, and only accounts that are yours.</li>
+        <li>Follow the terms of service of every platform you upload to or read from (YouTube, Mux, a PeerTube instance, or any other). Some platforms do not allow uploads whose purpose is to carry data. Check before you upload.</li>
+        <li>Read only through documented APIs and the stream URLs a platform gives you. Do not scrape, use undocumented endpoints, or get around access controls or DRM.</li>
+        <li>Do not use it to hide content from moderation, to evade a platform&#39;s rules, or to carry anything unlawful.</li>
+        <li>Hiding is not encryption. Anyone who knows the format can read the data, so encrypt anything private before you store it.</li>
+    </ul>
+    <p class="note">You are responsible for how you use it. It is provided as is, without any warranty.</p></div>
   </div>
 </section>
 
