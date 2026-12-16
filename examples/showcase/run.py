@@ -3,6 +3,8 @@
     python examples/showcase/run.py --provider mock --output results/mock.json
     MUX_TOKEN_ID=... MUX_TOKEN_SECRET=... \
         python examples/showcase/run.py --provider mux --output results/mux.json
+    PEERTUBE_URL=http://localhost:9000 PEERTUBE_USERNAME=root PEERTUBE_PASSWORD=... \
+        python examples/showcase/run.py --provider peertube --output results/peertube.json
 
 Steps: make a 20 s 1280x720 cover, encode the catalog as one hybrid snapshot, upload it,
 then read every product cold (new reader per lookup) through the platform's stream in each
@@ -74,6 +76,9 @@ def provider_for(name, args, stack):
     if name == 'mux':
         from streaming_db.providers.mux import MuxProvider
         return MuxProvider(video_quality=args.video_quality)
+    if name == 'peertube':
+        from streaming_db.providers.peertube import PeerTubeProvider
+        return PeerTubeProvider()
     from streaming_db.providers.mock import CREDENTIAL_ENV, MockPlatform, MockProvider
     key = secrets.token_hex(16)
     os.environ[CREDENTIAL_ENV] = key
@@ -164,7 +169,7 @@ def summary(result):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--provider', choices=['mock', 'mux'], default='mock')
+    parser.add_argument('--provider', choices=['mock', 'mux', 'peertube'], default='mock')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--fps', type=int, default=24)
     parser.add_argument('--video-quality', choices=['basic', 'plus', 'premium'])
