@@ -24,7 +24,10 @@
   <section class="hero">
     <div class="hero-copy">
       <h1>The data is in the picture.</h1>
+      <div>
       <p class="lede">This clip carries <b data-stat="records">4</b> records, <b data-stat="record_bytes">931</b> bytes, inside its pixels. No subtitles, no metadata, no side file. Drag across the video to compare it with the original, then pull a record back out.</p>
+      <p class="fine"><b>A proof of concept.</b> <a href="#use">Use it within the rules.</a></p>
+      </div>
     </div>
     <figure class="compare" aria-label="Original video and the same video with data, compared with a slider">
       <div class="stage" id="stage">
@@ -132,7 +135,17 @@ python -m pip install -e '.[dev]'
 python showcase/build_assets.py      # rebuilds this page's videos and numbers
 streaming-db encode --cover cover.mp4 --records records.json --output out
 streaming-db get http://127.0.0.1:8000/video.m3u8 hello --mode embedded</code></pre>
-    <p class="fine">A proof of concept, not a production database. The cover here is ffmpeg's generated Mandelbrot zoom. Runs on YouTube and Mux have not been done yet.</p>
+    <p class="fine">The cover here is ffmpeg's generated Mandelbrot zoom. Runs on YouTube and Mux have not been done yet.</p>
+    <h3 id="use">A proof of concept. Use it within the rules.</h3>
+    <p class="fine">streaming-db is a research prototype, not a product. Do not store data you cannot afford to lose, and do not rely on it in production.</p>
+    <ul class="rules">
+      <li>Use only videos you made or have the rights to, and only accounts that are yours.</li>
+      <li>Follow the terms of service of every platform you upload to or read from (YouTube, Mux, a PeerTube instance, or any other). Some platforms do not allow uploads whose purpose is to carry data. Check before you upload.</li>
+      <li>Read only through documented APIs and the stream URLs a platform gives you. Do not scrape, use undocumented endpoints, or get around access controls or DRM.</li>
+      <li>Do not use it to hide content from moderation, to evade a platform&#39;s rules, or to carry anything unlawful.</li>
+      <li>Hiding is not encryption. Anyone who knows the format can read the data, so encrypt anything private before you store it.</li>
+    </ul>
+    <p class="fine">You are responsible for how you use it. It is provided as is, without any warranty.</p>
   </section>
 </main>
 

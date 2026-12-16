@@ -155,6 +155,10 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .run { background: var(--ink); color: var(--paper); }
 .cmd { margin: 0; padding: calc(var(--grid) * 3); background: #16161d; color: var(--paper); font: 400 0.9375rem/1.7 var(--mono); overflow-x: auto; }
 .run .fine { color: #b7b7c2; }
+.run h3 { text-transform: none; margin: calc(var(--grid) * 8) 0 0; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.1; }
+.rules { margin: calc(var(--grid) * 3) 0 0; padding-left: 1.2em; max-width: 70ch; font-size: 0.9375rem; color: #b7b7c2; }
+.rules li + li { margin-top: calc(var(--grid) * 1.5); }
+.run a, .hero-copy .fine a { color: inherit; }
 .foot { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; overflow-wrap: anywhere; padding: calc(var(--grid) * 3) calc(var(--grid) * 4); background: var(--ultra); color: var(--on-ultra); font-weight: 700; }
 
 @media (max-width: 960px) {
