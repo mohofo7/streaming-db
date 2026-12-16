@@ -145,7 +145,7 @@ async function read(key, button) {
 }
 
 $('picker').innerHTML = snapshot.index.entries.map((e) =>
-  `<button class="pick" role="radio" aria-checked="false" data-key="${e.key}"><span class="k">${e.key}</span>`
+  `<button class="pick" role="radio" aria-checked="false" data-key="${e.key}"><span class="k">${e.key.replace(':', ':<wbr>')}</span>`
   + `<span class="s">${e.length} B · second${e.count > 1 ? 's' : ''} ${e.start}${e.count > 1 ? `–${e.start + e.count - 1}` : ''}</span></button>`).join('');
 for (const b of document.querySelectorAll('.pick')) b.addEventListener('click', () => read(b.dataset.key, b));
 drawBits(new Float32Array(2040));

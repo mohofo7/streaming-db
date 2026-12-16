@@ -86,9 +86,8 @@
     <h2 id="cost-title">What it costs.</h2>
     <div class="cost-grid">
       <figure class="delta">
-        <img src="media/delta.png" width="1280" height="720" alt="Gray field with fine block texture: the change the encoder adds to one frame, amplified eight times" loading="lazy">
-        <div class="zoom" role="img" aria-label="The same change magnified: a checkerboard of 8 by 8 blocks, each with a faint diagonal pattern"></div>
-        <figcaption>The change written into one frame before H.264, amplified 8×. Largest change: <b data-stat="delta.max_abs">53</b> luma levels. <b data-stat="delta.blocks_used">12,240</b> of <b data-stat="delta.blocks_total">14,400</b> blocks carry bits.</figcaption>
+        <div class="zoom" role="img" aria-label="The change the encoder adds, magnified: a checkerboard of 8 by 8 blocks, each with a faint diagonal stripe pattern"></div>
+        <figcaption>The change written into one frame before H.264, amplified 8× and magnified 10×: each square is one 8×8 block. Largest change: <b data-stat="delta.max_abs">53</b> luma levels. <b data-stat="delta.blocks_used">12,240</b> of <b data-stat="delta.blocks_total">14,400</b> blocks carry bits.</figcaption>
       </figure>
       <table class="figures">
         <caption>Both files encoded by x264 at crf 18 from the same 1280×720 cover, measured against that cover.</caption>
@@ -99,6 +98,10 @@
           <tr><th scope="row">SSIM (luma)</th><td data-fmt="ssim" data-stat="quality_vs_cover.original.ssim_y"></td><td data-fmt="ssim" data-stat="quality_vs_cover.data.ssim_y"></td></tr>
         </tbody>
       </table>
+      <figure class="whole">
+        <img src="media/delta.png" width="1280" height="720" alt="The same change across the whole frame: an even gray field with fine block texture" loading="lazy">
+        <figcaption>The whole frame, same amplification.</figcaption>
+      </figure>
       <div class="reads">
         <h3>Reading over HTTP, Python reader</h3>
         <p>No sidecar, no download of the whole file: the reader finds the index inside the video, then fetches only the seconds it needs with byte-range requests.</p>
