@@ -3,7 +3,15 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # Pull requests build the package only when packaging inputs change.
   pull_request:
+    paths:
+      - 'pyproject.toml'
+      - 'streaming_db/**'
+      - 'examples/quickstart.py'
+      - 'README.md'
+      - 'LICENSE'
+      - '.github/workflows/release.yml'
 permissions:
   contents: read
 jobs:

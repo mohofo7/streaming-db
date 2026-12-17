@@ -70,7 +70,8 @@ def test_url_is_required(monkeypatch):
 
 
 @pytest.mark.skipif(not os.environ.get(URL_ENV), reason='needs a live PeerTube ($PEERTUBE_URL)')
-@pytest.mark.parametrize('fps', [24, 30, 60])
+# CI runs only 24 fps on pull requests (PEERTUBE_FPS=24) and all three on main.
+@pytest.mark.parametrize('fps', [int(f) for f in os.environ.get('PEERTUBE_FPS', '24,30,60').split(',')])
 def test_real_peertube_showcase(fps, tmp_path):
     spec = importlib.util.spec_from_file_location('showcase', ROOT / 'examples/showcase/run.py')
     showcase = importlib.util.module_from_spec(spec)

@@ -1,7 +1,27 @@
 name: End-to-end (PeerTube)
-on: [push, pull_request, workflow_dispatch]
+# Runs on main, on pull requests that touch code the PeerTube read depends on, and by hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'streaming_db/**'
+      - 'examples/showcase/**'
+      - 'scripts/provider_survival.py'
+      - 'ci/peertube/**'
+      - 'tests/test_peertube.py'
+      - 'pyproject.toml'
+      - '.github/workflows/e2e.yml'
+  workflow_dispatch:
+    inputs:
+      fps:
+        description: 'Frame rates to upload, comma separated'
+        default: '24,30,60'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   peertube:
     runs-on: ubuntu-latest
@@ -10,6 +30,8 @@ jobs:
       PEERTUBE_URL: http://localhost:9000
       PEERTUBE_USERNAME: root
       PEERTUBE_PASSWORD: ci-root-password  # throwaway instance, not a secret
+      # Pull requests upload one 24 fps video (PeerTube must still re-encode it); main uploads all three.
+      PEERTUBE_FPS: ${{ inputs.fps || (github.event_name == 'pull_request' && '24' || '24,30,60') }}
     steps:
       - uses: actions/checkout@v4
       - name: Start PeerTube
@@ -17,7 +39,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: python -m pip install --upgrade 'pip>=24,<25'
       - run: python -m pip install '.[dev]'
       - name: Wait for PeerTube
