@@ -13,8 +13,8 @@ profile. A denser profile stored \EFourDctVTwoPayloadBitsPerSecond{} against
 \EFourDctVOnePayloadBitsPerSecond{}~bit/s of records and kept them on a low-detail cover through H.264 up to
 CRF~\EFourTestsrcTwoAllExactThroughCrf{} and through a verified PeerTube re-encode, but not reliably on a
 high-detail one. Standard steganalysis detects the default embedding easily; lowering detectability cost goodput
-on loopback and, through a PeerTube re-encode, left no configuration both hard to detect and
-readable. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
+on loopback, and after a PeerTube re-encode the configurations near chance decoded at most
+\EFivePeertubeNearChancePacketPercentMax\% of their packets. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
 come. Within those limits, standard HLS and MP4 range delivery,
 including the transcoded output of one self-hosted platform, served as the read path of a small
 read-only database.

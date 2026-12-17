@@ -70,7 +70,8 @@ PeerTube re-encode on a low-detail synthetic cover but not on a high-detail one.
 steganalysis detected the default embedding easily (per-frame accuracy
 \EFiveLoopbackVOneFeatAcc{} on loopback, synthetic covers); an experimental adaptive embedding,
 off by default, brought detection near chance on loopback at
-\EFiveLoopbackNearChanceGoodputPercent\% of the default goodput, but no configuration was both near chance and readable after a PeerTube re-encode. We have no
+\EFiveLoopbackNearChanceGoodputPercent\% of the default goodput, but after a PeerTube re-encode every configuration near chance decoded at most
+\EFivePeertubeNearChancePacketPercentMax\% of its packets. We have no
 data on human perception of the embedded signal.
 \end{abstract}
 

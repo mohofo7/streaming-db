@@ -495,7 +495,10 @@ def test_detectability_macros(results, tmp_path):
             ('EFivePeertubeNearChancePacketPercentMax', '5.5'),
             ('EFivePeertubeAboveChanceMinFeatAcc', '0.808'),
             ('EFivePeertubeAboveChanceMinConfig', 'v1'),
-            ('EFivePeertubeAboveChanceMinPacketPercent', '69.5')):
+            ('EFivePeertubeAboveChanceMinPacketPercent', '69.5'),
+            # evidence that PeerTube re-encoded the lossless uploads (no per-clip check in E5)
+            ('EFiveLoopbackVOneFrameBer', '0.001'), ('EFivePeertubeVOneFrameBer', '0.170'),
+            ('EFiveBerRaisedConfigs', '3')):
         assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
 
 

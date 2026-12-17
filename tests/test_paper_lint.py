@@ -12,7 +12,7 @@ BIB = PAPER / 'refs.bib'
 # Names and fixed design facts that contain digits but are not measurements.
 ALLOWED = ('AES-256-GCM', 'SHA-256', 'H.264', 'HEVC', 'Reed-Solomon', '1280x720', '720p', 'HLS',
            'Apache-2.0', 'Version 2', 'fMP4', 'MP4', 'VP9', 'AV1', '360p', '480p', '640x360',
-           'dct-rend-v1', 'dct-sync-v1', 'dct-v1', 'dct-v2', 'SPAM-686')
+           'dct-rend-v1', 'dct-sync-v1', 'dct-v1', 'dct-v2', 'SPAM-686', 'a05')
 COMMANDS = re.compile(r'\\(?:cite[a-z]*|ref|autoref|cref|label|input|include|includegraphics)\*?'
                       r'(?:\[[^\]]*\])*\{[^}]*\}')
 CITE = re.compile(r'\\cite[a-z]*\*?(?:\[[^\]]*\])*\{([^}]*)\}')

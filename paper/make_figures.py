@@ -628,6 +628,7 @@ def e5_figure(e5, path):
         pts = sorted((c['goodput_bytes_per_slot'], e5_acc(c)) for c in cfgs.values())
         ax.plot(*zip(*pts), f'C{i}o', ms=4, label=ch)
     ax.axhline(0.5, color='k', ls=':', lw=1, label='chance')
+    ax.axhline(NEAR_CHANCE, color='0.5', ls='--', lw=1, label='near-chance line')
     ax.set(xlabel='goodput (bytes per one-second slot)', ylabel='feature detector accuracy')
     ax.legend(fontsize=7)
     fig.tight_layout()
@@ -653,6 +654,7 @@ def detectability_numbers(res):
             n[f'{p}Goodput'] = f"{c['goodput_bytes_per_slot']:.1f}"
             n[f'{p}PacketsOk'], n[f'{p}Packets'] = str(c['packets_ok']), str(c['packets'])
             n[f'{p}Psnr'] = f"{c['embed_psnr_db_mean']:.1f}"
+            n[f'{p}FrameBer'] = f"{c['frame_ber_mean']:.3f}"
             for d, short in (('features', 'Feat'), ('targeted', 'Targ'), ('cnn', 'Cnn')):
                 if d in c['detection']:
                     det = c['detection'][d]
@@ -670,8 +672,7 @@ def detectability_numbers(res):
             n[f'{stem}NearChanceMinFeatAcc'] = f'{min(e5_acc(c) for c in near):.3f}'
             n[f'{stem}NearChancePacketPercentMax'] = (
                 f"{100 * max(c['packets_ok'] / c['packets'] for c in near):.1f}")
-        above = [(e5_acc(c), name, c) for name, c in cfgs.items()
-                 if e5_acc(c) >= NEAR_CHANCE and c['packets_ok'] > 0]
+        above = [(e5_acc(c), name, c) for name, c in cfgs.items() if e5_acc(c) >= NEAR_CHANCE]
         if above:
             acc, name, c = min(above, key=lambda t: t[0])
             n[f'{stem}AboveChanceMinFeatAcc'] = f'{acc:.3f}'
@@ -679,6 +680,12 @@ def detectability_numbers(res):
             n[f'{stem}AboveChanceMinPacketPercent'] = f"{100 * c['packets_ok'] / c['packets']:.1f}"
     if len(sizes) == 1:
         n['EFiveFramesPerConfig'] = str(sizes.pop())
+    ch = e5['channels']
+    if {'loopback', 'peertube'} <= set(ch):
+        # E5 has no per-clip copy check; a higher error rate after PeerTube is the evidence
+        n['EFiveBerRaisedConfigs'] = str(sum(
+            ch['peertube'][k]['frame_ber_mean'] > ch['loopback'][k]['frame_ber_mean']
+            for k in ch['loopback'] if k in ch['peertube']))
     return n
 
 
