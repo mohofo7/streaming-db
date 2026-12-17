@@ -6,8 +6,17 @@ idea. Koch and Zhao encode bits in the order of pairs of mid-frequency block-DCT
 coefficients~\cite{koch1995robust}, the same kind of relation our codec writes. Cox et
 al.\ spread a watermark over perceptually significant DCT coefficients to resist compression and
 other attacks~\cite{cox1997spread}. Hartung and Girod watermark video in the raw and in the
-compressed domain~\cite{hartung1998video}. A recent survey covers video steganography~\cite{kunhoth2023video}. These works mainly aim at marks that are robust or hard to
-detect. We use a simple, unoptimised code and make no
+compressed domain~\cite{hartung1998video}. A survey covers video steganography up to 2023~\cite{kunhoth2023video}.
+Recent work targets the channel we use, video re-encoded by a sharing platform. Yang et al.\
+adapt a watermark to survive social-platform transcoding together with other
+attacks~\cite{yang2024adaptive}, and Gan et al.\ assign embedding costs from neighbouring
+block differences so that steganography survives social-network
+recompression~\cite{gan2025ndca}. Learned methods train an embedder and extractor through
+simulated distortions: Video Seal applies video codecs during training and propagates the mark
+across frames~\cite{fernandez2024videoseal}, and RoGVS hides messages in the identity features
+of face-swapped video~\cite{mao2024rogvs}. These works mainly aim at marks or messages that are
+robust or hard to detect, and they measure a payload per frame or per video, read from a
+downloaded file. We use a simple, unoptimised code and make no
 undetectability claim; our concern is how the embedded data is addressed and read.
 
 \paragraph{Data in video-sharing platforms.}
