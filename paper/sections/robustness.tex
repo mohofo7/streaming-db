@@ -20,8 +20,9 @@ measured''.
 \subsection{Results}
 
 Table~\ref{tab:robustness} summarises the outcomes. On the synthetic cover
-\ETwoSyntheticCasesPassed{} of \ETwoSyntheticCasesTotal{} cases passed. The failures are the geometric cases. Half resolution is outside the codec's fixed 1280x720 profile and is not
-supported: the reader does not upscale. After cropping and rescaling, decoding fails; we
+\ETwoSyntheticCasesPassed{} of \ETwoSyntheticCasesTotal{} cases passed. The failures are the geometric cases. Half resolution is outside the fixed 1280x720 geometry of the default profile
+and is not supported: the reader does not upscale. Section~\ref{sec:renditions} covers a second
+profile for lower renditions. After cropping and rescaling, decoding fails; we
 attribute this to the image moving and stretching relative to the eight-by-eight block grid. All H.264 rate factors, the repeated
 re-encodes, the frame-rate change and HEVC passed, as did offline decoding after VP9 and AV1.
 
@@ -56,4 +57,75 @@ encryption is fixed by the envelope described in Section~\ref{sec:design}.
     \texttt{index.json}.}
   \label{tab:capacity}
   \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity.tex}\end{adjustbox}
+\end{table}
+
+\subsection{Lower renditions}\label{sec:renditions}
+
+Platforms serve each upload at several sizes, and a player on a slow link may get only the
+360p or 480p rendition. The codec of Section~\ref{sec:design}, profile \texttt{dct-v1}, needs
+the 1280x720 rendition: its eight-by-eight blocks do not survive a downscale, and its reader
+refuses any other size. A second profile, \texttt{dct-rend-v1}, is in the repository at the
+commits that produced these results (Table~\ref{tab:provenance}). It places the
+eight-by-eight DCT blocks on a 640x360 analysis grid, so that each block covers sixteen by
+sixteen pixels of the 1280x720 video, uses three coefficient pairs per block and five copies of
+each bit instead of one pair and six copies, and still carries one Reed--Solomon codeword per
+one-second window. The reader scales any rendition with the same aspect ratio, at 360p or above, back to that
+grid. The writer chooses this profile when the data owner names a
+target rendition below 720p.
+
+The cost is not capacity: both profiles carry one codeword of
+\RenditionsTestsrcTwoDctVOnePayloadBytesPerWindow{} bytes per window. The cost is a stronger
+change to the pixels. Luma PSNR of the marked snapshot against the cover falls from
+\RenditionsTestsrcTwoDctVOnePsnrDb{} to \RenditionsTestsrcTwoDctRendVOnePsnrDb{}~dB on the
+synthetic test-pattern cover and from \RenditionsMandelbrotDctVOnePsnrDb{} to
+\RenditionsMandelbrotDctRendVOnePsnrDb{}~dB on a second synthetic cover, FFmpeg's Mandelbrot
+source; SSIM falls from \RenditionsTestsrcTwoDctVOneSsim{} to
+\RenditionsTestsrcTwoDctRendVOneSsim{} and from \RenditionsMandelbrotDctVOneSsim{} to
+\RenditionsMandelbrotDctRendVOneSsim{}. As in Section~\ref{sec:limits}, these are pixel
+measures, not measures of what a viewer sees.
+
+We tested both profiles on both synthetic covers, each holding
+\RenditionsTestsrcTwoRecords{} records of \RenditionsTestsrcTwoRecordBytes{} bytes, in two ways
+(Table~\ref{tab:renditions}). First, a ladder: each snapshot was scaled to 360p, 480p and
+720p and re-encoded with H.264 at several capped bitrates into HLS with fMP4 segments, as a
+platform's rendition ladder would be, and every record was then read cold with the index in the
+video only. On the test-pattern cover, \texttt{dct-rend-v1} read every record at every tested
+bitrate from \RenditionsTestsrcTwoDctRendVOneFullFromThreeSixZero{}~kbit/s up at 360p, from
+\RenditionsTestsrcTwoDctRendVOneFullFromFourEightZero{}~kbit/s up at 480p and from
+\RenditionsTestsrcTwoDctRendVOneFullFromSevenTwoZero{}~kbit/s up at 720p; on the Mandelbrot
+cover, from \RenditionsMandelbrotDctRendVOneFullFromThreeSixZero{},
+\RenditionsMandelbrotDctRendVOneFullFromFourEightZero{} and
+\RenditionsMandelbrotDctRendVOneFullFromSevenTwoZero{}~kbit/s up. Below those bitrates it lost
+some or all records. At 720p, \texttt{dct-v1} needed
+\RenditionsTestsrcTwoDctVOneFullFromSevenTwoZero{}~kbit/s on the test-pattern cover and
+\RenditionsMandelbrotDctVOneFullFromSevenTwoZero{}~kbit/s on the Mandelbrot cover.
+
+Second, a platform: we uploaded both snapshots of each cover to a throwaway, self-hosted
+PeerTube instance set to transcode every upload to 360p, 480p and 720p at bitrates of its own
+choosing. From the test-pattern uploads \texttt{dct-rend-v1} read
+\PeertubeRenditionsTestsrcTwoDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsTestsrcTwoDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsTestsrcTwoDctRendVOneReadSevenTwoZero{} of
+\PeertubeRenditionsTestsrcTwoRecords{} records from the 360p, 480p and 720p renditions, and
+from the Mandelbrot uploads \PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsMandelbrotDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsMandelbrotDctRendVOneReadSevenTwoZero{}; in the Mandelbrot 360p rendition
+\PeertubeRenditionsMandelbrotDctRendVOneWindowsThreeSixZero{} of
+\PeertubeRenditionsMandelbrotWindows{} windows decoded. The \texttt{dct-v1} reader refused the
+360p and 480p renditions, and from the 720p renditions it read
+\PeertubeRenditionsTestsrcTwoDctVOneReadSevenTwoZero{} of \PeertubeRenditionsTestsrcTwoRecords{}
+records on the test-pattern cover and \PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero{} of
+\PeertubeRenditionsMandelbrotRecords{} on the Mandelbrot cover. Natural video, YouTube and Mux
+renditions, and renditions below 360p, were not measured.
+
+\begin{table}[tp]
+  \centering
+  \caption{Records read from lower renditions, both covers synthetic. ``Records'' is a cold
+    read of every record with the index in the video only; ``windows'' counts one-second windows
+    whose packet decodes. Ladder rows give the target bitrate; PeerTube rows the bitrate PeerTube
+    chose for the \texttt{dct-v1} and the \texttt{dct-rend-v1} upload. The \texttt{dct-v1}
+    reader refuses renditions below 720p; its windows there, marked ``(up)'', were counted after
+    bicubic upscaling to 1280x720.}
+  \label{tab:renditions}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/renditions.tex}\end{adjustbox}
 \end{table}

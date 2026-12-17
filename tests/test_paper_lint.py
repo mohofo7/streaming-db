@@ -11,7 +11,8 @@ BIB = PAPER / 'refs.bib'
 
 # Names and fixed design facts that contain digits but are not measurements.
 ALLOWED = ('AES-256-GCM', 'SHA-256', 'H.264', 'HEVC', 'Reed-Solomon', '1280x720', '720p', 'HLS',
-           'Apache-2.0', 'Version 2', 'fMP4', 'MP4', 'VP9', 'AV1')
+           'Apache-2.0', 'Version 2', 'fMP4', 'MP4', 'VP9', 'AV1', '360p', '480p', '640x360',
+           'dct-rend-v1', 'dct-v1')
 COMMANDS = re.compile(r'\\(?:cite[a-z]*|ref|autoref|cref|label|input|include|includegraphics)\*?'
                       r'(?:\[[^\]]*\])*\{[^}]*\}')
 CITE = re.compile(r'\\cite[a-z]*\*?(?:\[[^\]]*\])*\{([^}]*)\}')
@@ -37,6 +38,7 @@ def test_strip_catches_typed_number_and_keeps_allowed():
     assert re.search(r'\d', strip('a lookup fetched 703 kB'))
     assert re.search(r'\d', strip('about two\\,MB, or 0.2\\%'))
     ok = ('AES-256-GCM on 1280x720 H.264 (720p) HLS, Apache-2.0, Version 2, in 2024 '
+          '\\texttt{dct-v1} and \\texttt{dct-rend-v1} on a 640x360 grid at 360p and 480p '
           '\\cite{rfc8216} \\ref{sec:x} \\includegraphics[width=\\linewidth]{f/e1.pdf} '
           '\\label{fig:e1} \\input{generated/numbers.tex} % 42')
     assert not re.search(r'\d', strip(ok))

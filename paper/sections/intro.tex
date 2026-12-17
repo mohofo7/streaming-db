@@ -11,8 +11,8 @@ video, together with an index that maps primary keys to one-second windows of th
 reader that holds a record's key fetches the manifest, finds the windows that hold the record,
 downloads only the segments or byte ranges that cover them, decodes those frames locally and
 recovers the record. The data owner runs no server of their own: a host
-that serves the video over HTTP can be enough, provided it keeps a 1280x720 rendition and the
-original timeline, as a static file host or a video platform with documented HLS delivery may.
+that serves the video over HTTP can be enough, provided it keeps a 1280x720 rendition (or, with a second codec
+profile, a 360p or 480p one) and the original timeline, as a static file host or a video platform with documented HLS delivery may.
 We tested a static HTTP server and one self-hosted PeerTube instance.
 Each record is sealed with AES-256-GCM before it enters the video, so the pixels carry ciphertext.
 
@@ -26,7 +26,8 @@ The paper makes three contributions.
     the size of the whole rendition, for both transports and all three index placements, on
     synthetic covers (Section~\ref{sec:reads}).
   \item Measurements of capacity and of survival under re-encoding, including a round trip
-    through the transcoder of a self-hosted PeerTube instance, and a plain account of what fails
+    through the transcoder of a self-hosted PeerTube instance, reads from its 360p and 480p
+    renditions with a second codec profile, and a plain account of what fails
     (Sections~\ref{sec:robustness} and~\ref{sec:limits}).
 \end{itemize}
 

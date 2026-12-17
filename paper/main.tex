@@ -44,7 +44,13 @@ index in a sidecar file fetched a median of \EOneHybridHlsMedianKB{}~kB over HLS
 \EOneHybridHlsMedianPercent\% of the rendition; with the index stored only in the video it
 fetched \EOneEmbeddedHlsMedianKB{}~kB. On a synthetic cover, records survived H.264, HEVC
 and repeated re-encoding and the transcode of a self-hosted PeerTube instance, but not
-cropping, rescaling or halving the resolution. Capacity is low, about
+cropping and rescaling; on a second synthetic cover only
+\PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero{} of \PeertubeRenditionsMandelbrotRecords{}
+records survived PeerTube's 720p rendition. This default profile needs a 1280x720 rendition. A
+second profile that embeds on a 640x360 grid, at a lower PSNR, read every record from PeerTube's
+480p and 720p renditions of both synthetic covers, all records from the 360p rendition of one
+and \PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero{} of
+\PeertubeRenditionsMandelbrotRecords{} from that of the other. Capacity is low, about
 \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover, and we have no
 data on human perception of the embedded signal.
 \end{abstract}

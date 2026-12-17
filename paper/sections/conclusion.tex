@@ -4,8 +4,11 @@
 fetching a small part of the video over standard HLS or MP4 range delivery. On synthetic covers,
 the bytes of a cold lookup stayed a small fraction of the video as the dataset grew to the largest
 size the index allows, and the records survived H.264 and HEVC re-encoding and a PeerTube
-transcode. Capacity is low, geometric changes break decoding, and the natural-video, YouTube and
-Mux measurements are still to come. Within those limits, standard HLS and MP4 range delivery,
+transcode of the test-pattern cover. A second codec profile read records from PeerTube's 360p
+and 480p renditions, at a lower PSNR; on the Mandelbrot cover the default profile lost records in
+PeerTube's 720p rendition and the second profile lost some in PeerTube's 360p rendition. Capacity is
+low, cropping breaks decoding, and the natural-video, YouTube and Mux measurements are still to
+come. Within those limits, standard HLS and MP4 range delivery,
 including the transcoded output of one self-hosted platform, served as the read path of a small
 read-only database.
 
@@ -13,5 +16,12 @@ read-only database.
 The code, the experiment scripts, the result files and this paper's source are public at
 \RepoURL{} under the Apache-2.0 license. Every measured value in the paper is generated from the
 committed result files by one command (\texttt{make -C paper}). The results were produced at
-commit \texttt{\ResultsCommit}, and each result file records that commit, a clean working tree,
-and the Python and FFmpeg versions and command line used.
+the commits listed in Table~\ref{tab:provenance}; each result file records its commit, a clean
+working tree, and the Python and FFmpeg versions and command line used.
+
+\begin{table}[t]
+  \centering
+  \caption{Commit and FFmpeg version that produced each result file.}
+  \label{tab:provenance}
+  \small\input{generated/tables/provenance.tex}
+\end{table}
