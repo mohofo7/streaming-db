@@ -1,0 +1,2783 @@
+{
+  "profile": "dct-sync-v1",
+  "input": "/tmp/claude-0/runs/cover12.mp4",
+  "input_sha256": "195bbd454a5b5932f4d6ef4a676c6452d580ddf98671f494ca8e5d0e270ef310",
+  "clip_id": "cover12",
+  "attribution": "Local caller-supplied synthetic cover",
+  "fps": 24,
+  "seconds": 12,
+  "selected_cases": [
+    "baseline",
+    "crf23",
+    "half-resolution",
+    "crop-rescale",
+    "crop-asymmetric",
+    "crop-downscale",
+    "letterbox"
+  ],
+  "command_timeout_seconds": 300,
+  "human_assessment": "not run",
+  "transport": "loopback HTTP HLS VOD; response bodies exclude headers",
+  "snapshot": "f888029864250272523fff323c038263",
+  "records": {
+    "a:first": {
+      "length": 128,
+      "sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5"
+    },
+    "m:middle": {
+      "length": 460,
+      "sha256": "492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766"
+    },
+    "z:last": {
+      "length": 128,
+      "sha256": "2806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+    }
+  },
+  "occupied_slots": [
+    0,
+    1,
+    2,
+    3,
+    6,
+    7,
+    8,
+    11
+  ],
+  "directory": {
+    "entries": [
+      {
+        "count": 1,
+        "key": "a:first",
+        "length": 128,
+        "sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+        "start": 3
+      },
+      {
+        "count": 3,
+        "key": "m:middle",
+        "length": 460,
+        "sha256": "492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766",
+        "start": 6
+      },
+      {
+        "count": 1,
+        "key": "z:last",
+        "length": 128,
+        "sha256": "2806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980",
+        "start": 11
+      }
+    ],
+    "mode": "hybrid",
+    "profile": "dct-v1",
+    "root_digest": "d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c",
+    "slots": 12,
+    "snapshot": "f888029864250272523fff323c038263",
+    "version": 2
+  },
+  "provenance": {
+    "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+    "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "git_commit": "78a083dccf0f98d02c9257be53f8af6ab7ce7915",
+    "git_status": "",
+    "script_sha256": {
+      "scripts/benchmark.py": "b8a743da7e355333e045f2d7ec4280208627d5c5ad4139a9baab638f87445e6a",
+      "scripts/benchmark_metrics.py": "c44b68bb766f5c3db1b148522e2a5602799747dadb4f2a0e7ed84358d0d74452"
+    },
+    "argv": [
+      "scripts/benchmark.py",
+      "--cover",
+      "/tmp/claude-0/runs/cover12.mp4",
+      "--output",
+      "/tmp/claude-0/runs/e3-dct-sync-v1",
+      "--codec",
+      "dct-sync",
+      "--cases",
+      "baseline",
+      "crf23",
+      "half-resolution",
+      "crop-rescale",
+      "crop-asymmetric",
+      "crop-downscale",
+      "letterbox"
+    ]
+  },
+  "capacity": {
+    "payload_bytes": 716,
+    "nominal_data_bytes_per_window": 167,
+    "nominal_data_bits_per_second": 1336,
+    "occupied_packet_bytes": 2040,
+    "measured_payload_bits_per_second": 477.3333333333333,
+    "sidecar_bytes": 580
+  },
+  "schema_version": 1,
+  "target_met": false,
+  "target_status": "not_evaluated",
+  "cases": {
+    "baseline": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "18",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [],
+        "fps": 24,
+        "container": "hls"
+      },
+      "media": {
+        "clean": "clean-baseline/video.m3u8",
+        "marked": "baseline/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 6235960,
+        "marked": 7195136
+      },
+      "media_overhead_bytes": 959176,
+      "media_overhead_ratio": 0.15381368706662646,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 5.7653125,
+          "ssim": 0.9509437256944444,
+          "psnr_db": 40.52257508326982,
+          "samples": 398131200,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 8.40265625,
+          "ssim": 0.9268983802083334,
+          "psnr_db": 38.88663763810672,
+          "samples": 265420800,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 8.3625,
+            "ssim": 0.9275012499999999,
+            "psnr_db": 38.90744230092031,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "1": {
+            "mse": 8.441666666666666,
+            "ssim": 0.926327875,
+            "psnr_db": 38.86652161555255,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "2": {
+            "mse": 8.433333333333334,
+            "ssim": 0.92670925,
+            "psnr_db": 38.870810944117544,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "3": {
+            "mse": 8.397083333333333,
+            "ssim": 0.9269877083333333,
+            "psnr_db": 38.88951897687178,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "6": {
+            "mse": 8.41625,
+            "ssim": 0.9270659583333334,
+            "psnr_db": 38.879617333919086,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "7": {
+            "mse": 8.354166666666666,
+            "ssim": 0.9274182916666667,
+            "psnr_db": 38.91177225623316,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "8": {
+            "mse": 8.4975,
+            "ssim": 0.9259431666666667,
+            "psnr_db": 38.83789187612813,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "11": {
+            "mse": 8.31875,
+            "ssim": 0.9272335416666667,
+            "psnr_db": 38.9302228804916,
+            "samples": 33177600,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "8",
+        "worst_psnr_window": "8",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.04498644400000007,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.04120154599999992
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.06604550499999995,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.0610686979999997
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.07225996699999993,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.06778115599999968
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.06505632000000006,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.061693876000000536
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.046952670000000474,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.04365478999999972
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.059560409999999564,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.055526090999999944
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.06828127600000045,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.06369593400000007
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.050464657000000024,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.04626447999999961
+          }
+        }
+      },
+      "elapsed_seconds": 22.751470873000017
+    },
+    "crf18": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "crf23": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "23",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [],
+        "fps": 24,
+        "container": "hls"
+      },
+      "passes": 1,
+      "media": {
+        "clean": "clean-crf23/video.m3u8",
+        "marked": "crf23/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 4090880,
+        "marked": 4667852
+      },
+      "media_overhead_bytes": 576972,
+      "media_overhead_ratio": 0.14103860294117648,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 8.201284722222223,
+          "ssim": 0.9479054930555556,
+          "psnr_db": 38.9919847140265,
+          "samples": 398131200,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 10.927604166666667,
+          "ssim": 0.9241219947916667,
+          "psnr_db": 37.74555405802956,
+          "samples": 265420800,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 11.10625,
+            "ssim": 0.9233805833333333,
+            "psnr_db": 37.67512915718534,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "1": {
+            "mse": 11.0775,
+            "ssim": 0.9236953333333333,
+            "psnr_db": 37.686386021642605,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "2": {
+            "mse": 10.93,
+            "ssim": 0.9238934166666666,
+            "psnr_db": 37.74460198918207,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "3": {
+            "mse": 10.898333333333333,
+            "ssim": 0.9241927916666667,
+            "psnr_db": 37.7572027388879,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "6": {
+            "mse": 10.915416666666667,
+            "ssim": 0.9246501666666666,
+            "psnr_db": 37.75040042482823,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "7": {
+            "mse": 10.875416666666666,
+            "ssim": 0.9245812916666667,
+            "psnr_db": 37.766344559246726,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "8": {
+            "mse": 10.874166666666667,
+            "ssim": 0.92387075,
+            "psnr_db": 37.76684375787012,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "11": {
+            "mse": 10.74375,
+            "ssim": 0.924711625,
+            "psnr_db": 37.81924466836783,
+            "samples": 33177600,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "0",
+        "worst_psnr_window": "0",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.048444010999999954,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.044793428999999385
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.07023051999999996,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.06580677400000035
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.06279419399999941,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.05814643699999955
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.04436378999999935,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.041231553000000254
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.0634324209999999,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.05936448099999936
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.05060554300000053,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.04729994900000012
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.04877266899999988,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.04492511599999993
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 0.04419571300000058,
+          "geometry": {
+            "scale_y": 1.0,
+            "shift_y": 0.0,
+            "scale_x": 1.0,
+            "shift_x": 0.0,
+            "cpu_seconds": 0.04112603699999973
+          }
+        }
+      },
+      "elapsed_seconds": 16.30412109400004
+    },
+    "crf28": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "crf23x2": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "crf23x3": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "cfr30": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "half-resolution": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "23",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [
+          "scale=640:360:flags=bicubic"
+        ],
+        "fps": 24,
+        "container": "hls"
+      },
+      "passes": 1,
+      "media": {
+        "clean": "clean-half-resolution/video.m3u8",
+        "marked": "half-resolution/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 715716,
+        "marked": 848256
+      },
+      "media_overhead_bytes": 132540,
+      "media_overhead_ratio": 0.18518518518518517,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 640,
+          "height": 360,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 5.3528125,
+          "ssim": 0.9717342986111112,
+          "psnr_db": 40.844983298217706,
+          "samples": 99532800,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 7.024322916666667,
+          "ssim": 0.9591837760416666,
+          "psnr_db": 39.664758924654684,
+          "samples": 66355200,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 6.65125,
+            "ssim": 0.9624989583333332,
+            "psnr_db": 39.90177088935131,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "1": {
+            "mse": 7.0525,
+            "ssim": 0.9572650833333333,
+            "psnr_db": 39.64737266040507,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "2": {
+            "mse": 7.048333333333333,
+            "ssim": 0.9579955833333333,
+            "psnr_db": 39.64993926104653,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "3": {
+            "mse": 6.825833333333334,
+            "ssim": 0.9594274583333334,
+            "psnr_db": 39.78924680982912,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "6": {
+            "mse": 7.492916666666667,
+            "ssim": 0.958309,
+            "psnr_db": 39.384294582989135,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "7": {
+            "mse": 7.213333333333333,
+            "ssim": 0.9595097916666666,
+            "psnr_db": 39.549443591530405,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "8": {
+            "mse": 7.0275,
+            "ssim": 0.95875225,
+            "psnr_db": 39.662795065884325,
+            "samples": 8294400,
+            "frames": 24
+          },
+          "11": {
+            "mse": 6.882916666666667,
+            "ssim": 0.9597120833333334,
+            "psnr_db": 39.75307849403079,
+            "samples": 8294400,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "1",
+        "worst_psnr_window": "6",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 2,
+          "raw_symbol_errors": 2,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270002000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.207650429000001,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": -0.0033975474597475216,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.0023738857653780943,
+            "cpu_seconds": 2.2036431960000007
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 1,
+          "raw_symbol_errors": 1,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.4106242359999985,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": -0.002600500304750051,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.005658746701983369,
+            "cpu_seconds": 2.4073747979999993
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.151001912,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": 0.005040006856407619,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.003673246373401908,
+            "cpu_seconds": 2.1484164440000004
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 2,
+          "raw_symbol_errors": 2,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd111ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535415565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.404404584,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": 0.0010266163795375192,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.004264021706951776,
+            "cpu_seconds": 2.4011175949999988
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 2,
+          "raw_symbol_errors": 2,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d111ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67203265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.300306164,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": 0.005026906622865096,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.004594973161706826,
+            "cpu_seconds": 2.2969476480000015
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 4,
+          "raw_symbol_errors": 4,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83ebccb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368416e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7920636a616e67696e67207265636f726433726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.0932391410000015,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": -0.00627100485012175,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.004362784946584269,
+            "cpu_seconds": 2.089682420999999
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 2,
+          "raw_symbol_errors": 2,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c39206368616e67696e77207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.126824276999997,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": 0.002881474880181492,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.007425647764225188,
+            "cpu_seconds": 2.1235891789999997
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 3,
+          "raw_symbol_errors": 3,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd111ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e647f772d646174616c6173742d37696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.156617959000002,
+          "geometry": {
+            "scale_y": 0.5006768048927746,
+            "shift_y": 0.00019856090459073096,
+            "scale_x": 0.5003703399908216,
+            "shift_x": -0.0031613311786632473,
+            "cpu_seconds": 2.153306896
+          }
+        }
+      },
+      "elapsed_seconds": 22.663271500000064
+    },
+    "crop-rescale": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "23",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [
+          "crop=1248:688:16:16,scale=1280:720:flags=bicubic"
+        ],
+        "fps": 24,
+        "container": "hls"
+      },
+      "passes": 1,
+      "media": {
+        "clean": "clean-crop-rescale/video.m3u8",
+        "marked": "crop-rescale/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 3570308,
+        "marked": 4886872
+      },
+      "media_overhead_bytes": 1316564,
+      "media_overhead_ratio": 0.36875362013585383,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 8.014548611111111,
+          "ssim": 0.9515804097222222,
+          "psnr_db": 39.09201293469576,
+          "samples": 398131200,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 10.387552083333333,
+          "ssim": 0.930553765625,
+          "psnr_db": 37.96567146511598,
+          "samples": 265420800,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 10.080833333333333,
+            "ssim": 0.933057,
+            "psnr_db": 38.09583926267423,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "1": {
+            "mse": 9.994166666666667,
+            "ssim": 0.9299722083333333,
+            "psnr_db": 38.13333773234816,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "2": {
+            "mse": 10.199583333333333,
+            "ssim": 0.9300422083333333,
+            "psnr_db": 38.04497930256015,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "3": {
+            "mse": 10.542083333333334,
+            "ssim": 0.9305440833333334,
+            "psnr_db": 37.90153915953135,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "6": {
+            "mse": 10.852083333333333,
+            "ssim": 0.9295622916666667,
+            "psnr_db": 37.77567240810801,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "7": {
+            "mse": 10.422083333333333,
+            "ssim": 0.93145375,
+            "psnr_db": 37.95125819473156,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "8": {
+            "mse": 10.632083333333334,
+            "ssim": 0.9288830416666666,
+            "psnr_db": 37.86461988957972,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "11": {
+            "mse": 10.3775,
+            "ssim": 0.9309155416666667,
+            "psnr_db": 37.96987618817354,
+            "samples": 33177600,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "8",
+        "worst_psnr_window": "6",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.592576076,
+          "geometry": {
+            "scale_y": 1.047289621439127,
+            "shift_y": -17.027958117130638,
+            "scale_x": 1.0254203880863395,
+            "shift_x": -16.26793804369443,
+            "cpu_seconds": 4.589250329000002
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.3228938830000025,
+          "geometry": {
+            "scale_y": 1.0472890980560077,
+            "shift_y": -17.028707904986774,
+            "scale_x": 1.0254205162318677,
+            "shift_x": -16.260526576914287,
+            "cpu_seconds": 4.318830075000001
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.8388046489999965,
+          "geometry": {
+            "scale_y": 1.0472890980560077,
+            "shift_y": -17.0246633087621,
+            "scale_x": 1.0254203880863395,
+            "shift_x": -16.25100269775659,
+            "cpu_seconds": 4.835476898000003
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.791863519000003,
+          "geometry": {
+            "scale_y": 1.047289621439127,
+            "shift_y": -17.03136996955496,
+            "scale_x": 1.0254203880863395,
+            "shift_x": -16.258734637432553,
+            "cpu_seconds": 4.787900593000003
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.6897581029999955,
+          "geometry": {
+            "scale_y": 1.0472890980560077,
+            "shift_y": -17.025122952620507,
+            "scale_x": 1.0254205162318677,
+            "shift_x": -16.260439198273843,
+            "cpu_seconds": 4.686115746999995
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.414384287000004,
+          "geometry": {
+            "scale_y": 1.047289621439127,
+            "shift_y": -17.03398319380409,
+            "scale_x": 1.0254205162318677,
+            "shift_x": -16.25285266657579,
+            "cpu_seconds": 4.411065718000003
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.6413314119999995,
+          "geometry": {
+            "scale_y": 1.047289621439127,
+            "shift_y": -17.025286393811882,
+            "scale_x": 1.0254203880863395,
+            "shift_x": -16.262084538008935,
+            "cpu_seconds": 4.637908676000002
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.668650841999998,
+          "geometry": {
+            "scale_y": 1.047289621439127,
+            "shift_y": -17.036173673604708,
+            "scale_x": 1.0254203880863395,
+            "shift_x": -16.256687100394856,
+            "cpu_seconds": 4.665560232999994
+          }
+        }
+      },
+      "elapsed_seconds": 42.99911609699984
+    },
+    "crop-asymmetric": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "23",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [
+          "crop=1200:660:50:20,scale=1280:720:flags=bicubic"
+        ],
+        "fps": 24,
+        "container": "hls"
+      },
+      "passes": 1,
+      "media": {
+        "clean": "clean-crop-asymmetric/video.m3u8",
+        "marked": "crop-asymmetric/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 3930892,
+        "marked": 5170188
+      },
+      "media_overhead_bytes": 1239296,
+      "media_overhead_ratio": 0.31527093596059114,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 7.932777777777778,
+          "ssim": 0.9524104479166667,
+          "psnr_db": 39.136550723748286,
+          "samples": 398131200,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 10.391145833333333,
+          "ssim": 0.9315572083333333,
+          "psnr_db": 37.96416920947305,
+          "samples": 265420800,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 10.302083333333334,
+            "ssim": 0.933540625,
+            "psnr_db": 38.00155302310299,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "1": {
+            "mse": 10.032916666666667,
+            "ssim": 0.930438125,
+            "psnr_db": 38.116531558533595,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "2": {
+            "mse": 10.18,
+            "ssim": 0.9310667916666667,
+            "psnr_db": 38.0533258286717,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "3": {
+            "mse": 10.217916666666667,
+            "ssim": 0.9323387916666668,
+            "psnr_db": 38.03718004443216,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "6": {
+            "mse": 10.754166666666666,
+            "ssim": 0.9311983333333334,
+            "psnr_db": 37.81503598035648,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "7": {
+            "mse": 10.7375,
+            "ssim": 0.931796375,
+            "psnr_db": 37.82177184028612,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "8": {
+            "mse": 10.495416666666667,
+            "ssim": 0.9302193333333334,
+            "psnr_db": 37.92080676173206,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "11": {
+            "mse": 10.409166666666666,
+            "ssim": 0.9318592916666667,
+            "psnr_db": 37.95664398557641,
+            "samples": 33177600,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "8",
+        "worst_psnr_window": "6",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.872931686999998,
+          "geometry": {
+            "scale_y": 1.0903002372025459,
+            "shift_y": -21.559439391268228,
+            "scale_x": 1.0668444074209977,
+            "shift_x": -53.51788075851,
+            "cpu_seconds": 4.869382953999995
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.110732937000009,
+          "geometry": {
+            "scale_y": 1.0905728804226515,
+            "shift_y": -21.631994106114632,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.606439323675275,
+            "cpu_seconds": 4.107380757999991
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.358584547999996,
+          "geometry": {
+            "scale_y": 1.0903002372025459,
+            "shift_y": -21.569938469439478,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.621088567135715,
+            "cpu_seconds": 4.355091860000002
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.2618982790000075,
+          "geometry": {
+            "scale_y": 1.0903002372025459,
+            "shift_y": -21.566798155240676,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.612673134841145,
+            "cpu_seconds": 4.2585851599999955
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.215509908000001,
+          "geometry": {
+            "scale_y": 1.0905728804226515,
+            "shift_y": -21.61797670931027,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.619661201471374,
+            "cpu_seconds": 4.212274559999997
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.0706330699999995,
+          "geometry": {
+            "scale_y": 1.0903002372025459,
+            "shift_y": -21.562871909231177,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.61658682598227,
+            "cpu_seconds": 4.0673265090000115
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.541360271000002,
+          "geometry": {
+            "scale_y": 1.0902121240872822,
+            "shift_y": -21.551596524793652,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.60862280909372,
+            "cpu_seconds": 4.537722149999993
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.51907362,
+          "geometry": {
+            "scale_y": 1.0903002372025459,
+            "shift_y": -21.564667800564365,
+            "scale_x": 1.0670019708793288,
+            "shift_x": -53.61110011077241,
+            "cpu_seconds": 4.515817189000003
+          }
+        }
+      },
+      "elapsed_seconds": 42.47407892000001
+    },
+    "crop-downscale": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "23",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [
+          "crop=1100:620:100:60,scale=854:480:flags=bicubic"
+        ],
+        "fps": 24,
+        "container": "hls"
+      },
+      "passes": 1,
+      "media": {
+        "clean": "clean-crop-downscale/video.m3u8",
+        "marked": "crop-downscale/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 1798408,
+        "marked": 2396624
+      },
+      "media_overhead_bytes": 598216,
+      "media_overhead_ratio": 0.33263642065649174,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 854,
+          "height": 480,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 7.614999999999999,
+          "ssim": 0.95756490625,
+          "psnr_db": 39.31410453195849,
+          "samples": 177085440,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 9.591927083333333,
+          "ssim": 0.9398713489583334,
+          "psnr_db": 38.311744922185625,
+          "samples": 118056960,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 9.3,
+            "ssim": 0.9428732083333333,
+            "psnr_db": 38.44597412313975,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "1": {
+            "mse": 9.887083333333333,
+            "ssim": 0.9371987083333334,
+            "psnr_db": 38.180121662430416,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "2": {
+            "mse": 9.86,
+            "ssim": 0.9389405833333334,
+            "psnr_db": 38.19203445926699,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "3": {
+            "mse": 9.03,
+            "ssim": 0.9408355416666666,
+            "psnr_db": 38.57392610554405,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "6": {
+            "mse": 9.65,
+            "ssim": 0.9410295416666667,
+            "psnr_db": 38.28553047524118,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "7": {
+            "mse": 9.774583333333332,
+            "ssim": 0.9396442916666666,
+            "psnr_db": 38.22982107320817,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "8": {
+            "mse": 9.85125,
+            "ssim": 0.938395875,
+            "psnr_db": 38.19589020354121,
+            "samples": 14757120,
+            "frames": 24
+          },
+          "11": {
+            "mse": 9.3825,
+            "ssim": 0.9400530416666666,
+            "psnr_db": 38.4076178778279,
+            "samples": 14757120,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "1",
+        "worst_psnr_window": "1",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.3049466800000005,
+          "geometry": {
+            "scale_y": 0.7731402109061475,
+            "shift_y": -45.94617356064653,
+            "scale_x": 0.7759654324510405,
+            "shift_x": -77.37426129593113,
+            "cpu_seconds": 3.3022946159999975
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 2.943475171000003,
+          "geometry": {
+            "scale_y": 0.7731386630778972,
+            "shift_y": -45.982975574356935,
+            "scale_x": 0.7759650442742358,
+            "shift_x": -77.35867727757324,
+            "cpu_seconds": 2.9405757569999906
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.492541897999999,
+          "geometry": {
+            "scale_y": 0.7731402109061475,
+            "shift_y": -45.96472783894297,
+            "scale_x": 0.7760432547121295,
+            "shift_x": -77.40597763882175,
+            "cpu_seconds": 3.489828206999988
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.193956387,
+          "geometry": {
+            "scale_y": 0.7731402109061475,
+            "shift_y": -45.96456864737646,
+            "scale_x": 0.7759654324510405,
+            "shift_x": -77.34906267787657,
+            "cpu_seconds": 3.191012121
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.558338341999999,
+          "geometry": {
+            "scale_y": 0.7731402109061475,
+            "shift_y": -45.96095002661325,
+            "scale_x": 0.7759654324510405,
+            "shift_x": -77.36105314933091,
+            "cpu_seconds": 3.5550091070000036
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.5760578800000076,
+          "geometry": {
+            "scale_y": 0.7733334959588741,
+            "shift_y": -46.010482271663385,
+            "scale_x": 0.7761594238091534,
+            "shift_x": -77.4202168877911,
+            "cpu_seconds": 3.573383633000006
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.395123702999996,
+          "geometry": {
+            "scale_y": 0.7731402109061475,
+            "shift_y": -45.94705159078742,
+            "scale_x": 0.7759650442742358,
+            "shift_x": -77.36941962228909,
+            "cpu_seconds": 3.3912428099999943
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 3.258740529999997,
+          "geometry": {
+            "scale_y": 0.7731402109061475,
+            "shift_y": -45.9722680647295,
+            "scale_x": 0.7759654324510405,
+            "shift_x": -77.35654081484597,
+            "cpu_seconds": 3.25600709199999
+          }
+        }
+      },
+      "elapsed_seconds": 29.11897524699998
+    },
+    "letterbox": {
+      "status": "passed",
+      "settings": {
+        "encoder": "libx264",
+        "crf": "23",
+        "extra": [
+          "-preset",
+          "fast",
+          "-keyint_min",
+          "24",
+          "-sc_threshold",
+          "0"
+        ],
+        "filters": [
+          "pad=1280:800:0:40,scale=1280:720:flags=bicubic"
+        ],
+        "fps": 24,
+        "container": "hls"
+      },
+      "passes": 1,
+      "media": {
+        "clean": "clean-letterbox/video.m3u8",
+        "marked": "letterbox/video.m3u8"
+      },
+      "media_bytes": {
+        "clean": 3406748,
+        "marked": 4423452
+      },
+      "media_overhead_bytes": 1016704,
+      "media_overhead_ratio": 0.2984382760333315,
+      "hls_windows": {
+        "extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ],
+        "clean_extinf": [
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000",
+          "1.000000"
+        ]
+      },
+      "transport_status": "not_evaluated",
+      "transport_reason": "production VideoStore reader decodes dct-v1 only",
+      "reads": null,
+      "evaluation": "offline bounded-window packet diagnostics",
+      "quality": {
+        "status": "passed",
+        "alignment": {
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "24/1",
+          "nb_read_frames": "288"
+        },
+        "whole_clip": {
+          "mse": 7.164722222222222,
+          "ssim": 0.9559729270833334,
+          "psnr_db": 39.57881003495974,
+          "samples": 398131200,
+          "frames": 288
+        },
+        "occupied": {
+          "mse": 9.378020833333334,
+          "ssim": 0.9365791770833333,
+          "psnr_db": 38.40969167676035,
+          "samples": 265420800,
+          "frames": 192
+        },
+        "windows": {
+          "0": {
+            "mse": 9.135416666666666,
+            "ssim": 0.9390000416666667,
+            "psnr_db": 38.52352000541438,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "1": {
+            "mse": 9.45,
+            "ssim": 0.9353769166666667,
+            "psnr_db": 38.376485523586474,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "2": {
+            "mse": 9.422083333333333,
+            "ssim": 0.9356885,
+            "psnr_db": 38.38933419844195,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "3": {
+            "mse": 9.274166666666666,
+            "ssim": 0.9369522083333334,
+            "psnr_db": 38.458054645029435,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "6": {
+            "mse": 9.5725,
+            "ssim": 0.9360712083333333,
+            "psnr_db": 38.320549858481854,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "7": {
+            "mse": 9.41625,
+            "ssim": 0.9369371249999999,
+            "psnr_db": 38.39202380427269,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "8": {
+            "mse": 9.445416666666667,
+            "ssim": 0.9357264583333333,
+            "psnr_db": 38.378592401089676,
+            "samples": 33177600,
+            "frames": 24
+          },
+          "11": {
+            "mse": 9.308333333333334,
+            "ssim": 0.9368809583333334,
+            "psnr_db": 38.44208433799926,
+            "samples": 33177600,
+            "frames": 24
+          }
+        },
+        "worst_ssim_window": "1",
+        "worst_psnr_window": "6",
+        "scope": "matched transformed clean/marked YUV420, not human imperceptibility"
+      },
+      "packets": {
+        "0": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 5.017203678999991,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.03863056798219,
+            "scale_x": 1.0002055350411945,
+            "shift_x": -0.0017392697555896313,
+            "cpu_seconds": 5.013368579999991
+          }
+        },
+        "1": {
+          "status": "passed",
+          "expected_kind": 1,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 1,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "0202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c"
+          },
+          "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 5.105356080000007,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.023652871444796,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.0006543940724388479,
+            "cpu_seconds": 5.101811063000014
+          }
+        },
+        "2": {
+          "status": "passed",
+          "expected_kind": 3,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 3,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980"
+          },
+          "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.960204535000003,
+          "geometry": {
+            "scale_y": 0.8998322744813714,
+            "shift_y": 36.035319108221515,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.0027116845686121554,
+            "cpu_seconds": 4.9568382850000035
+          }
+        },
+        "3": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.751717197999994,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.03272025593689,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.0028101519301416853,
+            "cpu_seconds": 4.748262864999987
+          }
+        },
+        "6": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.84224205000001,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.03991817169857,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.00431161932456182,
+            "cpu_seconds": 4.838827137999999
+          }
+        },
+        "7": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.75385498,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.0366501224308,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.003531160706137691,
+            "cpu_seconds": 4.750203760000005
+          }
+        },
+        "8": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 5.087145641999996,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.03652342883314,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.0038803301382857045,
+            "cpu_seconds": 5.083540615000004
+          }
+        },
+        "11": {
+          "status": "passed",
+          "expected_kind": 4,
+          "raw_bit_errors": 0,
+          "raw_symbol_errors": 0,
+          "total_bits": 2040,
+          "total_symbols": 255,
+          "ecc_decoded": true,
+          "exact": true,
+          "post_ecc_bit_errors": 0,
+          "post_ecc_symbol_errors": 0,
+          "recovered": {
+            "kind": 4,
+            "snapshot": "f888029864250272523fff323c038263",
+            "payload_hex": "d311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461"
+          },
+          "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
+          "frames_decoded": 24,
+          "frames_sampled": 8,
+          "score_cpu_seconds": 4.558822052000011,
+          "geometry": {
+            "scale_y": 0.8998340765508828,
+            "shift_y": 36.03591832333794,
+            "scale_x": 1.0002055350411945,
+            "shift_x": 0.0060411131384302446,
+            "cpu_seconds": 4.555654688000004
+          }
+        }
+      },
+      "elapsed_seconds": 44.44078595700012
+    },
+    "hevc": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "vp9": {
+      "status": "skipped",
+      "reason": "not selected"
+    },
+    "av1": {
+      "status": "skipped",
+      "reason": "not selected"
+    }
+  },
+  "embedding": {
+    "embed_cpu_seconds": 3.8810070150000007,
+    "embedded_windows": 8
+  },
+  "peak_rss_kib": 319324
+}
