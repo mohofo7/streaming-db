@@ -5,12 +5,16 @@ import uuid
 from collections import deque
 from dataclasses import dataclass
 
+from .codec import PROFILES
 from .packet import MAX_PAYLOAD, IntegrityError, Packet, UnsupportedVersion
 
 MAX_RECORDS = 6
 MAX_VALUE = 4096
 MAX_KEY = 32
-MAX_SLOTS = 600
+MAX_WINDOWS = 600  # whole one-second windows per cover
+MAX_LANES = 16  # codewords per window in any codec profile
+MAX_SLOTS = MAX_WINDOWS * MAX_LANES
+MAX_RECORDS_V2 = 600
 LEAF_ENTRIES = 2
 DATA_HEADER = struct.Struct('>16s8sHH')
 CHUNK_SIZE = MAX_PAYLOAD - DATA_HEADER.size
@@ -211,9 +215,10 @@ class Directory:
     entries: list[Entry]
     root_digest: bytes
     version: int = 1
+    profile: str = 'dct-v1'
 
     def to_bytes(self) -> bytes:
-        obj = dict(version=self.version, profile='dct-v1', snapshot=self.snapshot.hex(),
+        obj = dict(version=self.version, profile=self.profile, snapshot=self.snapshot.hex(),
                    slots=self.slots,
                    mode=self.mode, root_digest=self.root_digest.hex(), entries=[
                        dict(key=e.key, start=e.start, count=e.count, length=e.length,
@@ -235,8 +240,13 @@ class Directory:
                 raise IntegrityError('Invalid sidecar version')
             if version == 1 and len(raw) > MAX_SIDECAR:
                 raise IntegrityError('Sidecar is too large')
-            max_entries = MAX_RECORDS if version == 1 else MAX_SLOTS
-            if (obj['profile'] != 'dct-v1' or obj['mode'] not in MODES
+            max_entries = MAX_RECORDS if version == 1 else MAX_RECORDS_V2
+            profile = obj['profile']
+            if not isinstance(profile, str) or not profile.startswith('dct-'):
+                raise IntegrityError('Unsupported directory profile')
+            if profile not in PROFILES:
+                raise UnsupportedVersion(f'Unsupported codec profile {profile}')
+            if (obj['mode'] not in MODES
                     or not isinstance(obj['entries'], list)
                     or not 1 <= len(obj['entries']) <= max_entries):
                 raise IntegrityError('Unsupported directory profile')
@@ -252,7 +262,8 @@ class Directory:
                 _validate_entries(entries, slots, minimum)
                 if hashlib.sha256(encode_root(entries)).digest() != digest:
                     raise IntegrityError('Sidecar directory digest mismatch')
-                return cls(snapshot, slots, obj['mode'], entries, digest, version=1)
+                return cls(snapshot, slots, obj['mode'], entries, digest, version=1,
+                           profile=profile)
             _validate_entries(entries, slots, 0)
             tree = _build_v2_tree(entries)
             if tree.height > MAX_HEIGHT:
@@ -260,7 +271,8 @@ class Directory:
             _validate_entries(entries, slots, 2 + len(tree.pages))
             if tree.root.digest != digest:
                 raise IntegrityError('Sidecar directory digest mismatch')
-            return cls(snapshot, slots, obj['mode'], entries, digest, version=2)
+            return cls(snapshot, slots, obj['mode'], entries, digest, version=2,
+                       profile=profile)
         except UnsupportedVersion:
             raise
         except IntegrityError:
@@ -357,7 +369,7 @@ def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
-        raise CapacityExceeded('Cover must contain 1..600 whole seconds')
+        raise CapacityExceeded(f'Cover must provide 1..{MAX_SLOTS} slots')
     if not 1 <= len(records) <= MAX_RECORDS:
         raise CapacityExceeded('v1 supports 1..6 records')
     for key, value in records.items():
@@ -400,8 +412,8 @@ def _build_v2_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
-        raise CapacityExceeded('Cover must contain 1..600 whole seconds')
-    if not 1 <= len(records) <= MAX_SLOTS:
+        raise CapacityExceeded(f'Cover must provide 1..{MAX_SLOTS} slots')
+    if not 1 <= len(records) <= MAX_RECORDS_V2:
         raise CapacityExceeded('V2 requires 1..600 records')
     for key, value in records.items():
         key_bytes(key)

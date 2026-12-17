@@ -29,9 +29,9 @@ class Profile:
 
 PROFILES = {
     'dct-v1': Profile('dct-v1', ((2, 3, 3, 2),), REPETITIONS, STRENGTH, 1),
-    # Four mid-frequency pairs per block, two copies: 14 codewords per one-second window.
-    'dct-v2': Profile('dct-v2', ((2, 3, 3, 2), (1, 4, 4, 1), (1, 3, 3, 1), (2, 4, 4, 2)),
-                      2, 32.0, 14),
+    # Two mid-frequency pairs per block, two copies: 7 codewords per one-second window.
+    # Picked from scripts/capacity_sweep.py: zero raw bit errors through x264 CRF 23.
+    'dct-v2': Profile('dct-v2', ((2, 3, 3, 2), (1, 4, 4, 1)), 2, 32.0, 7),
 }
 
 

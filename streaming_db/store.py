@@ -3,6 +3,7 @@ import os
 import shutil
 import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -10,9 +11,11 @@ from .index import (
     BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
 )
+from .codec import PROFILES
 from .media import (
     MAX_MANIFEST_BYTES,
     HLSSource,
+    ProfiledSource,
     UnsupportedRandomAccess,
     _BoundedSource,
     cover_profile,
@@ -24,21 +27,24 @@ from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-           mode: str = 'hybrid') -> Path:
-    return _encode(cover, records, output, mode)[0]
+           mode: str = 'hybrid', profile: str = 'dct-v1') -> Path:
+    return _encode(cover, records, output, mode, profile)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-            mode: str = 'hybrid'):
+            mode: str = 'hybrid', profile: str = 'dct-v1'):
+    if profile not in PROFILES:
+        raise ValueError(f'Unknown codec profile {profile}')
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     cover = Path(cover).resolve(strict=True)
-    fps, slots = cover_profile(cover)
-    layout = build_snapshot(records, slots, mode)
+    fps, windows = cover_profile(cover)
+    layout = build_snapshot(records, windows * PROFILES[profile].lanes, mode)
+    layout = replace(layout, directory=replace(layout.directory, profile=profile))
     with tempfile.TemporaryDirectory(prefix='.video-db-', dir=output.parent) as scratch:
         stage = Path(scratch)
-        encode_media(cover, stage, layout.packets, fps, slots)
+        encode_media(cover, stage, layout.packets, fps, windows, profile=profile)
         if mode != 'embedded':
             (stage / 'index.json').write_bytes(layout.directory.to_bytes())
         output.mkdir()
@@ -55,9 +61,9 @@ def open_source(manifest: str | Path):
     """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader."""
     path = urlsplit(str(manifest)).path
     if path.endswith('.mp4'):
-        return MP4Source(manifest)
+        return ProfiledSource(MP4Source(manifest))
     if path.endswith('.mpd'):
-        return DASHSource(manifest)
+        return ProfiledSource(DASHSource(manifest))
     reader = _BoundedSource(manifest)
     raw = reader.fetch(reader.manifest, MAX_MANIFEST_BYTES)
     try:
@@ -67,7 +73,7 @@ def open_source(manifest: str | Path):
             raise
         source = HLSPlaylistSource(manifest, raw)
     source.stats = reader.stats  # keeps the single manifest request in the accounting
-    return source
+    return ProfiledSource(source)
 
 
 class ExpectedIdentityMismatch(IntegrityError):
@@ -106,6 +112,7 @@ class VideoStore:
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
+                    self.source.set_profile(None)  # a bad sidecar must not pin the codec
             entry, snapshot, digest = self._embedded(key)
             return self._record(entry, snapshot, digest)
         finally:
@@ -126,6 +133,7 @@ class VideoStore:
                 raise IntegrityError('Cannot read sidecar') from exc
             self.stats.bytes_received += len(raw)
         directory = Directory.from_bytes(raw)
+        self.source.set_profile(directory.profile)
         if directory.slots != self.source.slots:
             raise IntegrityError('Directory and media duration disagree')
         self._check_expected(directory.snapshot, directory.root_digest)
@@ -298,6 +306,7 @@ class VideoStore:
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
+                    self.source.set_profile(None)  # a bad sidecar must not pin the codec
             return self._embedded_entries()
         finally:
             self.stats.elapsed_seconds += time.monotonic() - start

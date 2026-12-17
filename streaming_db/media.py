@@ -1,3 +1,4 @@
+import functools
 import json
 import math
 import re
@@ -13,9 +14,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import numpy as np
 
-from .codec import HEIGHT, WIDTH, DCTCodec
-from .index import MAX_SLOTS
-from .packet import IntegrityError, Packet, encode_packet
+from .codec import HEIGHT, PROFILES, WIDTH, DCTCodec
+from .index import MAX_WINDOWS
+from .packet import CODEWORD_SIZE, IntegrityError, Packet, encode_packet
 
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
 MAX_MANIFEST_BYTES = 128 * 1024
@@ -250,7 +251,8 @@ class HLSSource(_BoundedSource):
                     raise MediaError('Unsafe or unexpected segment URI')
                 segments.append(self.sibling(line))
                 pending = False
-        if pending or not 1 <= len(segments) <= MAX_SLOTS or len(set(segments)) != len(segments):
+        if (pending or not 1 <= len(segments) <= MAX_WINDOWS
+                or len(set(segments)) != len(segments)):
             raise MediaError('Invalid segment count or duplicate URI')
         return segments
 
@@ -296,7 +298,7 @@ def cover_profile(path: Path) -> tuple[int, int]:
         if fps.denominator != 1 or not 1 <= fps <= 60 or not math.isfinite(duration):
             raise ValueError('Unsupported timing')
         slots = math.floor(duration)
-        if not 1 <= slots <= MAX_SLOTS:
+        if not 1 <= slots <= MAX_WINDOWS:
             raise ValueError('Unsupported duration')
         return int(fps), slots
     except (ValueError, KeyError, ZeroDivisionError, OverflowError) as exc:
@@ -304,10 +306,123 @@ def cover_profile(path: Path) -> tuple[int, int]:
                          '1..600 whole video seconds') from exc
 
 
+def locate(slot: int, lanes: int, windows: int) -> tuple[int, int]:
+    """Index slot to (window, lane). Slots fill a window's lanes in order, except that
+    slots 1 and `lanes` swap so the second bootstrap copy lives in window 1."""
+    if lanes > 1 and windows > 1 and slot in (1, lanes):
+        slot = lanes + 1 - slot
+    return divmod(slot, lanes)
+
+
+class _LaneDecoder:
+    """Stands in for a source's codec: returns every lane, detecting the profile if unset."""
+
+    def __init__(self, owner):
+        self.owner = owner
+
+    def decode(self, frames):
+        frames = list(frames)
+        if self.owner.profile is not None:
+            return _codec(self.owner.profile).decode_lanes(frames)
+        failure = None
+        for name in DETECT_ORDER:
+            lanes = _codec(name).decode_lanes(frames)
+            if any(isinstance(item, Packet) for item in lanes):
+                self.owner.profile = name
+                return lanes
+            failure = failure or lanes[0]
+        raise failure
+
+
+DETECT_ORDER = ('dct-v1', 'dct-v2')
+
+
+@functools.cache
+def _codec(profile: str) -> DCTCodec:
+    return DCTCodec(profile)
+
+
+class ProfiledSource:
+    """Wraps a window source; index slots map to (window, lane) of the codec profile.
+
+    The profile comes from the sidecar (`set_profile`) or, failing that, from the first
+    window that decodes under some known profile.
+    """
+
+    def __init__(self, inner, profile: str | None = None):
+        self.inner = inner
+        self.profile = profile
+        self._windows = {}  # this lookup's decoded windows: lanes, or the decode failure
+        inner.codec = _LaneDecoder(self)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+    @property
+    def stats(self):
+        return self.inner.stats
+
+    @stats.setter
+    def stats(self, value):
+        self.inner.stats = value
+
+    def set_profile(self, profile: str | None):
+        if profile is not None and profile not in PROFILES:
+            raise MediaError(f'Unknown codec profile {profile}')
+        if profile != self.profile:
+            self.profile = profile
+            self._windows.clear()
+
+    def begin_read(self):
+        self._windows.clear()
+        self.inner.begin_read()
+
+    def _decoded(self, window: int):
+        if window not in self._windows:
+            try:
+                self._windows[window] = self.inner.packet(window)
+            except IntegrityError as exc:
+                self._windows[window] = exc
+        return self._windows[window]
+
+    def _detect(self):
+        for window in range(min(2, self.inner.slots)):
+            if not isinstance(self._decoded(window), IntegrityError):
+                return
+        raise self._windows[0]
+
+    @property
+    def lanes(self):
+        if self.profile is None:
+            self._detect()
+        return PROFILES[self.profile].lanes
+
+    @property
+    def slots(self):
+        return self.inner.slots * self.lanes
+
+    def packet(self, slot: int) -> Packet:
+        if type(slot) is not int or not 0 <= slot < self.slots:
+            raise MediaError('Slot outside media bounds')
+        window, lane = locate(slot, self.lanes, self.inner.slots)
+        lanes = self._decoded(window)
+        item = lanes if isinstance(lanes, IntegrityError) else lanes[lane]
+        if isinstance(item, IntegrityError):
+            raise item
+        return item
+
+
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
-                 slots: int, crf: int = 18):
-    codec = DCTCodec()
-    codewords = {slot: encode_packet(p.kind, p.snapshot, p.payload) for slot, p in packets.items()}
+                 slots: int, crf: int = 18, profile: str = 'dct-v1'):
+    """Encode `slots` one-second windows; `packets` is keyed by index slot."""
+    codec = DCTCodec(profile)
+    lanes = codec.lanes
+    filler = bytes(CODEWORD_SIZE)  # all-zero RS codeword: decodes, then fails the header check
+    codewords = {}
+    for index, p in packets.items():
+        window, lane = locate(index, lanes, slots)
+        codewords.setdefault(window, [filler] * lanes)[lane] = encode_packet(
+            p.kind, p.snapshot, p.payload)
     frame_size = WIDTH * HEIGHT * 3 // 2
     with tempfile.TemporaryFile() as decode_log, tempfile.TemporaryFile() as encode_log:
         decoder = subprocess.Popen([
@@ -335,7 +450,9 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
                 slot = frame_no // fps
                 if slot in codewords:
                     luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT)
-                    marked = codec.embed(luma.reshape(HEIGHT, WIDTH), codewords[slot])
+                    window = codewords[slot]
+                    marked = codec.embed(luma.reshape(HEIGHT, WIDTH),
+                                         window[0] if lanes == 1 else window)
                     raw = marked.tobytes() + raw[WIDTH * HEIGHT:]
                 encoder.stdin.write(raw)
             encoder.stdin.close()

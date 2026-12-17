@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import numpy as np
 
 from .codec import HEIGHT, WIDTH, DCTCodec
-from .index import MAX_SLOTS
+from .index import MAX_WINDOWS
 from .media import (
     SAMPLES_PER_WINDOW,
     MediaError,
@@ -260,7 +260,7 @@ def _parse_stts(raw: bytes):
         if not count or not delta:
             raise MediaError('Invalid stts entry')
         total += count
-        if total > MAX_SLOTS * 60:
+        if total > MAX_WINDOWS * 60:
             raise UnsupportedRandomAccess('MP4 sample count exceeds budget')
         values.extend([delta] * count)
     return np.asarray(values, dtype=np.int64)
@@ -307,7 +307,7 @@ def _parse_stsz(raw: bytes):
     sample_count = cursor.u32()
     if not sample_count:
         raise MediaError('MP4 has no video samples')
-    if sample_count > MAX_SLOTS * 60:
+    if sample_count > MAX_WINDOWS * 60:
         raise UnsupportedRandomAccess('MP4 sample count exceeds budget')
     if sample_size:
         sizes = np.full(sample_count, sample_size, dtype=np.int64)
@@ -349,7 +349,7 @@ def _parse_offsets(raw: bytes, wide: bool):
 
 def _expand_tables(stbl, total_size: int):
     stts = _parse_stts(_only_child(stbl, 'stts'))
-    if len(stts) > MAX_SLOTS * 60:
+    if len(stts) > MAX_WINDOWS * 60:
         raise UnsupportedRandomAccess('MP4 sample count exceeds budget')
     ctts_raw = _only_child(stbl, 'ctts', required=False)
     ctts = _parse_ctts(ctts_raw, len(stts)) if ctts_raw is not None else np.zeros(len(stts), dtype=np.int64)
@@ -515,7 +515,7 @@ class MP4Source(_BoundedSource):
             raise UnsupportedRandomAccess('MP4 must contain exactly one video track')
         self._track = tracks[0]
         slots = self._track.presentation_duration // self._track.presentation_timescale
-        if not 1 <= slots <= MAX_SLOTS:
+        if not 1 <= slots <= MAX_WINDOWS:
             raise UnsupportedRandomAccess('MP4 duration is outside the supported profile')
         self.slots = int(slots)
 

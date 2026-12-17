@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .index import MAX_SLOTS, MODES
+from .codec import PROFILES
 from .store import VideoStore, encode
 
 
@@ -118,6 +119,8 @@ def main(argv=None) -> int:
     writer.add_argument('--records', required=True, help='JSON object of key: base64(value)')
     writer.add_argument('--output', required=True, help='New output directory; never overwritten')
     writer.add_argument('--index-mode', choices=MODES, default='hybrid')
+    writer.add_argument('--profile', choices=sorted(PROFILES), default='dct-v1',
+                        help='Codec profile; dct-v2 carries 7 codewords per second')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -159,7 +162,8 @@ def main(argv=None) -> int:
             print(json.dumps({'key_file': args.path}))
             return 0
         if args.command == 'encode':
-            manifest = encode(args.cover, load_records(args.records), args.output, args.index_mode)
+            manifest = encode(args.cover, load_records(args.records), args.output, args.index_mode,
+                              args.profile)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode}))
             return 0
         store = VideoStore(args.manifest, args.sidecar, args.mode)
