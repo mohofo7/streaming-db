@@ -334,7 +334,7 @@ class _LaneDecoder:
         raise failure
 
 
-DETECT_ORDER = ('dct-v1', 'dct-v2')
+DETECT_ORDER = ('dct-v1', 'dct-v2', 'dct-sync-v1')
 
 
 @functools.cache
