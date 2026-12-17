@@ -487,6 +487,8 @@ def test_detectability_macros(results, tmp_path):
             ('EFiveNearChance', '0.60'),
             # loopback: below the threshold, at most this goodput, as a share of v1's
             ('EFiveLoopbackNearChanceGoodputMax', '12.2'),
+            ('EFiveLoopbackNearChanceBestConfig', 'kt-s4-eighth'),
+            ('EFiveLoopbackKtSEightFeatAcc', '0.828'),
             ('EFiveLoopbackNearChanceGoodputPercent', '6.2'),
             ('EFiveLoopbackNearChanceMinFeatAcc', '0.503'),
             # PeerTube: below the threshold, at most this share of packets decoded

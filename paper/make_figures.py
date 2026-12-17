@@ -662,6 +662,8 @@ def detectability_numbers(res):
         if near:
             best = max(c['goodput_bytes_per_slot'] for c in near)
             n[f'{stem}NearChanceGoodputMax'] = f'{best:.1f}'
+            n[f'{stem}NearChanceBestConfig'] = tex(next(
+                k for k, c in cfgs.items() if c in near and c['goodput_bytes_per_slot'] == best))
             if 'v1' in cfgs and cfgs['v1']['goodput_bytes_per_slot']:
                 n[f'{stem}NearChanceGoodputPercent'] = (
                     f"{100 * best / cfgs['v1']['goodput_bytes_per_slot']:.1f}")

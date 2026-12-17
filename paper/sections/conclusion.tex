@@ -12,7 +12,9 @@ of one synthetic cover offline after cropping, padding and rescaling, which brea
 profile. A denser profile stored \EFourDctVTwoPayloadBitsPerSecond{} against
 \EFourDctVOnePayloadBitsPerSecond{}~bit/s of records and kept them on a low-detail cover through H.264 up to
 CRF~\EFourTestsrcTwoAllExactThroughCrf{} and through a verified PeerTube re-encode, but not reliably on a
-high-detail one. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
+high-detail one. Standard steganalysis detects the default embedding easily; lowering detectability cost goodput
+on loopback and, through a PeerTube re-encode, left no configuration both hard to detect and
+readable. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
 come. Within those limits, standard HLS and MP4 range delivery,
 including the transcoded output of one self-hosted platform, served as the read path of a small
 read-only database.
@@ -25,8 +27,9 @@ the commits listed in Table~\ref{tab:provenance}; each result file records its c
 working tree, and the Python and FFmpeg versions and command line used. The commits of the
 rendition results are on branch \texttt{\RenditionsBranch}, those of the crop and rescale
 results on branch \texttt{\CropBranch}, those of the capacity results on branch
-\texttt{\CapacityBranch}, the others on branch \texttt{\PaperBranch}.
-% TODO before submission: merge PRs 30, 31 and 32 with merge commits or tag these commits
+\texttt{\CapacityBranch}, those of the detectability results on branch \texttt{\DetectBranch},
+the others on branch \texttt{\PaperBranch}.
+% TODO before submission: merge PRs 30 to 33 with merge commits or tag these commits
 
 \begin{table}[t]
   \centering

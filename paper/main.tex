@@ -17,10 +17,11 @@
 \input{generated/numbers.tex}
 
 \newcommand{\sys}{\textsf{streaming-db}\xspace}
-% Branches holding the result commits (until PRs 30, 31 and 32 are merged); names, not measurements.
+% Branches holding the result commits (until PRs 30 to 33 are merged); names, not measurements.
 \newcommand{\RenditionsBranch}{claude/project-thread-5247lf}
 \newcommand{\CropBranch}{claude/project-thread-0ys5rl}
 \newcommand{\CapacityBranch}{claude/project-thread-j540ui}
+\newcommand{\DetectBranch}{claude/project-thread-xl2g0p}
 \newcommand{\PaperBranch}{claude/project-thread-p56iyr}
 \newcommand{\RepoURL}{\url{https://github.com/mohofo7/streaming-db}}
 
@@ -65,7 +66,11 @@ offline. Capacity is low, about
 \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover; a denser profile
 stored \EFourDctVTwoPayloadBitsPerSecond{}~bit/s of records, against
 \EFourDctVOnePayloadBitsPerSecond{}~bit/s for the default profile in the same covers, and kept every record through a verified
-PeerTube re-encode on a low-detail synthetic cover but not on a high-detail one. We have no
+PeerTube re-encode on a low-detail synthetic cover but not on a high-detail one. Standard
+steganalysis detected the default embedding easily (per-frame accuracy
+\EFiveLoopbackVOneFeatAcc{} on loopback, synthetic covers); an experimental adaptive embedding,
+off by default, brought detection near chance on loopback at
+\EFiveLoopbackNearChanceGoodputPercent\% of the default goodput, but no configuration was both near chance and readable after a PeerTube re-encode. We have no
 data on human perception of the embedded signal.
 \end{abstract}
 
@@ -73,6 +78,7 @@ data on human perception of the embedded signal.
 \input{sections/design}
 \input{sections/reads}
 \input{sections/robustness}
+\input{sections/detectability}
 \input{sections/limits}
 \input{sections/related}
 \input{sections/conclusion}
