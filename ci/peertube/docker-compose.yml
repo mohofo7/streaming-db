@@ -27,12 +27,20 @@ services:
       PEERTUBE_RATES_LIMIT_API_MAX: '10000'
       PEERTUBE_RATES_LIMIT_LOGIN_MAX: '1000'
       PEERTUBE_SIGNUP_ENABLED: 'false'
-    depends_on: [postgres, redis]
+    # PeerTube exits if PostgreSQL refuses its first connection, so wait for it to be ready.
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
   postgres:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: peertube
       POSTGRES_PASSWORD: peertube
       POSTGRES_DB: peertube
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U peertube -d peertube']
+      interval: 2s
+      timeout: 5s
+      retries: 30
   redis:
     image: redis:7-alpine
