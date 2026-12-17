@@ -79,7 +79,7 @@
     "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
     "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
     "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
-    "git_commit": "78a083dccf0f98d02c9257be53f8af6ab7ce7915",
+    "git_commit": "93a6b1fbb37e0256c9a230c26a71f8c7623bc7a4",
     "git_status": "",
     "script_sha256": {
       "scripts/benchmark.py": "b8a743da7e355333e045f2d7ec4280208627d5c5ad4139a9baab638f87445e6a",
@@ -213,9 +213,9 @@
                 8,
                 11
               ],
-              "elapsed_seconds": 1.7267898800000694
+              "elapsed_seconds": 1.6296857429997544
             },
-            "elapsed_seconds": 1.7422730989999309,
+            "elapsed_seconds": 1.6450493799998185,
             "server": {
               "body_bytes": 3119681,
               "requests": 9,
@@ -289,9 +289,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.38411138900005426
+              "elapsed_seconds": 0.38080450300003577
             },
-            "elapsed_seconds": 0.3930724279998685,
+            "elapsed_seconds": 0.388034209000125,
             "server": {
               "body_bytes": 626393,
               "requests": 3,
@@ -329,10 +329,10 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.3637211860000207
+              "elapsed_seconds": 0.3411206879995916
             },
             "missing_key_confirmed": true,
-            "elapsed_seconds": 0.3781814399999348,
+            "elapsed_seconds": 0.3542885839997325,
             "server": {
               "body_bytes": 641621,
               "requests": 3,
@@ -407,9 +407,9 @@
                 2,
                 11
               ],
-              "elapsed_seconds": 3.9103322970001955
+              "elapsed_seconds": 3.673326052000448
             },
-            "elapsed_seconds": 3.920047046000036,
+            "elapsed_seconds": 3.6813906950001183,
             "server": {
               "body_bytes": 6839213,
               "requests": 12,
@@ -501,9 +501,9 @@
                 2,
                 11
               ],
-              "elapsed_seconds": 1.003144422999867
+              "elapsed_seconds": 1.0000594850002926
             },
-            "elapsed_seconds": 1.0114752960000715,
+            "elapsed_seconds": 1.0105904450001617,
             "server": {
               "body_bytes": 1866237,
               "requests": 4,
@@ -547,10 +547,10 @@
                 0,
                 2
               ],
-              "elapsed_seconds": 0.6400639020000654
+              "elapsed_seconds": 0.6189541019998615
             },
             "missing_key_confirmed": true,
-            "elapsed_seconds": 0.6512988470001346,
+            "elapsed_seconds": 0.6290345010002056,
             "server": {
               "body_bytes": 1240949,
               "requests": 3,
@@ -616,9 +616,9 @@
                 8,
                 11
               ],
-              "elapsed_seconds": 1.670850203999862
+              "elapsed_seconds": 1.576953061000495
             },
-            "elapsed_seconds": 1.6819061549999788,
+            "elapsed_seconds": 1.5872405350000918,
             "server": {
               "body_bytes": 3119681,
               "requests": 9,
@@ -692,9 +692,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.349647842999957
+              "elapsed_seconds": 0.30807256900016
             },
-            "elapsed_seconds": 0.36025358300003063,
+            "elapsed_seconds": 0.31664420800007065,
             "server": {
               "body_bytes": 626393,
               "requests": 3,
@@ -732,10 +732,10 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.34770757999990565
+              "elapsed_seconds": 0.30994370200005505
             },
             "missing_key_confirmed": true,
-            "elapsed_seconds": 0.35552660000007563,
+            "elapsed_seconds": 0.31694795700013856,
             "server": {
               "body_bytes": 641621,
               "requests": 3,
@@ -865,7 +865,7 @@
           "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.06913647400000045
+          "score_cpu_seconds": 0.044663336000000164
         },
         "1": {
           "status": "passed",
@@ -886,7 +886,7 @@
           "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.0864791130000011
+          "score_cpu_seconds": 0.04950197099999887
         },
         "2": {
           "status": "passed",
@@ -907,7 +907,7 @@
           "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.0651167019999992
+          "score_cpu_seconds": 0.05585738299999932
         },
         "3": {
           "status": "passed",
@@ -928,7 +928,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04820607000000088
+          "score_cpu_seconds": 0.05533927499999969
         },
         "6": {
           "status": "passed",
@@ -949,7 +949,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.05989509899999845
+          "score_cpu_seconds": 0.044962436000000494
         },
         "7": {
           "status": "passed",
@@ -970,7 +970,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.07017229999999941
+          "score_cpu_seconds": 0.0452237990000004
         },
         "8": {
           "status": "passed",
@@ -991,7 +991,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.06316530500000006
+          "score_cpu_seconds": 0.04580538200000106
         },
         "11": {
           "status": "passed",
@@ -1012,10 +1012,10 @@
           "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.0551431400000002
+          "score_cpu_seconds": 0.04558585299999862
         }
       },
-      "elapsed_seconds": 33.10227638699985
+      "elapsed_seconds": 31.30980421000004
     },
     "crf18": {
       "status": "skipped",
@@ -1122,9 +1122,9 @@
                 8,
                 11
               ],
-              "elapsed_seconds": 1.5934075860002395
+              "elapsed_seconds": 1.3610884539998551
             },
-            "elapsed_seconds": 1.6032864510000309,
+            "elapsed_seconds": 1.3693898579999768,
             "server": {
               "body_bytes": 2015745,
               "requests": 9,
@@ -1198,9 +1198,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.3130210890001308
+              "elapsed_seconds": 0.2933616269997401
             },
-            "elapsed_seconds": 0.32433297199986555,
+            "elapsed_seconds": 0.3031228039999405,
             "server": {
               "body_bytes": 395905,
               "requests": 3,
@@ -1238,10 +1238,10 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.38631116999999904
+              "elapsed_seconds": 0.2754383980000057
             },
             "missing_key_confirmed": true,
-            "elapsed_seconds": 0.3938604539998778,
+            "elapsed_seconds": 0.2826398219999646,
             "server": {
               "body_bytes": 418089,
               "requests": 3,
@@ -1316,9 +1316,9 @@
                 2,
                 11
               ],
-              "elapsed_seconds": 3.413765038000065
+              "elapsed_seconds": 3.071807226000601
             },
-            "elapsed_seconds": 3.4238094030001776,
+            "elapsed_seconds": 3.0794058360002055,
             "server": {
               "body_bytes": 4424541,
               "requests": 12,
@@ -1410,9 +1410,9 @@
                 2,
                 11
               ],
-              "elapsed_seconds": 0.9608545409998897
+              "elapsed_seconds": 0.8451066759998866
             },
-            "elapsed_seconds": 0.9725049490000401,
+            "elapsed_seconds": 0.8528482829997301,
             "server": {
               "body_bytes": 1198837,
               "requests": 4,
@@ -1456,10 +1456,10 @@
                 0,
                 2
               ],
-              "elapsed_seconds": 0.6472430339999846
+              "elapsed_seconds": 0.559645286000432
             },
             "missing_key_confirmed": true,
-            "elapsed_seconds": 0.6568491370001084,
+            "elapsed_seconds": 0.5669515919998958,
             "server": {
               "body_bytes": 804037,
               "requests": 3,
@@ -1525,9 +1525,9 @@
                 8,
                 11
               ],
-              "elapsed_seconds": 1.5663806569998542
+              "elapsed_seconds": 1.3879959989999406
             },
-            "elapsed_seconds": 1.5757123230000616,
+            "elapsed_seconds": 1.3959037839999837,
             "server": {
               "body_bytes": 2015745,
               "requests": 9,
@@ -1601,9 +1601,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.3237609979998979
+              "elapsed_seconds": 0.2881368339999426
             },
-            "elapsed_seconds": 0.3790234529999452,
+            "elapsed_seconds": 0.3298160409999582,
             "server": {
               "body_bytes": 395905,
               "requests": 3,
@@ -1641,10 +1641,10 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.3490577200000189
+              "elapsed_seconds": 0.2869903159999012
             },
             "missing_key_confirmed": true,
-            "elapsed_seconds": 0.35763245299995106,
+            "elapsed_seconds": 0.29440341999998054,
             "server": {
               "body_bytes": 418089,
               "requests": 3,
@@ -1774,7 +1774,7 @@
           "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.05398775099999931
+          "score_cpu_seconds": 0.05454417800000044
         },
         "1": {
           "status": "passed",
@@ -1795,7 +1795,7 @@
           "observed_hex": "564442310101f888029864250272523fff323c03826300270202000c000101d311ac0f92bcd71465bb83eb8cb9bd9e1625617abfcff5c8402315faadec6e4c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099beb2c0ba9c9b645798c367965a1fe5d6ffcf9c634aaf10727acb0d8eea3e25b7501c3e",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04826351500000037
+          "score_cpu_seconds": 0.047156295000000625
         },
         "2": {
           "status": "passed",
@@ -1816,7 +1816,7 @@
           "observed_hex": "564442310103f888029864250272523fff323c0382630089000307613a66697273740003010080471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5086d3a6d6964646c6500060301cc492d21875a9e5083fb2c3e7756c9fc9ec9e5cbeea040ed20e64cfd5386059766067a3a6c617374000b0100802806aac8481614869064be366ed91eaaf4e92519a355a60a95d1635f534bb980000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009290bb5c172d04a8c92ccb894192e3522e823f8bd39d6938823850d22ca1ca777d0a3c05",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.05272048900000037
+          "score_cpu_seconds": 0.04442282499999983
         },
         "3": {
           "status": "passed",
@@ -1837,7 +1837,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9e46c63bbfa28fc75200000001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000000000000000000000000000000000000000000000000000000000000000000000000000000588cc122034ea2707b3cff2adef73779f111857081d6c6a09551c74200402bc1dc48519b",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04751060999999979
+          "score_cpu_seconds": 0.05095968200000023
         },
         "6": {
           "status": "passed",
@@ -1858,7 +1858,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900000003726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c7940e21d4fb4efa19a2f917774969db2849c07115bc9a76372b509bd621da4f45997faa4af",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.06799653200000044
+          "score_cpu_seconds": 0.04636713699999895
         },
         "7": {
           "status": "passed",
@@ -1879,7 +1879,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c03826300c3d311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900010003206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e678f862d13641f89d8a9fcdf3adaa7054ec7ccfcc9887b4512115d26d5c9f1bde18cfd7621",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.0694330979999993
+          "score_cpu_seconds": 0.0511058680000005
         },
         "8": {
           "status": "passed",
@@ -1900,7 +1900,7 @@
           "observed_hex": "564442310104f888029864250272523fff323c038263009ad311ac0f92bcd71465bb83eb8cb9bd9ecaef78b73e0dcfe900020003696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f726473726172656c79206368616e67696e67207265636f7264730000000000000000000000000000000000000000000000000000000000000000000000000000000000cb45099802433331540a2f21038698b184f6c1456e660fe662c882ea5659e20ee20bf054",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.05131886499999894
+          "score_cpu_seconds": 0.053551586000001095
         },
         "11": {
           "status": "passed",
@@ -1921,10 +1921,10 @@
           "observed_hex": "564442310104f888029864250272523fff323c038263009cd311ac0f92bcd71465bb83eb8cb9bd9ef03fc87444dd9d85000000016c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d646174616c6173742d77696e646f772d64617461000000000000000000000000000000000000000000000000000000000000000000000000000000b49720f1725f266faf5afe94468ea9c8f69fb6d26bada160449e54d08091a4655a80c9b5",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.048452732999999526
+          "score_cpu_seconds": 0.051946496999999425
         }
       },
-      "elapsed_seconds": 26.005963858000086
+      "elapsed_seconds": 23.066649457999574
     },
     "crf28": {
       "status": "skipped",
@@ -2038,9 +2038,9 @@
                 6,
                 11
               ],
-              "elapsed_seconds": 0.2315266260000044
+              "elapsed_seconds": 0.21766419000005044
             },
-            "elapsed_seconds": 0.2422612880000088,
+            "elapsed_seconds": 0.22567644599985215,
             "server": {
               "body_bytes": 212073,
               "requests": 7,
@@ -2103,9 +2103,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.07998168700009956
+              "elapsed_seconds": 0.08476402499991309
             },
-            "elapsed_seconds": 0.08962486499990518,
+            "elapsed_seconds": 0.09752136099996278,
             "server": {
               "body_bytes": 67281,
               "requests": 3,
@@ -2148,9 +2148,9 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.06994673600001988
+              "elapsed_seconds": 0.08168492000004335
             },
-            "elapsed_seconds": 0.07978786900002888,
+            "elapsed_seconds": 0.08979452499988838,
             "server": {
               "body_bytes": 74237,
               "requests": 3,
@@ -2212,9 +2212,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.4717665529997248
+              "elapsed_seconds": 0.40135226599977614
             },
-            "elapsed_seconds": 0.4811736080000628,
+            "elapsed_seconds": 0.409334815999955,
             "server": {
               "body_bytes": 391377,
               "requests": 7,
@@ -2278,9 +2278,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.14896421399998871
+              "elapsed_seconds": 0.13815323999961038
             },
-            "elapsed_seconds": 0.1567492310000489,
+            "elapsed_seconds": 0.14768231400012155,
             "server": {
               "body_bytes": 130809,
               "requests": 3,
@@ -2324,9 +2324,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.15931993800018063
+              "elapsed_seconds": 0.13462269699994067
             },
-            "elapsed_seconds": 0.16794092400004956,
+            "elapsed_seconds": 0.14259475600010774,
             "server": {
               "body_bytes": 130809,
               "requests": 3,
@@ -2397,9 +2397,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.6681932669998787
+              "elapsed_seconds": 0.693003865999799
             },
-            "elapsed_seconds": 0.6781471980000333,
+            "elapsed_seconds": 0.7029500159997042,
             "server": {
               "body_bytes": 602925,
               "requests": 13,
@@ -2496,9 +2496,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.1976977959998294
+              "elapsed_seconds": 0.2207260239997595
             },
-            "elapsed_seconds": 0.20738241399999424,
+            "elapsed_seconds": 0.23178765699958603,
             "server": {
               "body_bytes": 197565,
               "requests": 5,
@@ -2555,9 +2555,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.2370570499999758
+              "elapsed_seconds": 0.2077949289996468
             },
-            "elapsed_seconds": 0.24534466400018573,
+            "elapsed_seconds": 0.21699728100020366,
             "server": {
               "body_bytes": 204521,
               "requests": 5,
@@ -2720,7 +2720,7 @@
         }
       },
       "case_reason": "outside native 1280x720 profile",
-      "elapsed_seconds": 8.552141131000099
+      "elapsed_seconds": 7.954720649000137
     },
     "crop-rescale": {
       "status": "failed",
@@ -2818,9 +2818,9 @@
                 6,
                 11
               ],
-              "elapsed_seconds": 1.0778747229999226
+              "elapsed_seconds": 0.9575603049997881
             },
-            "elapsed_seconds": 1.085571075999951,
+            "elapsed_seconds": 0.9665504539998437,
             "server": {
               "body_bytes": 1377861,
               "requests": 7,
@@ -2883,9 +2883,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.3864338759999555
+              "elapsed_seconds": 0.30835491900006673
             },
-            "elapsed_seconds": 0.3936280870000246,
+            "elapsed_seconds": 0.31650307500012786,
             "server": {
               "body_bytes": 444597,
               "requests": 3,
@@ -2928,9 +2928,9 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.35203722799997195
+              "elapsed_seconds": 0.3183821119996537
             },
-            "elapsed_seconds": 0.3618939389998559,
+            "elapsed_seconds": 0.328610493999804,
             "server": {
               "body_bytes": 464149,
               "requests": 3,
@@ -2992,9 +2992,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 33.18811793400005
+              "elapsed_seconds": 35.59840799800031
             },
-            "elapsed_seconds": 33.19591081900012,
+            "elapsed_seconds": 35.60620866799991,
             "server": {
               "body_bytes": 2506941,
               "requests": 7,
@@ -3058,9 +3058,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.590400874000125
+              "elapsed_seconds": 11.78435297499982
             },
-            "elapsed_seconds": 9.601990207999961,
+            "elapsed_seconds": 11.791980848999629,
             "server": {
               "body_bytes": 835997,
               "requests": 3,
@@ -3104,9 +3104,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 10.901898797000058
+              "elapsed_seconds": 11.075196663000042
             },
-            "elapsed_seconds": 10.911043661000122,
+            "elapsed_seconds": 11.09078273599971,
             "server": {
               "body_bytes": 835997,
               "requests": 3,
@@ -3177,9 +3177,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 31.06279332300005
+              "elapsed_seconds": 35.32831904199975
             },
-            "elapsed_seconds": 31.071233699000004,
+            "elapsed_seconds": 35.33932192300017,
             "server": {
               "body_bytes": 3884277,
               "requests": 13,
@@ -3276,9 +3276,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.706068411999922
+              "elapsed_seconds": 10.832591630000024
             },
-            "elapsed_seconds": 9.715376054000217,
+            "elapsed_seconds": 10.842673534999903,
             "server": {
               "body_bytes": 1280069,
               "requests": 5,
@@ -3335,9 +3335,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.412437301999944
+              "elapsed_seconds": 11.562844281000253
             },
-            "elapsed_seconds": 9.419871956999941,
+            "elapsed_seconds": 11.575278601999798,
             "server": {
               "body_bytes": 1299621,
               "requests": 5,
@@ -3474,7 +3474,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.057850572999996075
+          "score_cpu_seconds": 0.054014522000016996
         },
         "1": {
           "status": "failed",
@@ -3492,7 +3492,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.0523556640000038
+          "score_cpu_seconds": 0.06119218999998566
         },
         "2": {
           "status": "failed",
@@ -3510,7 +3510,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04884151299998507
+          "score_cpu_seconds": 0.05444436099998029
         },
         "3": {
           "status": "failed",
@@ -3528,7 +3528,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.06400391700000796
+          "score_cpu_seconds": 0.05109330499999487
         },
         "6": {
           "status": "failed",
@@ -3546,7 +3546,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.046247140000019726
+          "score_cpu_seconds": 0.06574396300001695
         },
         "7": {
           "status": "failed",
@@ -3564,7 +3564,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04717572399999881
+          "score_cpu_seconds": 0.050649294999999483
         },
         "8": {
           "status": "failed",
@@ -3582,7 +3582,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.067347959999978
+          "score_cpu_seconds": 0.04929178000000434
         },
         "11": {
           "status": "failed",
@@ -3600,10 +3600,10 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.0486135470000022
+          "score_cpu_seconds": 0.0574309229999983
         }
       },
-      "elapsed_seconds": 122.63306423100016
+      "elapsed_seconds": 133.96998126799963
     },
     "crop-asymmetric": {
       "status": "failed",
@@ -3701,9 +3701,9 @@
                 6,
                 11
               ],
-              "elapsed_seconds": 0.999292276999995
+              "elapsed_seconds": 1.0924319159998959
             },
-            "elapsed_seconds": 1.0077550940000037,
+            "elapsed_seconds": 1.1030165550000675,
             "server": {
               "body_bytes": 1438961,
               "requests": 7,
@@ -3766,9 +3766,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.3361510110000836
+              "elapsed_seconds": 0.34297165800035145
             },
-            "elapsed_seconds": 0.3441451119999783,
+            "elapsed_seconds": 0.35237672600032965,
             "server": {
               "body_bytes": 466029,
               "requests": 3,
@@ -3811,9 +3811,9 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.38486658399983753
+              "elapsed_seconds": 0.3494996109998283
             },
-            "elapsed_seconds": 0.39549305099990306,
+            "elapsed_seconds": 0.35676438400014376,
             "server": {
               "body_bytes": 486709,
               "requests": 3,
@@ -3875,9 +3875,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 26.112416331000077
+              "elapsed_seconds": 39.20356704999949
             },
-            "elapsed_seconds": 26.124054486000205,
+            "elapsed_seconds": 39.21154952400002,
             "server": {
               "body_bytes": 2647377,
               "requests": 7,
@@ -3941,9 +3941,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 8.312300049999976
+              "elapsed_seconds": 13.402084648000255
             },
-            "elapsed_seconds": 8.320854803999964,
+            "elapsed_seconds": 13.41228707800019,
             "server": {
               "body_bytes": 882809,
               "requests": 3,
@@ -3987,9 +3987,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 8.161899861000165
+              "elapsed_seconds": 13.287094303999766
             },
-            "elapsed_seconds": 8.16921956100009,
+            "elapsed_seconds": 13.301461693999954,
             "server": {
               "body_bytes": 882809,
               "requests": 3,
@@ -4060,9 +4060,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 29.065631760000088
+              "elapsed_seconds": 40.44738562600014
             },
-            "elapsed_seconds": 29.07549820400004,
+            "elapsed_seconds": 40.460253104,
             "server": {
               "body_bytes": 4085813,
               "requests": 13,
@@ -4159,9 +4159,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.399521962000108
+              "elapsed_seconds": 12.671817377000025
             },
-            "elapsed_seconds": 9.406750309000017,
+            "elapsed_seconds": 12.682318818000113,
             "server": {
               "body_bytes": 1348313,
               "requests": 5,
@@ -4218,9 +4218,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 8.325550785999894
+              "elapsed_seconds": 13.585199837000346
             },
-            "elapsed_seconds": 8.332989574000067,
+            "elapsed_seconds": 13.595478732000174,
             "server": {
               "body_bytes": 1368993,
               "requests": 5,
@@ -4357,7 +4357,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04342172200000505
+          "score_cpu_seconds": 0.08346156400000382
         },
         "1": {
           "status": "failed",
@@ -4375,7 +4375,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04827074399997855
+          "score_cpu_seconds": 0.07600316299999577
         },
         "2": {
           "status": "failed",
@@ -4393,7 +4393,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.07195874299998195
+          "score_cpu_seconds": 0.04777735699997265
         },
         "3": {
           "status": "failed",
@@ -4411,7 +4411,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.054735754999995834
+          "score_cpu_seconds": 0.05006122800000412
         },
         "6": {
           "status": "failed",
@@ -4429,7 +4429,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.051944855999977335
+          "score_cpu_seconds": 0.05638203399996655
         },
         "7": {
           "status": "failed",
@@ -4447,7 +4447,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04699064900000849
+          "score_cpu_seconds": 0.05056039900000542
         },
         "8": {
           "status": "failed",
@@ -4465,7 +4465,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.06149896599998783
+          "score_cpu_seconds": 0.06232652700003882
         },
         "11": {
           "status": "failed",
@@ -4483,10 +4483,10 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.05321012699999983
+          "score_cpu_seconds": 0.04815777799996113
         }
       },
-      "elapsed_seconds": 107.55020109899988
+      "elapsed_seconds": 153.0859828939997
     },
     "crop-downscale": {
       "status": "failed",
@@ -4584,9 +4584,9 @@
                 6,
                 11
               ],
-              "elapsed_seconds": 0.25622021200001655
+              "elapsed_seconds": 0.2583395000001474
             },
-            "elapsed_seconds": 0.26660836199994264,
+            "elapsed_seconds": 0.26607573699993736,
             "server": {
               "body_bytes": 650301,
               "requests": 7,
@@ -4649,9 +4649,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.07388543799993386
+              "elapsed_seconds": 0.10340404800035685
             },
-            "elapsed_seconds": 0.08493196299991723,
+            "elapsed_seconds": 0.11369408800010206,
             "server": {
               "body_bytes": 208093,
               "requests": 3,
@@ -4694,9 +4694,9 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.07564606500000082
+              "elapsed_seconds": 0.10675926600015373
             },
-            "elapsed_seconds": 0.08570605800014164,
+            "elapsed_seconds": 0.11586821899982169,
             "server": {
               "body_bytes": 217493,
               "requests": 3,
@@ -4758,9 +4758,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.4125909969998247
+              "elapsed_seconds": 0.4359250949996749
             },
-            "elapsed_seconds": 0.42279890100007833,
+            "elapsed_seconds": 0.44701900400013983,
             "server": {
               "body_bytes": 1196205,
               "requests": 7,
@@ -4824,9 +4824,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.1412051560000691
+              "elapsed_seconds": 0.14692208399992523
             },
-            "elapsed_seconds": 0.15157885500002521,
+            "elapsed_seconds": 0.1561543780003376,
             "server": {
               "body_bytes": 399085,
               "requests": 3,
@@ -4870,9 +4870,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.15810543299994606
+              "elapsed_seconds": 0.17814383999984784
             },
-            "elapsed_seconds": 0.16842527799985874,
+            "elapsed_seconds": 0.1872999140000502,
             "server": {
               "body_bytes": 399085,
               "requests": 3,
@@ -4943,9 +4943,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.6651137469998503
+              "elapsed_seconds": 0.7303665849999561
             },
-            "elapsed_seconds": 0.6754048899999816,
+            "elapsed_seconds": 0.743707935999737,
             "server": {
               "body_bytes": 1845981,
               "requests": 13,
@@ -5042,9 +5042,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.2331354979999105
+              "elapsed_seconds": 0.21521669000003385
             },
-            "elapsed_seconds": 0.24104455400015468,
+            "elapsed_seconds": 0.22592568500022026,
             "server": {
               "body_bytes": 606653,
               "requests": 5,
@@ -5101,9 +5101,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 0.23087755699998525
+              "elapsed_seconds": 0.257200916000329
             },
-            "elapsed_seconds": 0.2412425190000249,
+            "elapsed_seconds": 0.28801653700020324,
             "server": {
               "body_bytes": 616053,
               "requests": 5,
@@ -5148,9 +5148,9 @@
           "nb_read_frames": "288"
         },
         "whole_clip": {
-          "mse": 6.110104166666666,
-          "ssim": 0.9646732187499999,
-          "psnr_db": 40.2703174659542,
+          "mse": 6.110243055555555,
+          "ssim": 0.9646729340277778,
+          "psnr_db": 40.270218747518555,
           "samples": 177085440,
           "frames": 288
         },
@@ -5266,7 +5266,7 @@
         }
       },
       "case_reason": "outside native 1280x720 profile",
-      "elapsed_seconds": 10.976890787999992
+      "elapsed_seconds": 11.933199050999974
     },
     "letterbox": {
       "status": "failed",
@@ -5364,9 +5364,9 @@
                 6,
                 11
               ],
-              "elapsed_seconds": 0.9083087109997905
+              "elapsed_seconds": 1.097453520000272
             },
-            "elapsed_seconds": 0.9161339689999295,
+            "elapsed_seconds": 1.107602007999958,
             "server": {
               "body_bytes": 1189109,
               "requests": 7,
@@ -5429,9 +5429,9 @@
               "segment_slots": [
                 11
               ],
-              "elapsed_seconds": 0.3098510199999964
+              "elapsed_seconds": 0.35147603100040214
             },
-            "elapsed_seconds": 0.31734445000006417,
+            "elapsed_seconds": 0.3618829500001084,
             "server": {
               "body_bytes": 384813,
               "requests": 3,
@@ -5474,9 +5474,9 @@
               "segment_slots": [
                 3
               ],
-              "elapsed_seconds": 0.33360075400014466
+              "elapsed_seconds": 0.3399869720001334
             },
-            "elapsed_seconds": 0.3414526300000489,
+            "elapsed_seconds": 0.34818966900002124,
             "server": {
               "body_bytes": 405493,
               "requests": 3,
@@ -5538,9 +5538,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 28.783162110000376
+              "elapsed_seconds": 34.00484677299983
             },
-            "elapsed_seconds": 28.79050792099997,
+            "elapsed_seconds": 34.03711169999997,
             "server": {
               "body_bytes": 2215917,
               "requests": 7,
@@ -5604,9 +5604,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.133160136000242
+              "elapsed_seconds": 9.263088307999624
             },
-            "elapsed_seconds": 9.140368017000128,
+            "elapsed_seconds": 9.273181576999832,
             "server": {
               "body_bytes": 738989,
               "requests": 3,
@@ -5650,9 +5650,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.621924454000236
+              "elapsed_seconds": 9.976572412000223
             },
-            "elapsed_seconds": 9.630805319000046,
+            "elapsed_seconds": 9.983986575000017,
             "server": {
               "body_bytes": 738989,
               "requests": 3,
@@ -5723,9 +5723,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 28.751590704000137
+              "elapsed_seconds": 33.249507187999825
             },
-            "elapsed_seconds": 28.75886970900001,
+            "elapsed_seconds": 33.26013007699976,
             "server": {
               "body_bytes": 3404501,
               "requests": 13,
@@ -5822,9 +5822,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.58406051899965
+              "elapsed_seconds": 12.105141738999919
             },
-            "elapsed_seconds": 9.592457839999952,
+            "elapsed_seconds": 12.119782727999791,
             "server": {
               "body_bytes": 1123277,
               "requests": 5,
@@ -5881,9 +5881,9 @@
                 0,
                 1
               ],
-              "elapsed_seconds": 9.486334080000233
+              "elapsed_seconds": 11.776445642999988
             },
-            "elapsed_seconds": 9.494659779999893,
+            "elapsed_seconds": 11.787771807999889,
             "server": {
               "body_bytes": 1143957,
               "requests": 5,
@@ -6020,7 +6020,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.042972924000025614
+          "score_cpu_seconds": 0.05815391800001635
         },
         "1": {
           "status": "failed",
@@ -6038,7 +6038,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04744214599998031
+          "score_cpu_seconds": 0.04414097900001934
         },
         "2": {
           "status": "failed",
@@ -6056,7 +6056,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04580592300004582
+          "score_cpu_seconds": 0.049692891999995936
         },
         "3": {
           "status": "failed",
@@ -6074,7 +6074,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.045813195000050655
+          "score_cpu_seconds": 0.0814824359999875
         },
         "6": {
           "status": "failed",
@@ -6092,7 +6092,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.05815965099998266
+          "score_cpu_seconds": 0.06499141000000463
         },
         "7": {
           "status": "failed",
@@ -6110,7 +6110,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.045269198000028155
+          "score_cpu_seconds": 0.07344138300004488
         },
         "8": {
           "status": "failed",
@@ -6128,7 +6128,7 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04457458500002076
+          "score_cpu_seconds": 0.047312920000024405
         },
         "11": {
           "status": "failed",
@@ -6146,10 +6146,10 @@
           "error": "Uncorrectable Reed\u2013Solomon packet",
           "frames_decoded": 24,
           "frames_sampled": 8,
-          "score_cpu_seconds": 0.04546470300005012
+          "score_cpu_seconds": 0.045036664000008386
         }
       },
-      "elapsed_seconds": 112.23648913300008
+      "elapsed_seconds": 129.24576364099994
     },
     "hevc": {
       "status": "skipped",
@@ -6165,8 +6165,8 @@
     }
   },
   "embedding": {
-    "embed_cpu_seconds": 4.015012078000001,
+    "embed_cpu_seconds": 3.7791407489999997,
     "embedded_windows": 8
   },
-  "peak_rss_kib": 846148
+  "peak_rss_kib": 906248
 }
