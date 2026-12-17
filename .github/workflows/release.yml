@@ -22,7 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # The runner image's packages.microsoft.com source can fail apt-get update (403);
+      # ffmpeg needs only the Ubuntu archive.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python -m pip install --upgrade 'pip>=24,<25' 'build>=1.2,<2' 'twine>=6,<7'
       - run: python -m build
       - run: python -m twine check --strict dist/*
