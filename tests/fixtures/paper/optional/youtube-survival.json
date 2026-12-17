@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "source": "downloads",
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg 6.1.1",
+  "argv": [
+   "x"
+  ]
+ },
+ "videos": {
+  "a": {
+   "status": "passed",
+   "exact_windows": 20,
+   "total_windows": 20
+  },
+  "b": {
+   "status": "failed",
+   "exact_windows": 3,
+   "total_windows": 20
+  },
+  "c": {
+   "status": "missing"
+  }
+ }
+}

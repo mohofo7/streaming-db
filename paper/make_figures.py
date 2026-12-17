@@ -1,0 +1,242 @@
+"""Turn committed result files into the only numbers the paper uses.
+
+    python paper/make_figures.py --results paper/results --out paper/generated
+
+Writes numbers.tex (\\newcommand macros), tables/*.tex and figures/*.pdf. Refuses result files
+without clean provenance and two files for one experiment. Missing optional results render as
+"not measured".
+"""
+
+import argparse
+import json
+import re
+import statistics
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+
+NM = 'not measured'
+DIGITS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+MODES = ('embedded', 'external', 'hybrid')
+
+
+def camel(text):
+    """'e1-read-scaling' -> 'EOneReadScaling' (LaTeX macro names cannot hold digits)."""
+    words = re.findall(r'[A-Za-z]+|\d', text)
+    return ''.join(DIGITS[int(w)] if w.isdigit() else w.capitalize() for w in words)
+
+
+def tex(text):
+    return re.sub(r'([_%&#$])', r'\\\1', str(text))
+
+
+def load_results(results):
+    """{experiment id: parsed report}; ValueError on dirty/missing provenance or duplicate id."""
+    found = {}
+    for path in sorted(Path(results).rglob('*.json')):
+        data = json.loads(path.read_text())
+        name = data.get('experiment') or (path.parent.name if path.name == 'report.json'
+                                          else path.stem)
+        prov = data.get('provenance')
+        if not isinstance(prov, dict) or not prov.get('git_commit'):
+            raise ValueError(f'{path}: missing provenance (git_commit)')
+        if prov.get('git_status', None) != '':
+            raise ValueError(f'{path}: provenance git_status is not empty (dirty tree)')
+        if name in found:
+            raise ValueError(f'two result files for experiment {name!r}: {path}')
+        found[name] = data
+    return found
+
+
+def e1_ok(lookup):
+    return lookup.get('status') == 'passed' and lookup.get('exact') is True
+
+
+def e1_series(e1):
+    """{(mode, transport): [(records, median bytes, max bytes)]}, passed points/lookups only."""
+    series = {}
+    for p in sorted(e1['points'], key=lambda p: p['records']):
+        sizes = [x['bytes'] for x in p['lookups'] if e1_ok(x)]
+        if p.get('status') != 'passed' or not sizes or len(sizes) != len(p['lookups']):
+            continue
+        series.setdefault((p['mode'], p['transport']), []).append(
+            (p['records'], statistics.median(sizes), max(sizes)))
+    return series
+
+
+def e1_media(e1):
+    """{transport: [(records, median full media bytes)]} over the passed points."""
+    by = {}
+    for p in e1['points']:
+        if p.get('status') == 'passed':
+            by.setdefault(p['transport'], {}).setdefault(p['records'], []).append(p['media_bytes'])
+    return {t: sorted((r, statistics.median(v)) for r, v in d.items()) for t, d in by.items()}
+
+
+def e1_figure(e1, path):
+    series, media = e1_series(e1), e1_media(e1)
+    transports = sorted(media)
+    fig, axes = plt.subplots(1, len(transports), figsize=(7, 3.2), sharey=True, squeeze=False)
+    for ax, tr in zip(axes[0], transports):
+        for i, mode in enumerate(MODES):
+            rows = series.get((mode, tr))
+            if rows:
+                xs = [r for r, *_ in rows]
+                ax.plot(xs, [m for _, m, _ in rows], f'C{i}-o', ms=3, label=f'{mode} median')
+                ax.plot(xs, [x for _, _, x in rows], f'C{i}--s', ms=3, label=f'{mode} max')
+        ax.plot(*zip(*media[tr]), 'k:', label='full media')
+        ax.set(yscale='log', xlabel='records', title=tr)
+    axes[0][0].set_ylabel('cold lookup bytes')
+    axes[0][-1].legend(fontsize=6)
+    fig.tight_layout()
+    fig.savefig(path, metadata={'CreationDate': None, 'Creator': None, 'Producer': None})
+    plt.close(fig)
+
+
+def kb(n):
+    return f'{n / 1e3:.1f}'
+
+
+def mb(n):
+    return f'{n / 1e6:.2f}'
+
+
+def case_rows(report):
+    """Case dicts of an E2 report (single cover, or per-clip for the corpus manifest shape)."""
+    if 'cases' in report:
+        return dict(report['cases'])
+    return {f'{clip}/{name}': c for clip, r in report.get('clips', {}).items()
+            for name, c in r.get('cases', {}).items()}
+
+
+def provider_stats(show):
+    """{mode: (exact, total, median bytes, median requests, median seconds)}."""
+    out = {}
+    for mode, reads in show['reads'].items():
+        out[mode] = (sum(r['exact'] is True for r in reads), len(reads),
+                     statistics.median(r['bytes'] for r in reads),
+                     statistics.median(r['requests'] for r in reads),
+                     statistics.median(r['seconds'] for r in reads))
+    return out
+
+
+def table(cols, rows):
+    head = ' & '.join(cols) + r' \\'
+    body = '\n'.join(' & '.join(tex(c) for c in r) + r' \\' for r in rows)
+    return (f'\\begin{{tabular}}{{{"l" * len(cols)}}}\n\\hline\n{head}\n\\hline\n{body}\n'
+            '\\hline\n\\end{tabular}\n')
+
+
+def robustness_table(res):
+    rows = []
+    for exp, label in (('e2-robustness-synthetic', 'E2 transforms, synthetic cover'),
+                       ('e2-robustness-corpus', 'E2 transforms, natural corpus')):
+        if exp not in res:
+            rows.append([label, NM, ''])
+            continue
+        cases = case_rows(res[exp])
+        bad = sorted(n for n, c in cases.items() if c.get('status') != 'passed')
+        rows.append([label, f'{len(cases) - len(bad)}/{len(cases)} cases passed',
+                     'failed: ' + ', '.join(bad) if bad else ''])
+    if 'peertube-showcase' in res:
+        st = provider_stats(res['peertube-showcase'])
+        rows.append(['PeerTube re-encode, synthetic cover',
+                     ', '.join(f'{m} {e}/{t}' for m, (e, t, *_) in sorted(st.items())) +
+                     ' records exact', ''])
+    else:
+        rows.append(['PeerTube re-encode', NM, ''])
+    if 'youtube-survival' in res:
+        vids = res['youtube-survival']['videos']
+        bad = sorted(n for n, v in vids.items() if v.get('status') != 'passed')
+        rows.append(['YouTube transcode', f'{len(vids) - len(bad)}/{len(vids)} videos passed',
+                     'not passed: ' + ', '.join(bad) if bad else ''])
+    else:
+        rows.append(['YouTube transcode', NM, ''])
+    return table(['Source', 'Result', 'Notes'], rows)
+
+
+def capacity_table(res):
+    rows = []
+    for exp, label in (('e2-robustness-synthetic', 'synthetic cover'),
+                       ('e2-robustness-corpus', 'natural corpus')):
+        cap = res.get(exp, {}).get('capacity')
+        rows.append([label, str(cap['payload_bytes']), str(cap['nominal_data_bits_per_second']),
+                     f"{cap['measured_payload_bits_per_second']:.1f}", str(cap['sidecar_bytes'])]
+                    if cap else [label, NM, '', '', ''])
+    return table(['Cover', 'Payload B', 'Nominal bit/s', 'Measured bit/s', 'Sidecar B'], rows)
+
+
+def platform_table(res):
+    rows = []
+    for exp, label in (('peertube-showcase', 'PeerTube'), ('mux-showcase', 'Mux')):
+        if exp not in res:
+            rows.append([f'{label}', NM, '', '', '', ''])
+            continue
+        for mode, (e, t, b, q, s) in sorted(provider_stats(res[exp]).items()):
+            rows.append([f'{label} (synthetic cover)', mode, f'{e}/{t}', kb(b), f'{q:g}', f'{s:.2f}'])
+    return table(['Platform', 'Index mode', 'Exact', 'Median kB', 'Median requests',
+                  'Median s'], rows)
+
+
+def numbers(res):
+    """name -> printed value. Bytes in kB, full media in MB, times in s."""
+    n = {}
+    commits = {k: v['provenance']['git_commit'][:8] for k, v in res.items()}
+    if len(set(commits.values())) == 1:
+        n['ResultsCommit'] = next(iter(commits.values()), '')
+    else:
+        n.update({f'ResultsCommit{camel(k)}': c for k, c in commits.items()})
+    if 'e1-read-scaling' in res:
+        e1, series = res['e1-read-scaling'], e1_series(res['e1-read-scaling'])
+        top = max((r for rows in series.values() for r, *_ in rows), default=None)
+        if top is not None:
+            n['EOneMaxRecords'] = str(top)
+            n['EOneMaxSlots'] = str(next(p['slots'] for p in e1['points'] if p['records'] == top))
+            for (mode, tr), rows in sorted(series.items()):
+                row = next((x for x in rows if x[0] == top), None)
+                if row:
+                    n[f'EOne{camel(mode)}{camel(tr)}MedianKB'] = kb(row[1])
+                    n[f'EOne{camel(mode)}{camel(tr)}MaxKB'] = kb(row[2])
+            for tr, rows in e1_media(e1).items():
+                n[f'EOneMedia{camel(tr)}MB'] = mb(dict(rows)[top])
+    for exp, stem in (('e2-robustness-synthetic', 'ETwoSynthetic'),
+                      ('e2-robustness-corpus', 'ETwoCorpus')):
+        if exp in res:
+            cases = case_rows(res[exp])
+            ok = sum(c.get('status') == 'passed' for c in cases.values())
+            n[f'{stem}CasesTotal'], n[f'{stem}CasesPassed'] = str(len(cases)), str(ok)
+    if 'e2-robustness-synthetic' in res and 'capacity' in res['e2-robustness-synthetic']:
+        cap = res['e2-robustness-synthetic']['capacity']
+        n['ETwoSyntheticPayloadBytes'] = str(cap['payload_bytes'])
+        n['ETwoSyntheticMeasuredBitsPerSecond'] = f"{cap['measured_payload_bits_per_second']:.1f}"
+    for exp, stem in (('peertube-showcase', 'PeerTube'), ('mux-showcase', 'Mux')):
+        if exp in res:
+            n[f'{stem}Records'] = str(res[exp]['records'])
+            for mode, (e, t, b, q, s) in provider_stats(res[exp]).items():
+                n[f'{stem}{camel(mode)}MedianKB'] = kb(b)
+                n[f'{stem}{camel(mode)}MedianRequests'] = f'{q:g}'
+    return n
+
+
+def generate(results, out):
+    res, out = load_results(results), Path(out)
+    (out / 'tables').mkdir(parents=True, exist_ok=True)
+    (out / 'figures').mkdir(exist_ok=True)
+    (out / 'numbers.tex').write_text(''.join(
+        f'\\newcommand{{\\{k}}}{{{v}}}\n' for k, v in sorted(numbers(res).items())))
+    for name, fn in (('robustness', robustness_table), ('capacity', capacity_table),
+                     ('platform-reads', platform_table)):
+        (out / 'tables' / f'{name}.tex').write_text(fn(res))
+    if 'e1-read-scaling' in res:
+        e1_figure(res['e1-read-scaling'], out / 'figures' / 'e1-bytes-vs-records.pdf')
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--results', type=Path, default=Path('paper/results'))
+    ap.add_argument('--out', type=Path, default=Path('paper/generated'))
+    a = ap.parse_args()
+    generate(a.results, a.out)
