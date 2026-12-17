@@ -65,7 +65,8 @@ Platforms serve each upload at several sizes, and a player on a slow link may ge
 360p or 480p rendition. The codec of Section~\ref{sec:design}, profile \texttt{dct-v1}, needs
 the 1280x720 rendition: its eight-by-eight blocks do not survive a downscale, and its reader
 refuses any other size. A second profile, \texttt{dct-rend-v1}, is in the repository at the
-commits that produced these results (Table~\ref{tab:provenance}). It places the
+commits that produced these results (Table~\ref{tab:provenance}), which are on branch
+\texttt{\RenditionsBranch} and not yet on the main line. It places the
 eight-by-eight DCT blocks on a 640x360 analysis grid, so that each block covers sixteen by
 sixteen pixels of the 1280x720 video, uses three coefficient pairs per block and five copies of
 each bit instead of one pair and six copies, and still carries one Reed--Solomon codeword per
@@ -73,9 +74,10 @@ one-second window. The reader scales any rendition with the same aspect ratio, a
 grid. The writer chooses this profile when the data owner names a
 target rendition below 720p.
 
-The cost is not capacity: both profiles carry one codeword of
-\RenditionsTestsrcTwoDctVOnePayloadBytesPerWindow{} bytes per window. The cost is a stronger
-change to the pixels. Luma PSNR of the marked snapshot against the cover falls from
+Both profiles carry one Reed--Solomon codeword of
+\RenditionsTestsrcTwoDctVOnePayloadBytesPerWindow{} bytes per window, so their capacity is equal
+by construction; the payload rate of \texttt{dct-rend-v1} was not measured here. The measured
+cost is a stronger change to the pixels. Luma PSNR of the marked snapshot against the cover falls from
 \RenditionsTestsrcTwoDctVOnePsnrDb{} to \RenditionsTestsrcTwoDctRendVOnePsnrDb{}~dB on the
 synthetic test-pattern cover and from \RenditionsMandelbrotDctVOnePsnrDb{} to
 \RenditionsMandelbrotDctRendVOnePsnrDb{}~dB on a second synthetic cover, FFmpeg's Mandelbrot
