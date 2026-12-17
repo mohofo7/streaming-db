@@ -95,7 +95,7 @@ def test_rend_snapshot_reads_from_each_rendition(ladder, height, mode):
     with serve(ladder['rend']) as (url, state):
         store = VideoStore(f'{url}/master.m3u8', mode=mode, rendition=height)
         assert {key: store.get(key) for key in RECORDS} == RECORDS
-        assert store.source.codec.profile.name == 'dct-rend-v1'
+        assert store.source.profile == 'dct-rend-v1'
         fetched = {t['path'] for t in state['transfers'] if t['path'].endswith('.m4s')}
         assert fetched and all(p.startswith(f'/p{height}-') for p in fetched)
 
@@ -104,7 +104,7 @@ def test_v1_snapshot_still_reads_at_720p_and_refuses_lower(ladder):
     with serve(ladder['v1']) as (url, _):
         store = VideoStore(f'{url}/master.m3u8', mode='embedded')
         assert store.get('m') == b'middle'
-        assert store.source.codec.profile.name == 'dct-v1'
+        assert store.source.profile == 'dct-v1'
         with pytest.raises(UnsupportedRandomAccess):
             VideoStore(f'{url}/master.m3u8', mode='external', rendition=360).get('m')
 
