@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from scripts.benchmark import provenance  # noqa: E402
 from scripts.provider_survival import make_cover, media_info  # noqa: E402
 from streaming_db.model import (  # noqa: E402
     MAX_KEY, MAX_VALUE, ModelSchema, ModelStore, generate_key,
@@ -184,6 +185,7 @@ def main(argv=None):
     if args.output.exists():
         parser.error(f'{args.output} exists')
     result = run(args)
+    result['provenance'] = provenance()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     print(summary(result))
