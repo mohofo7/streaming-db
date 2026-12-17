@@ -8,7 +8,10 @@ concurrency guarantees, and it should not hold data that cannot be lost.
 The measured payload rate on the synthetic cover is \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s
 (Table~\ref{tab:capacity}). The longest cover in the read-cost experiment held
 \EOneMaxRecords{} small records. This suits small catalogs, configuration or pointers to other
-data, not bulk storage.
+data, not bulk storage. The denser \texttt{dct-v2} profile stored
+\EFourDctVTwoPayloadBitsPerSecond{}~bit/s of records in a cover of \EFourCoverSeconds{}~s
+(Section~\ref{sec:dense}), but it kept every record through a PeerTube re-encode only on the
+low-detail synthetic cover, and it was tested on synthetic covers only.
 
 \paragraph{Geometry.}
 With the default profile, \texttt{dct-v1}, cropping followed by rescaling breaks decoding

@@ -17,9 +17,10 @@
 \input{generated/numbers.tex}
 
 \newcommand{\sys}{\textsf{streaming-db}\xspace}
-% Branches holding the result commits (until PRs 30 and 31 are merged); names, not measurements.
+% Branches holding the result commits (until PRs 30, 31 and 32 are merged); names, not measurements.
 \newcommand{\RenditionsBranch}{claude/project-thread-5247lf}
 \newcommand{\CropBranch}{claude/project-thread-0ys5rl}
+\newcommand{\CapacityBranch}{claude/project-thread-j540ui}
 \newcommand{\PaperBranch}{claude/project-thread-p56iyr}
 \newcommand{\RepoURL}{\url{https://github.com/mohofo7/streaming-db}}
 
@@ -61,7 +62,9 @@ that embeds on a 640x360 grid, at a lower PSNR, read every record from PeerTube'
 rendition of one of its two uploads. A third profile with a pilot
 pattern decoded every window after cropping, padding and rescaling of one synthetic cover,
 offline. Capacity is low, about
-\ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover, and we have no
+\ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover; a denser profile
+stored \EFourDctVTwoPayloadBitsPerSecond{}~bit/s and kept every record through a verified
+PeerTube re-encode on a low-detail synthetic cover but not on a high-detail one. We have no
 data on human perception of the embedded signal.
 \end{abstract}
 

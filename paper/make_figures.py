@@ -512,6 +512,7 @@ def capacity_numbers(res):
     if lay:
         n['EFourLayouts'] = str(len(lay))
         n['EFourCrfValues'] = words(list(lay[0][5]))
+        n.update({f'EFourCrf{camel(c)}': c for c in lay[0][5]})  # single values the text cites
         for name, prof, lanes, bps, psnr, c in lay:
             if prof:
                 p = f'EFour{camel(prof)}'

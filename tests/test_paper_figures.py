@@ -391,6 +391,8 @@ def test_capacity_macros(results, tmp_path):
     nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
     for name, value in (
             ('EFourCrfValues', '18, 23, 28 and 33'), ('EFourFpsValues', '24'),
+            ('EFourCrfTwoEight', '28'), ('EFourCrfThreeThree', '33'),
+            ('EFourMandelbrotDctVTwoWriterExact', '21'),
             ('EFourLayouts', '3'), ('EFourRsCorrectableBytes', '16'),
             ('EFourRecordBytes', '1000'), ('EFourCoverSeconds', '20'),
             ('EFourDctVOneLanes', '1'), ('EFourDctVTwoLanes', '7'),

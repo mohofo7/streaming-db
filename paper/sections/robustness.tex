@@ -61,6 +61,78 @@ encryption is fixed by the envelope described in Section~\ref{sec:design}.
   \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity.tex}\end{adjustbox}
 \end{table}
 
+\subsection{A denser profile}\label{sec:dense}
+
+The \texttt{dct-v1} layout spends most of its embedding budget on robustness: one codeword per
+one-second window, each bit written into six blocks. To see how much of that margin could carry
+data instead, we swept \EFourLayouts{} layouts (one to four coefficient pairs per block, one to
+three copies of each bit, two strengths, and the layout of \texttt{dct-v1}) on the two synthetic
+covers, re-encoded each with H.264 at constant rate factors \EFourCrfValues{}, and counted the
+codewords whose byte errors stayed within the \EFourRsCorrectableBytes{} bytes Reed--Solomon can
+correct (Table~\ref{tab:layouts}). The layout registered as \texttt{dct-v2}, on branch
+\texttt{\CapacityBranch}, uses two coefficient pairs per block and two copies of each bit and
+writes \EFourDctVTwoLanes{} codewords per window instead of \EFourDctVOneLanes{}; packets,
+Reed--Solomon code and index are unchanged. Its nominal record rate is
+\EFourDctVTwoNominalBitsPerSecond{}~bit/s against \EFourDctVOneNominalBitsPerSecond{}~bit/s,
+at a minimum luma PSNR of \EFourDctVTwoMinPsnrDb{} against \EFourDctVOneMinPsnrDb{}~dB. At
+CRF~\EFourCrfTwoEight{} all \EFourDctVTwoCodewordsCrfTwoEight{} of its codewords stayed within
+reach; at CRF~\EFourCrfThreeThree{}, \EFourDctVTwoWithinCrfThreeThree{} of
+\EFourDctVTwoCodewordsCrfThreeThree{} did, against \EFourDctVOneWithinCrfThreeThree{} of
+\EFourDctVOneCodewordsCrfThreeThree{} for \texttt{dct-v1}.
+
+We then filled covers of \EFourCoverSeconds{}~s at \EFourFpsValues{} frames per second with as
+many records of \EFourRecordBytes{} bytes as the index allows: \EFourDctVOneRecords{} with
+\texttt{dct-v1}, a payload of \EFourDctVOnePayloadBitsPerSecond{}~bit/s, and
+\EFourDctVTwoRecords{} with \texttt{dct-v2}, \EFourDctVTwoPayloadBitsPerSecond{}~bit/s. Every
+record was read cold and compared byte for byte after the writer's own encode, after H.264 at
+each rate factor, and after a PeerTube upload (Table~\ref{tab:capacity-records}). On the
+test-pattern cover both profiles returned every record up to CRF~\EFourTestsrcTwoAllExactThroughCrf{}
+at every frame rate; at CRF~\EFourCrfThreeThree{} \texttt{dct-v2} returned
+\EFourTestsrcTwoDctVTwoCrfThreeThreeExact{} of \EFourTestsrcTwoDctVTwoCrfThreeThreeTotal{} records
+and \texttt{dct-v1} \EFourTestsrcTwoDctVOneCrfThreeThreeExact{} of
+\EFourTestsrcTwoDctVOneCrfThreeThreeTotal{}. On the Mandelbrot cover, at
+CRF~\EFourCrfThreeThree{} \texttt{dct-v2} returned \EFourMandelbrotDctVTwoCrfThreeThreeExact{} of
+\EFourMandelbrotDctVTwoCrfThreeThreeTotal{} and \texttt{dct-v1}
+\EFourMandelbrotDctVOneCrfThreeThreeExact{} of \EFourMandelbrotDctVOneCrfThreeThreeTotal{}; at the
+highest frame rate both profiles lost records even after the writer's own encode
+(\EFourMandelbrotDctVTwoWriterExact{} of \EFourMandelbrotDctVTwoWriterTotal{} and
+\EFourMandelbrotDctVOneWriterExact{} of \EFourMandelbrotDctVOneWriterTotal{} over all frame
+rates), which we have not investigated.
+
+For PeerTube we use only uploads of a lossless rewrap of each snapshot, which PeerTube must
+re-encode; in all \EFourPeertubeRewrapRows{} of them the worst case had
+\EFourPeertubeIdenticalFramesMax{} rendition frames identical to the writer's. Uploads of the
+snapshot as written, some of which PeerTube passed through unchanged, are not used. On the
+test-pattern cover both profiles returned every record, \EFourTestsrcTwoDctVOnePeertubeExact{} of
+\EFourTestsrcTwoDctVOnePeertubeRecords{} and \EFourTestsrcTwoDctVTwoPeertubeExact{} of
+\EFourTestsrcTwoDctVTwoPeertubeRecords{} over the three frame rates. On the Mandelbrot cover
+\texttt{dct-v1} returned \EFourMandelbrotDctVOnePeertubeExact{} of
+\EFourMandelbrotDctVOnePeertubeRecords{} and \texttt{dct-v2} \EFourMandelbrotDctVTwoPeertubeExact{}
+of \EFourMandelbrotDctVTwoPeertubeRecords{}. The extra capacity of \texttt{dct-v2} therefore held
+on a low-detail synthetic cover; on a high-detail one neither profile was reliable through a
+platform re-encode, and natural video was not measured. \texttt{dct-v2} has not been combined
+with \texttt{dct-rend-v1} or \texttt{dct-sync-v1}.
+
+\begin{table}[t]
+  \centering
+  \caption{Embedding layouts on two synthetic covers, pooled. ``Codewords'': Reed--Solomon
+    codewords per one-second window; ``Nominal bit/s'': record bytes a full window carries.
+    CRF columns: codewords within Reed--Solomon reach after H.264 at that rate factor / codewords,
+    with the worst byte errors in one codeword in brackets.}
+  \label{tab:layouts}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity-layouts.tex}\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Records read back exactly, hybrid index mode, on synthetic covers
+    (``(e $n$)'': embedded mode where it differs). ``Writer'': the writer's own encode; CRF
+    columns: a further H.264 re-encode; ``PeerTube'': the lossless-rewrap upload, re-encode
+    verified.}
+  \label{tab:capacity-records}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity-records.tex}\end{adjustbox}
+\end{table}
+
 \subsection{Lower renditions}\label{sec:renditions}
 
 Platforms serve each upload at several sizes, and a player on a slow link may get only the
