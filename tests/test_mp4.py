@@ -298,7 +298,7 @@ def test_cold_late_lookup_is_bounded(
             assert ranges.count(moov) == 1
             assert all(end - start + 1 <= 16
                        for start, end in ranges if (start, end) != moov)
-        assert reader.source.slots == slot_count
+        assert reader.source.inner.slots == slot_count
         assert reader.get('z') == b'last'
         assert state['forbidden_hits'] == []
         assert reader.stats.segment_slots == expected_slots

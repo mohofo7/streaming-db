@@ -21,7 +21,7 @@ from urllib.parse import urljoin
 import numpy as np
 
 from .codec import HEIGHT, WIDTH, DCTCodec
-from .index import MAX_SLOTS
+from .index import MAX_WINDOWS
 from .media import (
     MAX_MANIFEST_BYTES,
     MAX_SEGMENT_BYTES,
@@ -34,7 +34,7 @@ from .mp4 import MAX_WINDOW_BYTES, _Cursor, _fullbox
 from .packet import Packet
 
 CODECS = ('h264', 'hevc', 'vp9', 'av1')
-MAX_SEGMENTS = MAX_SLOTS * 60
+MAX_SEGMENTS = MAX_WINDOWS * 60
 MAX_PREROLL_SEGMENTS = 3
 MAX_WINDOW_FRAMES = 600
 DECODE_TIMEOUT = 60
@@ -70,7 +70,7 @@ class SegmentedSource(_BoundedSource):
                 raise UnsupportedRandomAccess('Segments must form one gapless timeline')
             end = segment.start + segment.duration
         self.slots = math.floor(end + 0.001)
-        if not 1 <= self.slots <= MAX_SLOTS:
+        if not 1 <= self.slots <= MAX_WINDOWS:
             raise UnsupportedRandomAccess('Rendition duration is outside the supported profile')
 
     def _load(self):
