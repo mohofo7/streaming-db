@@ -7,8 +7,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MODES
-from .codec import PROFILES
 from .store import VideoStore, encode
 
 
@@ -119,8 +119,12 @@ def main(argv=None) -> int:
     writer.add_argument('--records', required=True, help='JSON object of key: base64(value)')
     writer.add_argument('--output', required=True, help='New output directory; never overwritten')
     writer.add_argument('--index-mode', choices=MODES, default='hybrid')
-    writer.add_argument('--profile', choices=sorted(PROFILES), default='dct-v1',
-                        help='Codec profile; dct-v2 carries 7 codewords per second')
+    writer.add_argument('--renditions',
+                        help='Comma-separated stream heights that must stay readable, '
+                             'e.g. 360,480,720; picks the profile (below 720: dct-rend-v1)')
+    writer.add_argument('--profile', choices=sorted(PROFILES),
+                        help='Codec profile (default dct-v1); dct-v2 carries 7 codewords '
+                             'per second')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -129,6 +133,8 @@ def main(argv=None) -> int:
         )
         reader.add_argument('--mode', choices=MODES, default='hybrid')
         reader.add_argument('--sidecar', help='Explicit sidecar file (or same-origin URL)')
+        reader.add_argument('--rendition', type=int,
+                            help='Height to read from a master playlist or MPD (default 720)')
         if command == 'get':
             reader.add_argument('key')
             reader.add_argument('--output', default='-', help='New file, or - for binary stdout')
@@ -162,11 +168,15 @@ def main(argv=None) -> int:
             print(json.dumps({'key_file': args.path}))
             return 0
         if args.command == 'encode':
-            manifest = encode(args.cover, load_records(args.records), args.output, args.index_mode,
-                              args.profile)
-            print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode}))
+            renditions = ([int(h) for h in args.renditions.split(',')]
+                          if args.renditions else None)
+            profile = profile_for(args.profile, renditions)
+            manifest = encode(args.cover, load_records(args.records), args.output,
+                              args.index_mode, profile)
+            print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode,
+                              'profile': profile}))
             return 0
-        store = VideoStore(args.manifest, args.sidecar, args.mode)
+        store = VideoStore(args.manifest, args.sidecar, args.mode, rendition=args.rendition)
         if args.command == 'get':
             value = store.get(args.key)
             if args.output == '-':

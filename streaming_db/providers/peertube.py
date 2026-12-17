@@ -33,13 +33,15 @@ class PeerTubeProvider:
 
     def __init__(self, url: str | None = None, poll_seconds: float = 2.0,
                  timeout: float = 900.0, sleep: Callable[[float], None] = time.sleep,
-                 clock: Callable[[], float] = time.time, lossless_upload: bool = False):
+                 clock: Callable[[], float] = time.time, height: int = 720,
+                 lossless_upload: bool = False):
         url = url or os.environ.get(URL_ENV)
         if not url:
             raise ProviderError(f'Pass url= or set ${URL_ENV}')
         self.url = url.rstrip('/')
         self.poll_seconds, self.timeout = poll_seconds, timeout
         self.sleep, self.clock = sleep, clock
+        self.height = height  # rendition to resolve; below 720 needs dct-rend-v1 data
         # PeerTube stream-copies an upload its quick-transcode check accepts; a lossless
         # upload never passes that check, so the served rendition is PeerTube's own encode.
         self.lossless_upload = lossless_upload
@@ -113,10 +115,10 @@ class PeerTubeProvider:
         files = _hls_files(video)
         if not files:
             raise ProviderError('PeerTube video has no HLS rendition')
-        best = next((f for f in files if (f.get('width'), f.get('height')) == (1280, 720)), None)
+        best = next((f for f in files if f.get('height') == self.height), None)
         if best is None:
             sizes = ', '.join(f'{f.get("width")}x{f.get("height")}' for f in files)
-            raise UnsupportedMedia(f'PeerTube renditions are {sizes}, readers need 1280x720')
+            raise UnsupportedMedia(f'PeerTube renditions are {sizes}, no {self.height}p')
         # The per-resolution playlist, not the master: no variant guessing. A re-transcode
         # gives a new file ID, so a pinned reader notices it.
         rendition_id = f'{best["id"]}:{best.get("fps")}'

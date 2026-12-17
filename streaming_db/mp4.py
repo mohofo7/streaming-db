@@ -10,13 +10,13 @@ from urllib.parse import urlsplit
 
 import numpy as np
 
-from .codec import HEIGHT, WIDTH, DCTCodec
 from .index import MAX_WINDOWS
 from .media import (
     SAMPLES_PER_WINDOW,
     MediaError,
     UnsupportedRandomAccess,
     _BoundedSource,
+    luma_filter,
 )
 from .packet import Packet
 
@@ -43,6 +43,7 @@ class _Track:
     length_size: int
     sps: list[bytes]
     pps: list[bytes]
+    size: tuple[int, int]
 
 
 class _Cursor:
@@ -229,8 +230,6 @@ def _parse_stsd(raw: bytes):
     if len(entry) < 78:
         raise MediaError('Truncated avc1 sample entry')
     width, height = struct.unpack_from('>HH', entry, 24)
-    if (width, height) != (WIDTH, HEIGHT):
-        raise UnsupportedRandomAccess('MP4 video must be 1280x720')
     avc_config = _only_child(entry[78:], 'avcC')
     config_cursor = _Cursor(avc_config)
     if config_cursor.take(1)[0] != 1:
@@ -245,7 +244,7 @@ def _parse_stsd(raw: bytes):
     pps = [config_cursor.take(config_cursor.u16()) for _ in range(pps_count)]
     if not sps or not pps:
         raise MediaError('avcC has no SPS or PPS')
-    return length_size, sps, pps
+    return length_size, sps, pps, (width, height)
 
 
 def _parse_stts(raw: bytes):
@@ -420,7 +419,7 @@ def _parse_video_track(trak: bytes, movie_timescale: int, total_size: int):
             stbl = _only_child(child, 'stbl')
     if stbl is None:
         raise MediaError('Video track has no sample table')
-    length_size, sps, pps = _parse_stsd(_only_child(stbl, 'stsd'))
+    length_size, sps, pps, size = _parse_stsd(_only_child(stbl, 'stsd'))
     offsets, sizes, dts, cts, sync = _expand_tables(stbl, total_size)
     if edit is None:
         media_time, presentation_duration, presentation_timescale = 0, duration, timescale
@@ -429,7 +428,7 @@ def _parse_video_track(trak: bytes, movie_timescale: int, total_size: int):
         presentation_timescale = movie_timescale
     return _Track(timescale, duration, media_time, presentation_duration,
                   presentation_timescale, offsets, sizes, dts, cts, sync,
-                  length_size, sps, pps)
+                  length_size, sps, pps, size)
 
 
 class MP4Source(_BoundedSource):
@@ -440,7 +439,6 @@ class MP4Source(_BoundedSource):
         if parsed.scheme not in ('http', 'https'):
             raise UnsupportedRandomAccess('MP4 random access requires an HTTP(S) URL')
         super().__init__(manifest)
-        self.codec = DCTCodec()
         moov = None
         offset = 0
         top_boxes = 0
@@ -546,6 +544,7 @@ class MP4Source(_BoundedSource):
         return result
 
     def _decode(self, stream: bytes, selected_positions: set[int], expected: int):
+        planes, (grid_width, grid_height) = luma_filter(self.codec, *self._track.size)
         with tempfile.TemporaryDirectory(prefix='video-db-mp4-') as folder:
             path = Path(folder) / 'samples.h264'
             path.write_bytes(stream)
@@ -553,10 +552,10 @@ class MP4Source(_BoundedSource):
                 process = subprocess.Popen([
                     'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
                     '-protocol_whitelist', 'file,pipe', '-f', 'h264', '-i', str(path),
-                    '-an', '-vf', 'extractplanes=y', '-vsync', '0',
+                    '-an', '-vf', planes, '-vsync', '0',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], stdout=subprocess.PIPE, stderr=stderr)
-                frame_bytes = WIDTH * HEIGHT
+                frame_bytes = grid_width * grid_height
                 selected = []
                 buffer = bytearray()
                 output_count = 0
@@ -585,7 +584,7 @@ class MP4Source(_BoundedSource):
                             del buffer[:frame_bytes]
                             if output_count in selected_positions:
                                 selected.append(np.frombuffer(frame, dtype=np.uint8)
-                                                .reshape(HEIGHT, WIDTH).copy())
+                                                .reshape(grid_height, grid_width).copy())
                             output_count += 1
                     return_code = process.wait(timeout=1)
                 except subprocess.TimeoutExpired as exc:

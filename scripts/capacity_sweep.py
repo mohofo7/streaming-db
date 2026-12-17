@@ -223,23 +223,44 @@ def sweep_records(args, scratch):
     return {'covers': covers, 'rows': rows}
 
 
+def frame_hashes(location):
+    out = run(['ffmpeg', '-v', 'error', '-i', str(location), '-map', '0:v:0', '-f', 'framemd5',
+               '-'], text=True).stdout
+    return [line.rsplit(',', 1)[-1].strip() for line in out.splitlines()
+            if line and not line.startswith('#')]
+
+
 def peertube_rows(base, manifest, records):
+    """Upload twice: the writer's stream remuxed (PeerTube may stream-copy it) and a lossless
+    x264 rewrap of the same pixels (forces PeerTube to re-encode). Each row records how many
+    decoded rendition frames equal the writer's, so a copy is never reported as a re-encode."""
     from streaming_db.providers.base import ProviderStore
     from streaming_db.providers.peertube import PeerTubeProvider
     provider = PeerTubeProvider()
-    started = time.monotonic()
-    asset = provider.upload(manifest.parent)
-    rendition = provider.resolve(asset)
-    upload_seconds = round(time.monotonic() - started, 1)
+    lossless = manifest.parent.parent / f'{manifest.parent.name}-lossless.mp4'
+    run(['ffmpeg', '-v', 'error', '-i', str(manifest), '-an', '-c:v', 'libx264', '-qp', '0',
+         '-preset', 'ultrafast', str(lossless)])
+    writer_frames = frame_hashes(manifest)
     rows = []
-    for mode, sidecar in (('hybrid', manifest.parent / 'index.json'), ('embedded', None)):
-        row = dict(base, channel='peertube', mode=mode, upload_seconds=upload_seconds,
-                   rendition_media=rendition.media)
-        row.update(read_all(lambda m=mode, s=sidecar: ProviderStore(provider, asset, mode=m,
-                                                                    sidecar=s), records))
-        rows.append(row)
-        print(json.dumps({k: row[k] for k in ('profile', 'cover', 'fps', 'channel', 'mode',
-                                              'records', 'exact')}), flush=True)
+    for upload, path in (('remux', manifest.parent), ('lossless-rewrap', lossless)):
+        started = time.monotonic()
+        asset = provider.upload(path)
+        rendition = provider.resolve(asset)
+        upload_seconds = round(time.monotonic() - started, 1)
+        frames = frame_hashes(rendition.url)
+        identical = sum(a == b for a, b in zip(writer_frames, frames))
+        for mode, sidecar in (('hybrid', manifest.parent / 'index.json'), ('embedded', None)):
+            row = dict(base, channel=f'peertube-{upload}', mode=mode,
+                       upload_seconds=upload_seconds, rendition_media=rendition.media,
+                       writer_frames=len(writer_frames), rendition_frames=len(frames),
+                       identical_frames=identical,
+                       reencoded=identical == 0 and len(frames) > 0)
+            row.update(read_all(lambda m=mode, s=sidecar, a=asset: ProviderStore(
+                provider, a, mode=m, sidecar=s), records))
+            rows.append(row)
+            print(json.dumps({k: row[k] for k in ('profile', 'cover', 'fps', 'channel', 'mode',
+                                                  'records', 'exact', 'identical_frames')}),
+                  flush=True)
     return rows
 
 
@@ -248,7 +269,7 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--parts', nargs='+', choices=('bits', 'records'),
                         default=['bits', 'records'])
-    parser.add_argument('--crf', nargs='+', type=int, default=[18, 23, 28, 33])
+    parser.add_argument('--crf', nargs='*', type=int, default=[18, 23, 28, 33])
     parser.add_argument('--fps', nargs='+', type=int, default=[24])
     parser.add_argument('--profiles', nargs='+', choices=sorted(PROFILES),
                         default=['dct-v1', 'dct-v2'])

@@ -17,10 +17,13 @@ services:
       PEERTUBE_ADMIN_EMAIL: admin@example.invalid
       PT_INITIAL_ROOT_PASSWORD: ${PEERTUBE_PASSWORD:-ci-root-password}
       # Real platform behaviour: re-encode every upload with PeerTube's default x264
-      # profile into an HLS (fMP4) rendition. Only 720p, the size the readers need.
+      # profile into HLS (fMP4) renditions. CI needs only 720p; the rendition study
+      # (scripts/peertube_renditions.py) sets PEERTUBE_LOW_RENDITIONS=true for 360p/480p.
       PEERTUBE_TRANSCODING_ENABLED: 'true'
       PEERTUBE_TRANSCODING_HLS_ENABLED: 'true'
       PEERTUBE_TRANSCODING_WEB_VIDEOS_ENABLED: 'false'
+      PEERTUBE_TRANSCODING_360P: ${PEERTUBE_LOW_RENDITIONS:-false}
+      PEERTUBE_TRANSCODING_480P: ${PEERTUBE_LOW_RENDITIONS:-false}
       PEERTUBE_TRANSCODING_720P: 'true'
       PEERTUBE_TRANSCODING_THREADS: '2'
       PEERTUBE_TRANSCODING_FPS_MAX: '60'
