@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import secrets
+import subprocess
 import sys
 import tempfile
 import time
@@ -77,13 +78,22 @@ class ReadOnlyBackend:
     update = delete = create
 
 
+def frame_hashes(source):
+    """MD5 of every decoded video frame, in order."""
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(source), '-map', '0:v',
+                          '-f', 'framemd5', '-'], capture_output=True, text=True, check=True,
+                         timeout=600).stdout
+    return [line.rsplit(',', 1)[-1].strip() for line in out.splitlines()
+            if line and not line.startswith('#')]
+
+
 def provider_for(name, args, stack):
     if name == 'mux':
         from streaming_db.providers.mux import MuxProvider
         return MuxProvider(video_quality=args.video_quality)
     if name == 'peertube':
         from streaming_db.providers.peertube import PeerTubeProvider
-        return PeerTubeProvider()
+        return PeerTubeProvider(lossless_upload=args.lossless_upload)
     from streaming_db.providers.mock import CREDENTIAL_ENV, MockPlatform, MockProvider
     key = secrets.token_hex(16)
     os.environ[CREDENTIAL_ENV] = key
@@ -154,6 +164,11 @@ def run(args):
             if args.probe:
                 # ffprobe the platform's stream once, so codec/GOP/size are measured, not assumed.
                 result['rendition']['probe'] = media_info(rendition.url)
+                # Did the platform re-encode, or serve our own stream back? Compare pixels.
+                local, served = frame_hashes(manifest), frame_hashes(rendition.url)
+                result['rendition']['frames'] = len(served)
+                result['rendition']['identical_frames'] = sum(
+                    a == b for a, b in zip(local, served))
     finally:
         for item in stack:
             item.close()
@@ -180,7 +195,10 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--fps', type=int, default=24)
     parser.add_argument('--video-quality', choices=['basic', 'plus', 'premium'])
-    parser.add_argument('--probe', action='store_true', help='ffprobe the platform stream')
+    parser.add_argument('--probe', action='store_true',
+                        help='ffprobe the platform stream and count frames identical to ours')
+    parser.add_argument('--lossless-upload', action='store_true',
+                        help='PeerTube: upload a lossless re-encode so it must transcode')
     args = parser.parse_args(argv)
     if args.output.exists():
         parser.error(f'{args.output} exists')

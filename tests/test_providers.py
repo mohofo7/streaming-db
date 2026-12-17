@@ -1,4 +1,5 @@
 import dataclasses
+from pathlib import Path
 
 import pytest
 
@@ -166,3 +167,22 @@ def test_no_seek(provider, snapshot):
 def test_unknown_asset(provider):
     with pytest.raises(ProviderError, match='Unknown asset'):
         provider.resolve(Asset('mock', 'nope'))
+
+
+def test_lossless_upload_keeps_pixels_but_not_bytes(tmp_path):
+    import importlib.util
+    import subprocess
+    from streaming_db.providers.base import as_mp4
+    source = tmp_path / 'in.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=10:d=1',
+                    '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '28', str(source)],
+                   check=True)
+    spec = importlib.util.spec_from_file_location(
+        'showcase', Path(__file__).parent.parent / 'examples/showcase/run.py')
+    showcase = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(showcase)
+    with as_mp4(source, lossless=True) as video:
+        assert video != source and video.read_bytes() != source.read_bytes()
+        assert showcase.frame_hashes(video) == showcase.frame_hashes(source)
+    with as_mp4(source) as video:
+        assert video == source

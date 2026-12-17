@@ -13,6 +13,10 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- `PeerTubeProvider(lossless_upload=True)` and `as_mp4(..., lossless=True)` upload a lossless
+  re-encode, so PeerTube cannot stream-copy it. The PeerTube CI job uses it and checks that no
+  served frame is identical to the snapshot (`examples/showcase/run.py --probe --lossless-upload`).
+
 - Record encryption: `ModelStore`, `ModelDatabase` and their `open` take a required `key`.
   A 32-byte key (`generate_key()`) seals every record with AES-256-GCM, bound to its primary
   key; `key=None` stores plaintext. New errors `InvalidKey`, `WrongKey`, `EncryptedRecord`.

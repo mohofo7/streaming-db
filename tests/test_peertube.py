@@ -77,9 +77,12 @@ def test_real_peertube_showcase(fps, tmp_path):
     spec.loader.exec_module(showcase)
     output = tmp_path / f'peertube-{fps}.json'
     result = showcase.main(['--provider', 'peertube', '--fps', str(fps), '--probe',
-                            '--output', str(output)])
-    # PeerTube re-encoded the upload: its stream has its own GOP, not the snapshot's 1 s.
-    probe = result['rendition']['probe']
+                            '--lossless-upload', '--output', str(output)])
+    # PeerTube re-encoded the upload: no served frame is pixel-identical to the snapshot.
+    # (A plain remux upload can be stream-copied, which would test no transcode at all.)
+    rendition = result['rendition']
+    assert rendition['frames'] > 0 and rendition['identical_frames'] == 0
+    probe = rendition['probe']
     assert (probe['width'], probe['height']) == (1280, 720)
     assert not probe['keyframe_every_second']
     for rows in result['reads'].values():
