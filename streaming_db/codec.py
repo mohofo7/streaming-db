@@ -110,6 +110,26 @@ class DCTCodec:
         located = self.locate(frames)
         if located != first:
             yield located
+        refined = self.refine(frames[0], located)
+        if refined != located:
+            yield refined
+
+    def refine(self, luma: np.ndarray, geometry, rounds: int = 6):
+        """Hill-climb the data-pair energy around a located geometry, for when scalers place
+        pixel centres slightly differently than the pilot estimate assumes."""
+        best = (self.energy(sync.warp(luma, geometry)), tuple(geometry))
+        moves = [(0, 0, 0, d) for d in (-0.5, 0.5, -0.25, 0.25)] + \
+                [(0, d, 0, 0) for d in (-0.5, 0.5, -0.25, 0.25)] + \
+                [(0, 0, d, 0) for d in (-0.001, 0.001)] + [(d, 0, 0, 0) for d in (-0.001, 0.001)]
+        for _ in range(rounds):
+            g = best[1]
+            options = [tuple(a * (1 + m) if i % 2 == 0 else a + m
+                             for i, (a, m) in enumerate(zip(g, move))) for move in moves]
+            step = max((self.energy(sync.warp(luma, o)), o) for o in options)
+            if step[0] <= best[0]:
+                break
+            best = step
+        return best[1]
 
     def window_bits(self, frames: Iterable[np.ndarray], geometry=None) -> bytes:
         """Hard-decided codeword bytes for all lanes, averaged over up to 24 frames."""

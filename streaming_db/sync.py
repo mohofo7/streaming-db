@@ -29,7 +29,7 @@ MIN_SCALE, MAX_SCALE = 0.25, 1.6
 MAX_SHIFT = 0.3
 CLIP = 3.0
 SPECTRAL_CLIP = 3.0
-PAIRS = 4  # scale pairs the matched filter polishes
+PAIRS = 6  # scale pairs the matched filter polishes
 
 TILE = np.random.default_rng(0x5D81).choice((-1.0, 1.0), (PERIOD // CELL, PERIOD // CELL))
 
@@ -143,34 +143,49 @@ def candidates(frames) -> list[tuple[float, float, float, float]]:
     grid = np.exp(np.arange(np.log(MIN_SCALE), np.log(MAX_SCALE), 0.002))
     # x has the most periods: its comb alone shortlists sx (and half/double, which a comb
     # confuses). For each, the 2D lattice, which also uses off-axis peaks, shortlists sy.
-    xs = _best(np.array([_lattice(acf, None, s) for s in grid]), grid, 3)
+    xs = _best(np.array([_lattice(acf, None, s) for s in grid]), grid, 6)
     xs = {s * f for s in xs for f in (1 / 2, 1, 2) if MIN_SCALE <= s * f <= MAX_SCALE}
     pairs = [(sy, sx) for sx in xs
              for sy in _best(np.array([_lattice(acf, s, sx) for s in grid]), grid, 3)]
     # A comb fires at multiples of the true period too, and periodic content biases it by a
     # few per cent. So the best lattice pairs, and their 1/2 and 1/3 scales, go to the matched
     # filter against the known tile, which content cannot fake, and it polishes from ±3 %.
-    pairs = sorted(pairs, key=lambda p: -_lattice(acf, *p))[:6]
+    pairs = sorted(pairs, key=lambda p: -_lattice(acf, *p))[:10]
+    # y has few periods (720 px), so its comb is the weaker one. Platforms keep the aspect
+    # ratio roughly, so also try sy near each sx; polishing walks the last few per cent.
+    pairs += [(sx * r, sx) for sx in xs for r in (0.92, 1.0, 1.08) if sx * r >= MIN_SCALE]
     pairs = {(sy * a, sx * b) for sy, sx in pairs for a in (1, 1 / 2, 1 / 3)
              for b in (1, 1 / 2, 1 / 3) if sy * a >= MIN_SCALE and sx * b >= MIN_SCALE}
     spectrum = _flatten(rfft2(white))
+    # On 720p-class frames the search runs 2x2-averaged (pilot cells stay >= 8 px); only the
+    # final polish and the shift need full resolution.
+    h2, w2 = h // 2, w // 2
+    small = _flatten(rfft2(white[:h2 * 2, :w2 * 2].reshape(h2, 2, w2, 2).mean((1, 3))))
 
-    def polish(sy, sx, steps):
-        best = (_match(spectrum, h, w, sy, sx)[0], sy, sx)
+    if h >= 600:  # 720p-class frames: a scale under 0.5 would mean mostly padding
+        pairs = {p for p in pairs if min(p) >= 0.5}
+    coarse_ok = h >= 600
+
+    def z(sy, sx, coarse):
+        if coarse and coarse_ok:
+            return _match(small, h2, w2, sy / 2, sx / 2)[0]
+        return _match(spectrum, h, w, sy, sx)[0]
+
+    def polish(sy, sx, steps, coarse):
+        best = (z(sy, sx, coarse), sy, sx)
         for step in steps:
             for _ in range(3):  # walk while a neighbour on this step is better
                 _, y, x = best
-                best = max([best] + [(_match(spectrum, h, w, y * a, x * b)[0], y * a, x * b)
+                best = max([best] + [(z(y * a, x * b, coarse), y * a, x * b)
                                      for a, b in ((1 + step, 1), (1 - step, 1),
                                                   (1, 1 + step), (1, 1 - step))])
                 if best[1:] == (y, x):
                     break
         return best
 
-    ranked = sorted(((_match(spectrum, h, w, sy, sx)[0], sy, sx) for sy, sx in pairs),
-                    reverse=True)[:PAIRS]
-    _, sy, sx = max(polish(sy, sx, (0.03, 0.015, 0.0075)) for _, sy, sx in ranked)
-    _, sy, sx = polish(sy, sx, (0.004, 0.002, 0.001, 0.0005, 0.00025))
+    ranked = sorted(((z(sy, sx, True), sy, sx) for sy, sx in pairs), reverse=True)[:PAIRS]
+    _, sy, sx = max(polish(sy, sx, (0.03, 0.015, 0.0075), True) for _, sy, sx in ranked)
+    _, sy, sx = polish(sy, sx, (0.004, 0.002, 0.001, 0.0005, 0.00025), False)
     _, ty, tx = _match(spectrum, h, w, sy, sx)
     py, px = PERIOD * sy, PERIOD * sx
 

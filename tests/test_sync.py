@@ -60,7 +60,8 @@ def test_crop_and_rescale_realign(tmp_path, vf):
         with pytest.raises(IntegrityError):
             DCTCodec().decode(received)
     codec = DCTCodec('dct-sync-v1')
-    assert codec.decode(received).payload == PAYLOAD
+    located = codec.locate(received)  # reported on failure: FFmpeg builds scale differently
+    assert codec.decode(received).payload == PAYLOAD, (located, codec.geometry)
     assert codec.geometry != IDENTITY
 
 
@@ -90,3 +91,13 @@ def test_store_reads_records_after_platform_crops_and_rescales(cover, tmp_path, 
     for key, value in records.items():
         assert store.get(key) == value
     assert store.source.profile == 'dct-sync-v1'
+
+
+def test_estimate_survives_a_scaler_with_another_pixel_centre(tmp_path):
+    # FFmpeg versions place resampled pixel centres differently; a half-pixel slip must not
+    # throw the estimator off (FFmpeg 8 in CI did, before the aspect-ratio candidates).
+    from scipy.ndimage import shift
+    received = _platform(_frames(), 'crop=1100:620:100:60,scale=854:480:flags=bicubic', tmp_path)
+    moved = [np.clip(shift(f.astype(float), (0.5, 0.5), order=3), 0, 255).astype(np.uint8)
+             for f in received]
+    assert DCTCodec('dct-sync-v1').decode(moved).payload == PAYLOAD
