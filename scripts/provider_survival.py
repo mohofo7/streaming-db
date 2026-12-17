@@ -28,7 +28,7 @@ import numpy as np
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.benchmark import RECORDS as SMALL_RECORDS, load_corpus  # noqa: E402
+from scripts.benchmark import RECORDS as SMALL_RECORDS, load_corpus, provenance  # noqa: E402
 from scripts.benchmark_metrics import packet_diagnostic, sample_codeword, save_json  # noqa: E402
 from streaming_db.codec import HEIGHT, WIDTH  # noqa: E402
 from streaming_db.packet import Packet, encode_packet  # noqa: E402
@@ -285,6 +285,7 @@ def check(kit_dir, downloads, report_path, include_uploads=False):
         except Exception as exc:
             report['videos'][name] = {'status': 'failed', 'error': f'{type(exc).__name__}: {exc}'}
         print(summary_line(name, report['videos'][name]), file=sys.stderr)
+    report['provenance'] = provenance()
     save_json(Path(report_path), report)
     return report
 

@@ -12,6 +12,7 @@ def test_kit_round_trip_and_renamed_lossy_download(tmp_path, monkeypatch):
 
     control = survival.check(kit, None, tmp_path / 'control.json', include_uploads=True)
     assert control['videos'][name]['status'] == 'passed'
+    assert control['provenance']['git_commit'] and 'git_status' in control['provenance']
 
     # Lossy re-encode under a name with no hint: matched by its window-0 fingerprint.
     downloads = tmp_path / 'downloads'
