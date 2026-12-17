@@ -1,6 +1,6 @@
 # Design: arXiv paper on streaming-db
 
-Date: 2026-12-17. Status: draft for owner review.
+Date: 2026-12-17. Status: owner answers folded in; awaiting owner approval.
 
 ## Intent
 
@@ -46,8 +46,8 @@ The paper argues that ordinary video platforms can serve as a read-only, queryab
 
 - Proof of concept. Platform terms are respected. YouTube is used only through Studio downloads of the owner's own uploads; there is no streaming read from YouTube.
 - The cloud sandbox cannot reach download.blender.org (the corpus host), api.mux.com or stream.mux.com. Corpus runs and Mux runs need the owner's machine or another host; the PeerTube runs work in CI and in the sandbox (Docker).
-- The YouTube survival data waits on the owner's uploads (kit in project files `youtube-kit/`). The Mux run waits on the owner's token. The paper must build without either; those sections say "not measured" until the data exists.
-- No license has been chosen for the code yet. arXiv asks for a license for the paper itself, separately from the code.
+- The YouTube survival data waits on the owner's uploads (kit in project files `youtube-kit/`). The Mux run waits on the owner's token. The owner will prepare both on the weekend of 2026-12-19/20 (owner, 2026-12-17). Submission waits for that data, so the paper keeps the broad framing ("ordinary video platforms"). Drafting goes ahead now: the paper must build without either, with those sections marked "not measured" until the data lands. If either run fails, the claims narrow to what was measured.
+- **Code license: Apache-2.0 (owner, 2026-12-17)**, added before submission; the paper links the public repo and pins the commit in an artifact-availability statement. arXiv asks for a license for the paper itself, separately from the code.
 - A first-time arXiv submitter in cs may need an endorsement. The owner handles this.
 
 ## Approaches considered
