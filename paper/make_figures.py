@@ -33,6 +33,27 @@ def tex(text):
     return re.sub(r'([_%&#$])', r'\\\1', str(text))
 
 
+def check_provenance(prov, where):
+    if not isinstance(prov, dict) or not prov.get('git_commit'):
+        raise ValueError(f'{where}: missing provenance (git_commit)')
+    if prov.get('git_status') != '':
+        raise ValueError(f'{where}: provenance git_status is not empty (dirty tree)')
+
+
+def clip_provenance(report, path):
+    """Corpus reports carry provenance per clip. Clips with results need it; failed ones may not."""
+    provs = []
+    for clip, r in report['clips'].items():
+        if 'cases' in r:
+            check_provenance(r.get('provenance'), f'{path} clip {clip}')
+            provs.append(r['provenance'])
+    if not provs:
+        raise ValueError(f'{path}: missing provenance (no clip has results)')
+    if len({p['git_commit'] for p in provs}) > 1:
+        raise ValueError(f'{path}: clips were run at different git commit values')
+    return provs[0]
+
+
 def load_results(results):
     """{experiment id: parsed report}; ValueError on dirty/missing provenance or duplicate id."""
     found = {}
@@ -40,11 +61,9 @@ def load_results(results):
         data = json.loads(path.read_text())
         name = data.get('experiment') or (path.parent.name if path.name == 'report.json'
                                           else path.stem)
-        prov = data.get('provenance')
-        if not isinstance(prov, dict) or not prov.get('git_commit'):
-            raise ValueError(f'{path}: missing provenance (git_commit)')
-        if prov.get('git_status', None) != '':
-            raise ValueError(f'{path}: provenance git_status is not empty (dirty tree)')
+        if 'provenance' not in data and 'clips' in data:
+            data['provenance'] = clip_provenance(data, path)
+        check_provenance(data.get('provenance'), path)
         if name in found:
             raise ValueError(f'two result files for experiment {name!r}: {path}')
         found[name] = data
@@ -108,8 +127,12 @@ def case_rows(report):
     """Case dicts of an E2 report (single cover, or per-clip for the corpus manifest shape)."""
     if 'cases' in report:
         return dict(report['cases'])
-    return {f'{clip}/{name}': c for clip, r in report.get('clips', {}).items()
-            for name, c in r.get('cases', {}).items()}
+    rows = {}
+    for clip, r in report.get('clips', {}).items():
+        if 'cases' not in r:  # a failed clip is one failure, never dropped
+            rows[f'{clip} (clip failed)'] = {'status': 'failed'}
+        rows.update({f'{clip}/{name}': c for name, c in r.get('cases', {}).items()})
+    return rows
 
 
 def provider_stats(show):
@@ -158,14 +181,19 @@ def robustness_table(res):
     return table(['Source', 'Result', 'Notes'], rows)
 
 
+def capacities(res):
+    """[(label, capacity dict or None)]: synthetic cover, then each corpus clip."""
+    rows = [('synthetic cover', res.get('e2-robustness-synthetic', {}).get('capacity'))]
+    corpus = res.get('e2-robustness-corpus')
+    if corpus is None:
+        return rows + [('natural corpus', None)]
+    return rows + [(f'corpus clip {c}', r.get('capacity')) for c, r in corpus['clips'].items()]
+
+
 def capacity_table(res):
-    rows = []
-    for exp, label in (('e2-robustness-synthetic', 'synthetic cover'),
-                       ('e2-robustness-corpus', 'natural corpus')):
-        cap = res.get(exp, {}).get('capacity')
-        rows.append([label, str(cap['payload_bytes']), str(cap['nominal_data_bits_per_second']),
-                     f"{cap['measured_payload_bits_per_second']:.1f}", str(cap['sidecar_bytes'])]
-                    if cap else [label, NM, '', '', ''])
+    rows = [[label, str(c['payload_bytes']), str(c['nominal_data_bits_per_second']),
+             f"{c['measured_payload_bits_per_second']:.1f}", str(c['sidecar_bytes'])]
+            if c else [label, NM, '', '', ''] for label, c in capacities(res)]
     return table(['Cover', 'Payload B', 'Nominal bit/s', 'Measured bit/s', 'Sidecar B'], rows)
 
 
@@ -212,6 +240,13 @@ def numbers(res):
         cap = res['e2-robustness-synthetic']['capacity']
         n['ETwoSyntheticPayloadBytes'] = str(cap['payload_bytes'])
         n['ETwoSyntheticMeasuredBitsPerSecond'] = f"{cap['measured_payload_bits_per_second']:.1f}"
+    caps = [c for label, c in capacities(res) if c and label.startswith('corpus clip')]
+    if caps:
+        for key, name in (('payload_bytes', 'PayloadBytes'),
+                          ('measured_payload_bits_per_second', 'MeasuredBitsPerSecond')):
+            vals = [c[key] for c in caps]
+            fmt = str if key == 'payload_bytes' else '{:.1f}'.format
+            n[f'ETwoCorpus{name}Min'], n[f'ETwoCorpus{name}Max'] = fmt(min(vals)), fmt(max(vals))
     for exp, stem in (('peertube-showcase', 'PeerTube'), ('mux-showcase', 'Mux')):
         if exp in res:
             n[f'{stem}Records'] = str(res[exp]['records'])

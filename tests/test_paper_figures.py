@@ -64,7 +64,6 @@ def test_optional_present_not_flagged(results, tmp_path):
     out = gen(results, tmp_path) / 'tables'
     assert 'not measured' not in (out / 'robustness.tex').read_text()
     assert 'not measured' not in (out / 'platform-reads.tex').read_text()
-    assert 'not measured' not in (out / 'capacity.tex').read_text()
 
 
 def test_dirty_provenance_refused(results, tmp_path):
@@ -107,3 +106,61 @@ def test_failed_points_not_plotted(results):
     series = mf.e1_series(data)
     assert ('hybrid', 'hls') not in series
     assert series[('external', 'hls')] == [(21, 55000, 60000), (44, 110000, 120000)]
+
+
+def corpus_path(results):
+    return results / 'e2-robustness-corpus' / 'report.json'
+
+
+def edit_corpus(results, fn):
+    p = corpus_path(results)
+    d = json.loads(p.read_text())
+    fn(d)
+    p.write_text(json.dumps(d))
+
+
+def test_corpus_clip_provenance_used(results, tmp_path):
+    add_optional(results)
+    text = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    assert '\\newcommand{\\ResultsCommit}{abcdef01}' in text
+
+
+def test_corpus_dirty_clip_refused(results, tmp_path):
+    add_optional(results)
+    edit_corpus(results, lambda d: d['clips']['clipb']['provenance'].update(git_status='M x'))
+    with pytest.raises(ValueError, match='git_status'):
+        gen(results, tmp_path)
+
+
+def test_corpus_clip_without_provenance_refused(results, tmp_path):
+    add_optional(results)
+    edit_corpus(results, lambda d: d['clips']['clipb'].pop('provenance'))
+    with pytest.raises(ValueError, match='provenance'):
+        gen(results, tmp_path)
+
+
+def test_corpus_clip_commits_must_agree(results, tmp_path):
+    add_optional(results)
+    edit_corpus(results, lambda d: d['clips']['clipb']['provenance'].update(git_commit='9' * 40))
+    with pytest.raises(ValueError, match='commit'):
+        gen(results, tmp_path)
+
+
+def test_corpus_failed_clip_shown_as_failure(results, tmp_path):
+    add_optional(results)
+    out = gen(results, tmp_path)
+    rob = (out / 'tables' / 'robustness.tex').read_text()
+    assert 'clipc' in rob and 'clipb/crf23' in rob
+    assert '3/5 cases passed' in rob
+    assert '\\newcommand{\\ETwoCorpusCasesTotal}{5}' in (out / 'numbers.tex').read_text()
+
+
+def test_corpus_capacity_per_clip(results, tmp_path):
+    add_optional(results)
+    out = gen(results, tmp_path)
+    cap = (out / 'tables' / 'capacity.tex').read_text()
+    assert 'clipa' in cap and '450.0' in cap and '477.3' in cap
+    assert 'clipc' in cap and 'not measured' in cap
+    nums = (out / 'numbers.tex').read_text()
+    assert '\\newcommand{\\ETwoCorpusMeasuredBitsPerSecondMin}{450.0}' in nums
+    assert '\\newcommand{\\ETwoCorpusMeasuredBitsPerSecondMax}{477.3}' in nums
