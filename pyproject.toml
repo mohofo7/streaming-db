@@ -28,7 +28,7 @@ classifiers = [
 dependencies = ["numpy>=1.24,<3", "scipy>=1.10,<2", "reedsolo==1.7.0", "cryptography>=42,<52"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9", "ruff>=0.11,<0.12"]
+dev = ["pytest>=8,<9", "pytest-xdist>=3.6,<4", "ruff>=0.11,<0.12"]
 
 [project.urls]
 Homepage = "https://streaming-db.vercel.app/"
