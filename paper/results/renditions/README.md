@@ -7,7 +7,7 @@ status, Python, FFmpeg, argv). Do not edit them. All covers are synthetic (FFmpe
 | File | What it is |
 |---|---|
 | `renditions-testsrc2.json`, `renditions-mandelbrot.json` | `scripts/rendition_survival.py`: each profile's snapshot re-encoded like a platform ladder (bicubic scale, libx264 preset medium, capped bitrate, 2 s fMP4 HLS). Per point: target and measured kbit/s, raw bit error rate before Reed-Solomon, windows whose packet decodes, and a cold embedded-mode read of every record. |
-| `peertube-renditions-testsrc2.json`, `peertube-renditions-mandelbrot.json` | `scripts/peertube_renditions.py`: the same two snapshots uploaded to a throwaway PeerTube v8.3.2 that transcodes them to 360p, 480p and 720p itself; PeerTube picks the bitrates (recorded as `platform_kbps`). |
+| `peertube-renditions-testsrc2.json`, `peertube-renditions-mandelbrot.json` | `scripts/peertube_renditions.py`: the same two snapshots uploaded to a throwaway PeerTube v8.3.2 that transcodes them to 360p, 480p and 720p itself; PeerTube picks the bitrates (recorded as `platform_kbps`). Each snapshot is uploaded twice, remuxed (`remux`) and as a lossless x264 rewrap (`lossless-rewrap`), because PeerTube can stream-copy an upload. 720p rows record `identical_frames` against the writer's frames: 0 of 480 in every row, so every row is a real re-encode (`reencoded: true`); 360p/480p rows are scaled, so re-encoded by construction. |
 
 Profiles: `dct-v1` (target 720p only) and `dct-rend-v1` (targets 360, 480, 720; 8x8 DCT on a
 640x360 grid, three coefficient pairs, five copies, one codeword per one-second window, so

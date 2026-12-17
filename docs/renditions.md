@@ -54,16 +54,22 @@ On the easier testsrc2 cover dct-rend-v1 reads every record from 360p at 250 kbi
 700 kbit/s and 720p at 800 kbit/s.
 
 Real platform: a throwaway PeerTube v8.3.2 transcoding each upload to 360p, 480p and 720p at
-bitrates it chose:
+bitrates it chose. Each snapshot was uploaded twice, remuxed and as a lossless x264 rewrap,
+because PeerTube can stream-copy an upload. No 720p frame matched the uploaded frames in
+any run, so every number below went through a real re-encode. Records read (of 13), remux /
+lossless rewrap:
 
 | Cover | Rendition (PeerTube kbit/s) | dct-v1 | dct-rend-v1 |
 |---|---|---|---|
-| testsrc2 | 360p (499 / 597) | refused | 13 of 13 |
-| testsrc2 | 480p (982 / 1207) | refused | 13 of 13 |
-| testsrc2 | 720p (2530 / 2524) | 13 of 13 | 13 of 13 |
-| mandelbrot | 360p (526 / 737) | refused | 9 of 13 (19 of 20 windows) |
-| mandelbrot | 480p (993 / 1222) | refused | 13 of 13 |
-| mandelbrot | 720p (2484 / 2550) | 5 of 13 | 13 of 13 |
+| testsrc2 | 360p (about 500 / 590) | refused | 13 / 13 |
+| testsrc2 | 480p (about 985 / 1210) | refused | 13 / 13 |
+| testsrc2 | 720p (about 2530 / 2525) | 13 / 13 | 13 / 13 |
+| mandelbrot | 360p (about 535 / 739) | refused | 9 / 9 |
+| mandelbrot | 480p (about 1010 / 1210) | refused | 13 / 9 |
+| mandelbrot | 720p (about 2460 / 2510) | 4 / 5 | 13 / 13 |
+
+Bitrates are dct-v1 / dct-rend-v1 uploads. The two uploads of the same snapshot differ
+(mandelbrot 480p: 13 vs 9 records), so a single PeerTube run varies by a few windows.
 
 Not measured: natural-video covers (the corpus host is unreachable from the sandbox),
 YouTube and Mux lower renditions, renditions below 360p, and a lower-strength variant that
