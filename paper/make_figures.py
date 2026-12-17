@@ -597,6 +597,89 @@ def capacity_numbers(res):
     return n
 
 
+E5_DETECTORS = ('features', 'targeted', 'cnn')
+# Analysis choice stated in the text: feature-detector accuracy below this counts as near chance.
+NEAR_CHANCE = 0.6
+
+
+def e5_acc(cfg, detector='features'):
+    return cfg['detection'][detector]['accuracy']
+
+
+def detectability_table(res):
+    if 'e5-detectability' not in res:
+        return table(['Channel', 'Result'], [['E5 detectability', NM]])
+    rows = []
+    for ch, cfgs in res['e5-detectability']['channels'].items():
+        for name, c in cfgs.items():
+            det = c['detection']
+            rows.append([ch, name, f"{c['blocks_modified_fraction']:.3f}",
+                         f"{c['embed_psnr_db_mean']:.1f}", f"{c['packets_ok']}/{c['packets']}",
+                         f"{c['goodput_bytes_per_slot']:.1f}"] +
+                        [f"{det[d]['accuracy']:.3f} / {det[d]['auc']:.3f}" if d in det else 'not run'
+                         for d in E5_DETECTORS])
+    return table(['Channel', 'Config', 'Blocks', 'PSNR dB', 'Packets', 'Goodput B/slot',
+                  'Features acc / AUC', 'Targeted acc / AUC', 'CNN acc / AUC'], rows)
+
+
+def e5_figure(e5, path):
+    fig, ax = plt.subplots(figsize=(5, 3.2))
+    for i, (ch, cfgs) in enumerate(e5['channels'].items()):
+        pts = sorted((c['goodput_bytes_per_slot'], e5_acc(c)) for c in cfgs.values())
+        ax.plot(*zip(*pts), f'C{i}o', ms=4, label=ch)
+    ax.axhline(0.5, color='k', ls=':', lw=1, label='chance')
+    ax.set(xlabel='goodput (bytes per one-second slot)', ylabel='feature detector accuracy')
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(path, bbox_inches='tight',
+                metadata={'CreationDate': None, 'Creator': None, 'Producer': None})
+    plt.close(fig)
+
+
+def detectability_numbers(res):
+    if 'e5-detectability' not in res:
+        return {}
+    e5, n = res['e5-detectability'], {}
+    proto = e5['protocol']
+    n['EFiveCovers'], n['EFiveConfigs'] = str(len(e5['covers'])), str(len(e5['configs']))
+    n['EFiveFolds'], n['EFiveSampleEveryFrames'] = str(proto['folds']), str(proto['sample_every_frames'])
+    n['EFiveCnnEpochs'], n['EFiveCrop'] = str(proto['cnn_epochs']), str(proto['crop'])
+    n['EFiveNearChance'] = f'{NEAR_CHANCE:.2f}'
+    sizes = set()
+    for ch, cfgs in e5['channels'].items():
+        stem = f'EFive{camel(ch)}'
+        for name, c in cfgs.items():
+            p = f'{stem}{camel(name)}'
+            n[f'{p}Goodput'] = f"{c['goodput_bytes_per_slot']:.1f}"
+            n[f'{p}PacketsOk'], n[f'{p}Packets'] = str(c['packets_ok']), str(c['packets'])
+            n[f'{p}Psnr'] = f"{c['embed_psnr_db_mean']:.1f}"
+            for d, short in (('features', 'Feat'), ('targeted', 'Targ'), ('cnn', 'Cnn')):
+                if d in c['detection']:
+                    det = c['detection'][d]
+                    sizes.add(det['n'])
+                    n[f'{p}{short}Acc'], n[f'{p}{short}Auc'] = f"{det['accuracy']:.3f}", f"{det['auc']:.3f}"
+        near = [c for c in cfgs.values() if e5_acc(c) < NEAR_CHANCE]
+        if near:
+            best = max(c['goodput_bytes_per_slot'] for c in near)
+            n[f'{stem}NearChanceGoodputMax'] = f'{best:.1f}'
+            if 'v1' in cfgs and cfgs['v1']['goodput_bytes_per_slot']:
+                n[f'{stem}NearChanceGoodputPercent'] = (
+                    f"{100 * best / cfgs['v1']['goodput_bytes_per_slot']:.1f}")
+            n[f'{stem}NearChanceMinFeatAcc'] = f'{min(e5_acc(c) for c in near):.3f}'
+            n[f'{stem}NearChancePacketPercentMax'] = (
+                f"{100 * max(c['packets_ok'] / c['packets'] for c in near):.1f}")
+        above = [(e5_acc(c), name, c) for name, c in cfgs.items()
+                 if e5_acc(c) >= NEAR_CHANCE and c['packets_ok'] > 0]
+        if above:
+            acc, name, c = min(above, key=lambda t: t[0])
+            n[f'{stem}AboveChanceMinFeatAcc'] = f'{acc:.3f}'
+            n[f'{stem}AboveChanceMinConfig'] = tex(name)
+            n[f'{stem}AboveChanceMinPacketPercent'] = f"{100 * c['packets_ok'] / c['packets']:.1f}"
+    if len(sizes) == 1:
+        n['EFiveFramesPerConfig'] = str(sizes.pop())
+    return n
+
+
 def numbers(res):
     """name -> printed value. Bytes in kB, full media in MB, times in s."""
     n = {}
@@ -667,6 +750,7 @@ def numbers(res):
     n.update(rendition_numbers(res))
     n.update(crop_numbers(res))
     n.update(capacity_numbers(res))
+    n.update(detectability_numbers(res))
     return n
 
 
@@ -680,10 +764,13 @@ def generate(results, out):
                      ('platform-reads', platform_table), ('renditions', renditions_table),
                      ('provenance', provenance_table), ('crop', crop_table),
                      ('capacity-records', capacity_records_table),
-                     ('capacity-layouts', capacity_layouts_table)):
+                     ('capacity-layouts', capacity_layouts_table),
+                     ('detectability', detectability_table)):
         (out / 'tables' / f'{name}.tex').write_text(fn(res))
     if 'e1-read-scaling' in res:
         e1_figure(res['e1-read-scaling'], out / 'figures' / 'e1-bytes-vs-records.pdf')
+    if 'e5-detectability' in res:
+        e5_figure(res['e5-detectability'], out / 'figures' / 'e5-detect-vs-goodput.pdf')
 
 
 if __name__ == '__main__':

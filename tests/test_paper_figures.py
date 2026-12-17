@@ -454,3 +454,59 @@ def test_capacity_rewrap_unverified_not_counted(results, tmp_path, identical, re
     assert '\\EFourTestsrcTwoDctVOnePeertubeExact' not in nums
     checked = '2' if identical is None else '4'
     assert f'\\newcommand{{\\EFourPeertubeCheckedRows}}{{{checked}}}' in nums
+
+
+def test_detectability_table(results, tmp_path):
+    add_optional(results)
+    out = gen(results, tmp_path)
+    text = (out / 'tables' / 'detectability.tex').read_text()
+    assert ('loopback & v1 & 0.850 & 38.0 & 128/128 & 195.0 & 0.983 / 0.999 & 0.843 / 0.910 & '
+            '0.899 / 0.959 \\\\') in text
+    assert 'peertube & kt-s4-eighth & 0.106 & 56.6 & 0/16 & 0.0 & 0.508 / 0.506 & 0.498 / 0.500 & not run' in text
+    assert (out / 'figures' / 'e5-detect-vs-goodput.pdf').stat().st_size > 0
+
+
+def test_detectability_missing_not_measured(results, tmp_path):
+    out = gen(results, tmp_path)
+    assert 'not measured' in (out / 'tables' / 'detectability.tex').read_text()
+    assert not (out / 'figures' / 'e5-detect-vs-goodput.pdf').exists()
+
+
+def test_detectability_macros(results, tmp_path):
+    add_optional(results)
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    for name, value in (
+            ('EFiveCovers', '2'), ('EFiveFolds', '4'), ('EFiveConfigs', '3'),
+            ('EFiveSampleEveryFrames', '6'), ('EFiveFramesPerConfig', '1024'),
+            ('EFiveCnnEpochs', '8'), ('EFiveCrop', '128'),
+            ('EFiveLoopbackVOneFeatAcc', '0.983'), ('EFiveLoopbackVOneFeatAuc', '0.999'),
+            ('EFiveLoopbackVOneCnnAcc', '0.899'), ('EFivePeertubeVOneTargAcc', '0.781'),
+            ('EFivePeertubeVOnePacketsOk', '89'), ('EFivePeertubeVOnePackets', '128'),
+            ('EFiveLoopbackVOneGoodput', '195.0'), ('EFivePeertubeKtSEightGoodput', '10.7'),
+            ('EFiveLoopbackKtSFourEighthPsnr', '56.6'),
+            ('EFiveNearChance', '0.60'),
+            # loopback: below the threshold, at most this goodput, as a share of v1's
+            ('EFiveLoopbackNearChanceGoodputMax', '12.2'),
+            ('EFiveLoopbackNearChanceGoodputPercent', '6.2'),
+            ('EFiveLoopbackNearChanceMinFeatAcc', '0.503'),
+            # PeerTube: below the threshold, at most this share of packets decoded
+            ('EFivePeertubeNearChancePacketPercentMax', '5.5'),
+            ('EFivePeertubeAboveChanceMinFeatAcc', '0.808'),
+            ('EFivePeertubeAboveChanceMinConfig', 'v1'),
+            ('EFivePeertubeAboveChanceMinPacketPercent', '69.5')):
+        assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
+
+
+def test_detectability_leaves_other_outputs_unchanged(results, tmp_path):
+    add_optional(results)
+    (results / 'e5-detectability.json').unlink()
+    before = gen(results, tmp_path / 'a')
+    shutil.copy(FIX / 'optional' / 'e5-detectability.json', results)
+    after = gen(results, tmp_path / 'b')
+    for t in ('robustness', 'capacity', 'platform-reads', 'renditions', 'crop',
+              'capacity-records', 'capacity-layouts'):
+        assert (before / 'tables' / f'{t}.tex').read_text() == (after / 'tables' / f'{t}.tex').read_text(), t
+    old = set((before / 'numbers.tex').read_text().splitlines())
+    new = set((after / 'numbers.tex').read_text().splitlines())
+    assert old <= new and all('EFive' in x for x in new - old)
+    assert 'e5-detectability & abcdef01' in (after / 'tables' / 'provenance.tex').read_text()

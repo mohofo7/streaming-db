@@ -1,0 +1,313 @@
+{
+ "experiment": "e5-detectability",
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright",
+  "argv": [
+   "x"
+  ]
+ },
+ "cover": "synthetic: 16 FFmpeg lavfi sources, 1280x720, 24 fps, 8 s each (labelled synthetic, not natural video)",
+ "covers": {
+  "testsrc2": "testsrc2=s=1280x720:r=24",
+  "testsrc2-noise": "testsrc2=s=1280x720:r=24,gblur=1,noise=alls=8:allf=t"
+ },
+ "configs": {
+  "v1": {
+   "keyed": false
+  },
+  "kt-s8": {
+   "texture": true,
+   "strength": 8,
+   "keyed": true
+  },
+  "kt-s4-eighth": {
+   "texture": true,
+   "strength": 4,
+   "bits_per_frame": 255,
+   "keyed": true
+  }
+ },
+ "protocol": {
+  "sample_every_frames": 6,
+  "folds": 4,
+  "split": "grouped by cover (clean and marked of a cover together)",
+  "crop": 128,
+  "crops_per_frame": 6,
+  "cnn_epochs": 8,
+  "decoder": "mean of 24 frame scores per one-second slot",
+  "peertube": "clip rewrapped with x264 -qp 0 (lossless), uploaded to ci/peertube v8.3.2, its 720p HLS rendition read"
+ },
+ "max_payload_bytes_per_packet": 195,
+ "channels": {
+  "loopback": {
+   "v1": {
+    "blocks_modified_per_frame": 12240,
+    "blocks_modified_fraction": 0.85,
+    "payload_bytes_per_slot": 195.0,
+    "goodput_bytes_per_slot": 195.0,
+    "packets": 128,
+    "packets_ok": 128,
+    "packet_success": 1.0,
+    "slot_ber_mean": 0.0,
+    "slot_ber_max": 0.0,
+    "frame_ber_mean": 0.001482396343954248,
+    "embed_psnr_db_mean": 38.018129797835144,
+    "embed_psnr_db_min": 31.972785359815134,
+    "frames_per_clip": [
+     192
+    ],
+    "detection": {
+     "features": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.9833984375,
+      "p_e": 0.0078125,
+      "auc": 0.9991111755371094,
+      "clip_accuracy": 1.0,
+      "clips": 32
+     },
+     "targeted": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.8427734375,
+      "p_e": 0.10546875,
+      "auc": 0.9101905822753906,
+      "clip_accuracy": null,
+      "clips": 32
+     },
+     "cnn": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.8994140625,
+      "p_e": 0.0859375,
+      "auc": 0.9592208862304688,
+      "clip_accuracy": 0.90625,
+      "clips": 32,
+      "crop_accuracy": 0.89208984375
+     }
+    }
+   },
+   "kt-s8": {
+    "blocks_modified_per_frame": 12240,
+    "blocks_modified_fraction": 0.85,
+    "payload_bytes_per_slot": 195.0,
+    "goodput_bytes_per_slot": 172.1484375,
+    "packets": 128,
+    "packets_ok": 113,
+    "packet_success": 0.8828125,
+    "slot_ber_mean": 0.0021254595588235292,
+    "slot_ber_max": 0.017279411764705883,
+    "frame_ber_mean": 0.09324049606821896,
+    "embed_psnr_db_mean": 44.713344223880746,
+    "embed_psnr_db_min": 33.3998075231539,
+    "frames_per_clip": [
+     192
+    ],
+    "detection": {
+     "features": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.828125,
+      "p_e": 0.16015625,
+      "auc": 0.8886833190917969,
+      "clip_accuracy": 0.875,
+      "clips": 32
+     },
+     "targeted": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.568359375,
+      "p_e": 0.3564453125,
+      "auc": 0.6121597290039062,
+      "clip_accuracy": null,
+      "clips": 32
+     },
+     "cnn": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.728515625,
+      "p_e": 0.2607421875,
+      "auc": 0.7161216735839844,
+      "clip_accuracy": 0.75,
+      "clips": 32,
+      "crop_accuracy": 0.68359375
+     }
+    }
+   },
+   "kt-s4-eighth": {
+    "blocks_modified_per_frame": 1530,
+    "blocks_modified_fraction": 0.10625,
+    "payload_bytes_per_slot": 24.375,
+    "goodput_bytes_per_slot": 12.1875,
+    "packets": 16,
+    "packets_ok": 8,
+    "packet_success": 0.5,
+    "slot_ber_mean": 0.04745710784313725,
+    "slot_ber_max": 0.3137254901960784,
+    "frame_ber_mean": 0.2280343647875817,
+    "embed_psnr_db_mean": 56.5995929723312,
+    "embed_psnr_db_min": 42.769917567476725,
+    "frames_per_clip": [
+     192
+    ],
+    "detection": {
+     "features": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.5029296875,
+      "p_e": 0.46484375,
+      "auc": 0.5272331237792969,
+      "clip_accuracy": 0.5,
+      "clips": 32
+     },
+     "targeted": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.5,
+      "p_e": 0.4853515625,
+      "auc": 0.4930381774902344,
+      "clip_accuracy": null,
+      "clips": 32
+     }
+    }
+   }
+  },
+  "peertube": {
+   "v1": {
+    "blocks_modified_per_frame": 12240,
+    "blocks_modified_fraction": 0.85,
+    "payload_bytes_per_slot": 195.0,
+    "goodput_bytes_per_slot": 135.5859375,
+    "packets": 128,
+    "packets_ok": 89,
+    "packet_success": 0.6953125,
+    "slot_ber_mean": 0.04850643382352941,
+    "slot_ber_max": 0.29736519607843137,
+    "frame_ber_mean": 0.17008463541666666,
+    "embed_psnr_db_mean": 38.018129797835144,
+    "embed_psnr_db_min": 31.972785359815134,
+    "frames_per_clip": [
+     192
+    ],
+    "detection": {
+     "features": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.8076171875,
+      "p_e": 0.154296875,
+      "auc": 0.9198036193847656,
+      "clip_accuracy": 0.8125,
+      "clips": 32
+     },
+     "targeted": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.78125,
+      "p_e": 0.193359375,
+      "auc": 0.8421592712402344,
+      "clip_accuracy": null,
+      "clips": 32
+     },
+     "cnn": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.876953125,
+      "p_e": 0.107421875,
+      "auc": 0.9389419555664062,
+      "clip_accuracy": 0.90625,
+      "clips": 32,
+      "crop_accuracy": 0.8479817708333334
+     }
+    }
+   },
+   "kt-s8": {
+    "blocks_modified_per_frame": 12240,
+    "blocks_modified_fraction": 0.85,
+    "payload_bytes_per_slot": 195.0,
+    "goodput_bytes_per_slot": 10.6640625,
+    "packets": 128,
+    "packets_ok": 7,
+    "packet_success": 0.0546875,
+    "slot_ber_mean": 0.21328124999999998,
+    "slot_ber_max": 0.41715686274509806,
+    "frame_ber_mean": 0.37930565129697713,
+    "embed_psnr_db_mean": 44.713344223880746,
+    "embed_psnr_db_min": 33.3998075231539,
+    "frames_per_clip": [
+     192
+    ],
+    "detection": {
+     "features": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.578125,
+      "p_e": 0.3818359375,
+      "auc": 0.6542587280273438,
+      "clip_accuracy": 0.5625,
+      "clips": 32
+     },
+     "targeted": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.5361328125,
+      "p_e": 0.4072265625,
+      "auc": 0.5393867492675781,
+      "clip_accuracy": null,
+      "clips": 32
+     },
+     "cnn": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.58203125,
+      "p_e": 0.4111328125,
+      "auc": 0.5878696441650391,
+      "clip_accuracy": 0.5625,
+      "clips": 32,
+      "crop_accuracy": 0.56640625
+     }
+    }
+   },
+   "kt-s4-eighth": {
+    "blocks_modified_per_frame": 1530,
+    "blocks_modified_fraction": 0.10625,
+    "payload_bytes_per_slot": 24.375,
+    "goodput_bytes_per_slot": 0.0,
+    "packets": 16,
+    "packets_ok": 0,
+    "packet_success": 0.0,
+    "slot_ber_mean": 0.3449448529411765,
+    "slot_ber_max": 0.49117647058823527,
+    "frame_ber_mean": 0.4507455065359477,
+    "embed_psnr_db_mean": 56.5995929723312,
+    "embed_psnr_db_min": 42.769917567476725,
+    "frames_per_clip": [
+     192
+    ],
+    "detection": {
+     "features": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.5078125,
+      "p_e": 0.482421875,
+      "auc": 0.5055046081542969,
+      "clip_accuracy": 0.53125,
+      "clips": 32
+     },
+     "targeted": {
+      "unit": "frame",
+      "n": 1024,
+      "accuracy": 0.498046875,
+      "p_e": 0.48828125,
+      "auc": 0.5002975463867188,
+      "clip_accuracy": null,
+      "clips": 32
+     }
+    }
+   }
+  }
+ },
+ "peertube_direct_upload_is_stream_copy": true
+}
