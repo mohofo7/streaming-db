@@ -211,6 +211,96 @@ def platform_table(res):
                   'Median s'], rows)
 
 
+PROFILES = ('dct-v1', 'dct-rend-v1')
+
+
+def rendition_cells(point):
+    """(records read, windows decoded) of one rendition point, or 'not measured'."""
+    if point is None:
+        return [NM, '']
+    rd, raw = point['read'], point['raw']
+    read = (f"{rd['records_correct']}/{rd['records']}" if isinstance(rd, dict)
+            else 'refused' if 'refuses' in rd else rd)
+    up = ' (up)' if raw.get('v1_read_by_upscaling') else ''
+    return [read, f"{raw['windows_decoded']}/{raw['windows']}{up}"]
+
+
+def rendition_exps(res, prefix):
+    return sorted(k for k in res if k.startswith(prefix))
+
+
+def renditions_table(res):
+    """Ladder rows per (height, target kbit/s); PeerTube rows per height with its bitrates."""
+    rows = []
+    for prefix, source in (('renditions-', 'ladder'), ('peertube-renditions-', 'PeerTube')):
+        exps = rendition_exps(res, prefix)
+        if not exps:
+            rows.append(['', source, NM] + [''] * 5)
+        for exp in exps:
+            r = res[exp]
+            cover = r['cover']['label'].split(',')[0]
+            key = ((lambda p: (p['height'], p['target_kbps'])) if source == 'ladder'
+                   else (lambda p: (p['height'],)))
+            pts = {name: {key(p): p for p in r['profiles'].get(name, {}).get('renditions', [])}
+                   for name in PROFILES}
+            for k in sorted(set().union(*pts.values())):
+                got = [pts[name].get(k) for name in PROFILES]
+                kbps = (str(k[1]) if source == 'ladder' else
+                        ' / '.join(f"{p['platform_kbps']:.0f}" if p else NM for p in got))
+                rows.append([cover, source, str(k[0]), kbps] +
+                            [c for p in got for c in rendition_cells(p)])
+    return table(['Cover', 'Source', 'Height', 'kbit/s', 'dct-v1 records', 'dct-v1 windows',
+                  'dct-rend-v1 records', 'dct-rend-v1 windows'], rows)
+
+
+def full_read_from(points):
+    """Lowest target kbit/s from which this and every higher point read every record."""
+    best = None
+    for p in sorted(points, key=lambda p: -p['target_kbps']):
+        rd = p['read']
+        if not (isinstance(rd, dict) and rd['records_correct'] == rd['records']):
+            break
+        best = p['target_kbps']
+    return best
+
+
+def rendition_numbers(res):
+    n = {}
+    for exp in rendition_exps(res, 'renditions-') + rendition_exps(res, 'peertube-renditions-'):
+        r, e = res[exp], camel(exp)
+        n[f'{e}Records'] = str(r['records']['count'])
+        n[f'{e}RecordBytes'] = str(r['records']['bytes_each'])
+        for name, prof in r['profiles'].items():
+            p, pts = f'{e}{camel(name)}', prof['renditions']
+            if 'payload_bytes_per_window' in prof:
+                n[f'{p}PayloadBytesPerWindow'] = str(prof['payload_bytes_per_window'])
+            n[f'{p}PsnrDb'] = f"{prof['marked_quality']['psnr_db']:.1f}"
+            n[f'{p}Ssim'] = f"{prof['marked_quality']['ssim']:.2f}"
+            for h in sorted({x['height'] for x in pts}):
+                at = [x for x in pts if x['height'] == h]
+                if exp.startswith('renditions-'):
+                    full = full_read_from(at)
+                    if full is not None:
+                        n[f'{p}FullFrom{camel(str(h))}'] = str(full)
+                    continue
+                x = at[0]  # PeerTube serves one rendition per height
+                n[f'{e}Windows'] = str(x['raw']['windows'])
+                n[f'{p}Windows{camel(str(h))}'] = str(x['raw']['windows_decoded'])
+                n[f'{p}Kbps{camel(str(h))}'] = f"{x['platform_kbps']:.0f}"
+                if isinstance(x['read'], dict):
+                    n[f'{p}Read{camel(str(h))}'] = str(x['read']['records_correct'])
+    return n
+
+
+def provenance_table(res):
+    """Commit and FFmpeg version of each experiment (result files come from several commits)."""
+    rows = []
+    for exp, r in sorted(res.items()):
+        m = re.match(r'ffmpeg(?: version)? (\S+)', r['provenance'].get('ffmpeg') or '')
+        rows.append([exp, r['provenance']['git_commit'][:8], m[1] if m else 'not recorded'])
+    return table(['Experiment', 'Commit', 'FFmpeg'], rows)
+
+
 def numbers(res):
     """name -> printed value. Bytes in kB, full media in MB, times in s."""
     n = {}
@@ -278,6 +368,7 @@ def numbers(res):
             for mode, (e, t, b, q, s) in provider_stats(res[exp]).items():
                 n[f'{stem}{camel(mode)}MedianKB'] = kb(b)
                 n[f'{stem}{camel(mode)}MedianRequests'] = f'{q:g}'
+    n.update(rendition_numbers(res))
     return n
 
 
@@ -288,7 +379,8 @@ def generate(results, out):
     (out / 'numbers.tex').write_text(''.join(
         f'\\newcommand{{\\{k}}}{{{v}}}\n' for k, v in sorted(numbers(res).items())))
     for name, fn in (('robustness', robustness_table), ('capacity', capacity_table),
-                     ('platform-reads', platform_table)):
+                     ('platform-reads', platform_table), ('renditions', renditions_table),
+                     ('provenance', provenance_table)):
         (out / 'tables' / f'{name}.tex').write_text(fn(res))
     if 'e1-read-scaling' in res:
         e1_figure(res['e1-read-scaling'], out / 'figures' / 'e1-bytes-vs-records.pdf')

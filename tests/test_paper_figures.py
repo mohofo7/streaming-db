@@ -190,3 +190,69 @@ def test_crf_values_macro(results, tmp_path):
         'provenance': {'git_commit': 'a' * 40}, 'cases': {
             'crf28': {}, 'crf18': {}, 'crf23x2': {}, 'crf23': {}}}})[
         'ETwoSyntheticCrfValues'] == '18, 23 and 28'
+
+
+def test_renditions_table(results, tmp_path):
+    add_optional(results)
+    text = (gen(results, tmp_path) / 'tables' / 'renditions.tex').read_text()
+    assert 'synthetic: FFmpeg testsrc2' in text and 'synthetic: FFmpeg mandelbrot' in text
+    # ladder: target kbit/s; dct-v1 refused below 720p, windows counted after upscaling
+    assert 'synthetic: FFmpeg testsrc2 & ladder & 360 & 250 & refused & 11/20 (up) & 4/13 & 15/20' in text
+    assert '720 & 800 & 13/13 & 20/20 & 13/13 & 20/20' in text
+    # PeerTube: the bitrate PeerTube chose for each profile's upload
+    assert 'PeerTube & 360 & 526 / 737 & refused & 4/20 (up) & 9/13 & 19/20' in text
+
+
+def test_renditions_missing_not_measured(results, tmp_path):
+    text = (gen(results, tmp_path) / 'tables' / 'renditions.tex').read_text()
+    assert text.count('not measured') == 2  # ladder and PeerTube
+
+
+def test_renditions_macros(results, tmp_path):
+    add_optional(results)
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    for name, value in (
+            ('RenditionsTestsrcTwoDctRendVOneFullFromThreeSixZero', '400'),
+            ('RenditionsTestsrcTwoDctRendVOneFullFromSevenTwoZero', '500'),
+            ('RenditionsTestsrcTwoDctVOneFullFromSevenTwoZero', '800'),
+            ('RenditionsTestsrcTwoRecords', '13'),
+            ('RenditionsTestsrcTwoRecordBytes', '150'),
+            ('RenditionsTestsrcTwoDctVOnePayloadBytesPerWindow', '255'),
+            ('RenditionsTestsrcTwoDctRendVOnePayloadBytesPerWindow', '255'),
+            ('RenditionsTestsrcTwoDctVOnePsnrDb', '39.2'),
+            ('RenditionsTestsrcTwoDctRendVOnePsnrDb', '34.4'),
+            ('RenditionsTestsrcTwoDctVOneSsim', '0.90'),
+            ('RenditionsTestsrcTwoDctRendVOneSsim', '0.78'),
+            ('PeertubeRenditionsMandelbrotRecords', '13'),
+            ('PeertubeRenditionsMandelbrotWindows', '20'),
+            ('PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero', '9'),
+            ('PeertubeRenditionsMandelbrotDctRendVOneWindowsThreeSixZero', '19'),
+            ('PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero', '5'),
+            ('PeertubeRenditionsMandelbrotDctVOneKbpsThreeSixZero', '526'),
+            ('PeertubeRenditionsMandelbrotDctRendVOneKbpsThreeSixZero', '737')):
+        assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
+    # dct-v1 never reads 360p (refused), so it has no full-read bitrate there
+    assert 'RenditionsTestsrcTwoDctVOneFullFromThreeSixZero' not in nums
+    assert 'PeertubeRenditionsMandelbrotDctVOneReadThreeSixZero' not in nums
+
+
+def test_full_read_from_needs_every_higher_point():
+    def pt(t, ok):
+        return {'target_kbps': t, 'read': {'records': 13, 'records_correct': ok}}
+    assert mf.full_read_from([pt(250, 13), pt(400, 4), pt(700, 13), pt(1000, 13)]) == 700
+    assert mf.full_read_from([pt(250, 13), pt(400, 4)]) is None
+    assert mf.full_read_from([pt(250, 'x')]) is None
+
+
+def test_provenance_table_lists_each_experiment(results, tmp_path):
+    add_optional(results)
+    p = results / 'renditions' / 'renditions-testsrc2.json'
+    d = json.loads(p.read_text())
+    d['provenance']['git_commit'] = '1234567890' * 4
+    p.write_text(json.dumps(d))
+    out = gen(results, tmp_path)
+    text = (out / 'tables' / 'provenance.tex').read_text()
+    assert 'renditions-testsrc2 & 12345678 & 6.1.1-3ubuntu5' in text
+    assert 'e1-read-scaling & abcdef01 & 6.1.1' in text
+    assert 'peertube-renditions-mandelbrot & abcdef01 & 6.1.1-3ubuntu5' in text
+    assert '\\ResultsCommit}' not in (out / 'numbers.tex').read_text()
