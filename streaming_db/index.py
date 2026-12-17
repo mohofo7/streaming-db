@@ -5,6 +5,7 @@ import uuid
 from collections import deque
 from dataclasses import dataclass
 
+from .codec import PROFILES
 from .packet import MAX_PAYLOAD, IntegrityError, Packet, UnsupportedVersion
 
 MAX_RECORDS = 6
@@ -211,9 +212,10 @@ class Directory:
     entries: list[Entry]
     root_digest: bytes
     version: int = 1
+    profile: str = 'dct-v1'
 
     def to_bytes(self) -> bytes:
-        obj = dict(version=self.version, profile='dct-v1', snapshot=self.snapshot.hex(),
+        obj = dict(version=self.version, profile=self.profile, snapshot=self.snapshot.hex(),
                    slots=self.slots,
                    mode=self.mode, root_digest=self.root_digest.hex(), entries=[
                        dict(key=e.key, start=e.start, count=e.count, length=e.length,
@@ -236,7 +238,9 @@ class Directory:
             if version == 1 and len(raw) > MAX_SIDECAR:
                 raise IntegrityError('Sidecar is too large')
             max_entries = MAX_RECORDS if version == 1 else MAX_SLOTS
-            if (obj['profile'] != 'dct-v1' or obj['mode'] not in MODES
+            profile = obj['profile']
+            if (profile not in PROFILES or PROFILES[profile].lanes != 1
+                    or obj['mode'] not in MODES
                     or not isinstance(obj['entries'], list)
                     or not 1 <= len(obj['entries']) <= max_entries):
                 raise IntegrityError('Unsupported directory profile')
@@ -252,7 +256,8 @@ class Directory:
                 _validate_entries(entries, slots, minimum)
                 if hashlib.sha256(encode_root(entries)).digest() != digest:
                     raise IntegrityError('Sidecar directory digest mismatch')
-                return cls(snapshot, slots, obj['mode'], entries, digest, version=1)
+                return cls(snapshot, slots, obj['mode'], entries, digest, version=1,
+                           profile=profile)
             _validate_entries(entries, slots, 0)
             tree = _build_v2_tree(entries)
             if tree.height > MAX_HEIGHT:
@@ -260,7 +265,7 @@ class Directory:
             _validate_entries(entries, slots, 2 + len(tree.pages))
             if tree.root.digest != digest:
                 raise IntegrityError('Sidecar directory digest mismatch')
-            return cls(snapshot, slots, obj['mode'], entries, digest, version=2)
+            return cls(snapshot, slots, obj['mode'], entries, digest, version=2, profile=profile)
         except UnsupportedVersion:
             raise
         except IntegrityError:

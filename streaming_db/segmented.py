@@ -20,7 +20,7 @@ from urllib.parse import urljoin
 
 import numpy as np
 
-from .codec import HEIGHT, WIDTH, DCTCodec
+from .codec import HEIGHT
 from .index import MAX_SLOTS
 from .media import (
     MAX_MANIFEST_BYTES,
@@ -52,10 +52,12 @@ class Segment:
 class SegmentedSource(_BoundedSource):
     """Shared windowed reader; subclasses fill `init` and `segments` from a manifest."""
 
-    def __init__(self, manifest: str | Path, raw: bytes | None = None):
-        super().__init__(manifest)
+    def __init__(self, manifest: str | Path, raw: bytes | None = None,
+                 profile: str | None = None, rendition: int | None = None):
+        super().__init__(manifest, profile)
         self._raw = raw  # the manifest body, when the caller already fetched it
-        self.codec = DCTCodec()
+        # Height of the variant/representation to read from a master playlist or MPD.
+        self.rendition = HEIGHT if rendition is None else rendition
         self.init: Segment | None = None
         self._init_bytes = None
         self.segments: list[Segment] = []
@@ -125,7 +127,7 @@ class SegmentedSource(_BoundedSource):
                 indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
                                       dtype=int)
                 try:
-                    return self.codec.decode(frames[indices])
+                    return self._window_packet(frames[indices])
                 except ValueError as exc:
                     raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
         raise MediaError(f'Window {slot} has no decodable keyframe within the preroll budget')
@@ -156,8 +158,8 @@ class SegmentedSource(_BoundedSource):
                 raise MediaError('Cannot probe window media') from exc
             if stream['codec_name'] not in CODECS:
                 raise UnsupportedRandomAccess(f'Unsupported codec {stream["codec_name"]}')
-            if (stream.get('width'), stream.get('height')) != (WIDTH, HEIGHT):
-                raise UnsupportedRandomAccess('Rendition must be 1280x720, without resizing')
+            planes, (grid_width, grid_height) = self._planes(stream.get('width'),
+                                                             stream.get('height'))
             if not 1 <= rate <= 60 or not packets:
                 raise MediaError('Invalid window frame rate or no video packets')
             if len(packets) > MAX_WINDOW_FRAMES:
@@ -173,7 +175,7 @@ class SegmentedSource(_BoundedSource):
             try:
                 result = subprocess.run([
                     'ffmpeg', *FFMPEG_LIMITS, '-threads', '1', '-copyts', *container, '-i', str(path),
-                    '-an', '-vf', f"select='gte(t,{low:.6f})*lt(t,{high:.6f})',extractplanes=y",
+                    '-an', '-vf', f"select='gte(t,{low:.6f})*lt(t,{high:.6f})',{planes}",
                     '-vsync', '0', '-frames:v', str(expected), '-threads', '1',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], capture_output=True, check=True, timeout=DECODE_TIMEOUT)
@@ -181,11 +183,16 @@ class SegmentedSource(_BoundedSource):
                 raise MediaError('Window decode failed') from exc
             self.stats.frames_decoded += len(packets)
             frames = np.frombuffer(result.stdout, dtype=np.uint8)
-            if len(frames) % (WIDTH * HEIGHT):
+            if len(frames) % (grid_width * grid_height):
                 raise MediaError('Decoder returned a partial frame')
-            frames = frames.reshape(-1, HEIGHT, WIDTH)
+            frames = frames.reshape(-1, grid_height, grid_width)
             # Fewer frames means an open GOP dropped leading pictures: decode from earlier.
             return frames if len(frames) == expected else None
+
+
+def _height(resolution: str) -> int | None:
+    match = re.fullmatch(r'\d+x(\d+)', resolution)
+    return int(match.group(1)) if match else None
 
 
 def _attributes(text: str) -> dict[str, str]:
@@ -211,7 +218,7 @@ def _byterange(text: str, previous_end: int | None) -> tuple[int, int]:
 
 class HLSPlaylistSource(SegmentedSource):
     """HLS VOD with any segment durations, TS or fMP4 (`EXT-X-MAP`), byte ranges, and an
-    explicit 1280x720 choice from a master playlist."""
+    explicit choice of the 720p (or `rendition`-high) variant from a master playlist."""
 
     def _lines(self, location: str) -> list[str]:
         raw = self._raw if location == self.manifest and self._raw is not None else None
@@ -274,10 +281,10 @@ class HLSPlaylistSource(SegmentedSource):
         for line, uri in itertools.pairwise(lines):
             if line.startswith('#EXT-X-STREAM-INF:') and not uri.startswith('#'):
                 attrs = _attributes(line[18:])
-                if attrs.get('RESOLUTION') == f'{WIDTH}x{HEIGHT}':
+                if _height(attrs.get('RESOLUTION', '')) == self.rendition:
                     variants.append((int(attrs.get('BANDWIDTH', 0)), uri))
         if not variants:
-            raise UnsupportedRandomAccess('Master playlist has no 1280x720 rendition')
+            raise UnsupportedRandomAccess(f'Master playlist has no {self.rendition}p rendition')
         return self.resolve(location, max(variants)[1])
 
 
@@ -318,8 +325,9 @@ def _range_attr(text: str) -> tuple[int, int]:
 
 
 class DASHSource(SegmentedSource):
-    """Static single-period DASH: one 1280x720 video Representation addressed by
-    SegmentTemplate (timeline or fixed duration), SegmentList, or SegmentBase with `sidx`."""
+    """Static single-period DASH: one 720p (or `rendition`-high) video Representation
+    addressed by SegmentTemplate (timeline or fixed duration), SegmentList, or SegmentBase
+    with `sidx`."""
 
     def _load(self):
         raw = self._raw or self.fetch(self.manifest, MAX_MANIFEST_BYTES)
@@ -347,11 +355,11 @@ class DASHSource(SegmentedSource):
                         or adaptation.get('mimeType') or '')
                 size = (representation.get('width', adaptation.get('width')),
                         representation.get('height', adaptation.get('height')))
-                if kind.startswith('video') and size == (str(WIDTH), str(HEIGHT)):
+                if kind.startswith('video') and size[1] == str(self.rendition):
                     choices.append((int(representation.get('bandwidth', 0)),
                                     adaptation, representation))
         if not choices:
-            raise UnsupportedRandomAccess('MPD has no 1280x720 video representation')
+            raise UnsupportedRandomAccess(f'MPD has no {self.rendition}p video representation')
         _, adaptation, representation = max(choices, key=lambda choice: choice[0])
         base = self._base(self._base(base, adaptation), representation)
         ident, bandwidth = representation.get('id', ''), representation.get('bandwidth', '0')

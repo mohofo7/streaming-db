@@ -146,7 +146,7 @@ def test_master_playlist_never_fetches_scaled_rendition(renditions):
 def test_master_playlist_without_720p_is_rejected(tmp_path):
     (tmp_path / 'master.m3u8').write_text(
         '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x1080\nfull.m3u8\n')
-    with pytest.raises(UnsupportedRandomAccess, match='1280x720'):
+    with pytest.raises(UnsupportedRandomAccess, match='720p'):
         HLSPlaylistSource(tmp_path / 'master.m3u8')
 
 
@@ -154,7 +154,7 @@ def test_dash_without_720p_is_rejected(tmp_path):
     (tmp_path / 'v.mpd').write_text(
         '<MPD type="static"><Period><AdaptationSet contentType="video">'
         '<Representation width="1920" height="1080"/></AdaptationSet></Period></MPD>')
-    with pytest.raises(UnsupportedRandomAccess, match='1280x720'):
+    with pytest.raises(UnsupportedRandomAccess, match='720p'):
         DASHSource(tmp_path / 'v.mpd')
 
 

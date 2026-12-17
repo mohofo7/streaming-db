@@ -1,3 +1,4 @@
+import functools
 import json
 import math
 import re
@@ -13,7 +14,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import numpy as np
 
-from .codec import HEIGHT, WIDTH, DCTCodec
+from .codec import DETECT_ORDER, HEIGHT, PROFILES, WIDTH, DCTCodec
 from .index import MAX_SLOTS
 from .packet import IntegrityError, Packet, encode_packet
 
@@ -46,8 +47,24 @@ class _NoRedirect(HTTPRedirectHandler):
         raise MediaError('Redirects are not supported by the bounded transport')
 
 
+@functools.cache
+def _codec(profile: str) -> DCTCodec:
+    return DCTCodec(profile)
+
+
+def luma_filter(codec: DCTCodec, width: int, height: int) -> str:
+    """FFmpeg -vf chain giving luma on the codec's analysis grid from a decoded rendition."""
+    if not codec.profile.accepts(width, height):
+        raise UnsupportedRandomAccess(
+            f'Profile {codec.profile.name} cannot read a {width}x{height} rendition')
+    grid_width, grid_height = codec.base
+    if (width, height) == (grid_width, grid_height):
+        return 'extractplanes=y'
+    return f'scale={grid_width}:{grid_height}:flags=area,format=gray'
+
+
 class _BoundedSource:
-    def __init__(self, manifest: str | Path):
+    def __init__(self, manifest: str | Path, profile: str | None = None):
         self.manifest = str(manifest)
         parsed = urlsplit(self.manifest)
         self.remote = parsed.scheme in ('http', 'https')
@@ -60,6 +77,46 @@ class _BoundedSource:
         self.stats = ReadStats()
         self._request_base = 0
         self._ranged = {}
+        self.use_profile(profile)
+
+    def use_profile(self, profile: str | None):
+        """Fix the codec profile; None detects it from the first window that decodes."""
+        self.codec = _codec(profile or DETECT_ORDER[0])
+        self._detect = profile is None
+
+    def _planes(self, width: int, height: int) -> tuple[str, tuple[int, int]]:
+        """FFmpeg luma chain for one window and the (width, height) it yields."""
+        if self._detect:
+            names = [name for name in DETECT_ORDER if PROFILES[name].accepts(width, height)]
+            if not names:
+                raise UnsupportedRandomAccess(f'No profile reads a {width}x{height} rendition')
+            if (width, height) == (WIDTH, HEIGHT):
+                # Native 720p: one decode serves every profile; _decode rescales in memory.
+                return 'extractplanes=y', (WIDTH, HEIGHT)
+            self.codec = _codec(names[0])
+        return luma_filter(self.codec, width, height), self.codec.base
+
+    def _window_packet(self, frames: np.ndarray) -> Packet:
+        """Decode a window's luma frames as `_planes` produced them, detecting if needed."""
+        if not self._detect:
+            return self.codec.decode(frames)
+        error = None
+        for name in DETECT_ORDER:
+            codec, view = _codec(name), frames
+            if view.shape[1:] != codec.base[::-1]:
+                scale = codec.profile.scale
+                if view.shape[1:] != (HEIGHT, WIDTH) or scale == 1:
+                    continue
+                view = np.rint(view.reshape(len(view), HEIGHT // scale, scale,
+                                            WIDTH // scale, scale).mean((2, 4))).astype(np.uint8)
+            try:
+                packet = codec.decode(view)
+            except ValueError as exc:
+                error = exc
+                continue
+            self.codec, self._detect = codec, False
+            return packet
+        raise error or ValueError('No profile matches the window size')
 
     def begin_read(self):
         self._request_base = len(self.stats.requests)
@@ -194,7 +251,7 @@ class _BoundedSource:
                 else str(Path(self.manifest).parent / name))
 
 
-def probe(path: Path) -> dict:
+def probe(path: Path, cover: bool = True) -> dict:
     try:
         result = subprocess.run([
             'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
@@ -203,8 +260,8 @@ def probe(path: Path) -> dict:
         ], capture_output=True, check=True, timeout=20)
         obj = json.loads(result.stdout)
         stream = obj['streams'][0]
-        if (stream['width'], stream['height']) != (WIDTH, HEIGHT):
-            raise UnsupportedRandomAccess('v1 requires 1280x720 video, without resizing')
+        if cover and (stream['width'], stream['height']) != (WIDTH, HEIGHT):
+            raise UnsupportedRandomAccess('Covers must be 1280x720 video, without resizing')
         return obj
     except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as exc:
         raise MediaError('Cannot probe compatible local video') from exc
@@ -213,13 +270,13 @@ def probe(path: Path) -> dict:
 class HLSSource(_BoundedSource):
     """Constrained one-second MPEG-TS HLS VOD; media bytes never contain a DB sidecar."""
 
-    def __init__(self, manifest: str | Path, raw: bytes | None = None):
-        super().__init__(manifest)
+    def __init__(self, manifest: str | Path, raw: bytes | None = None,
+                 profile: str | None = None):
+        super().__init__(manifest, profile)
         if raw is None:
             raw = self.fetch(self.manifest, MAX_MANIFEST_BYTES)
         self.segments = self._parse(raw)
         self.slots = len(self.segments)
-        self.codec = DCTCodec()
 
     def _parse(self, raw: bytes) -> list[str]:
         try:
@@ -262,9 +319,11 @@ class HLSSource(_BoundedSource):
         with tempfile.TemporaryDirectory(prefix='video-db-read-') as folder:
             path = Path(folder) / 'window.ts'
             path.write_bytes(raw)
-            metadata = probe(path)
+            metadata = probe(path, cover=False)
+            stream = metadata['streams'][0]
+            planes, (grid_width, grid_height) = self._planes(stream['width'], stream['height'])
             try:
-                frame_rate = Fraction(metadata['streams'][0]['avg_frame_rate'])
+                frame_rate = Fraction(stream['avg_frame_rate'])
                 if not 1 <= frame_rate <= 60:
                     raise ValueError('Frame rate outside profile')
             except (ValueError, KeyError, ZeroDivisionError) as exc:
@@ -273,17 +332,18 @@ class HLSSource(_BoundedSource):
                 result = subprocess.run([
                     'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
                     '-protocol_whitelist', 'file,pipe', '-i', str(path), '-an',
-                    '-vf', 'extractplanes=y', '-t', '1', '-vsync', '0',
+                    '-vf', planes, '-t', '1', '-vsync', '0',
                     '-frames:v', '60', '-threads', '1',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], capture_output=True, check=True, timeout=20)
-                frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(-1, HEIGHT, WIDTH)
+                frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(
+                    -1, grid_height, grid_width)
                 self.stats.frames_decoded += len(frames)
                 if not len(frames):
                     raise MediaError('Window contains no video frames')
                 indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
                                       dtype=int)
-                return self.codec.decode(frames[indices])
+                return self._window_packet(frames[indices])
             except (subprocess.SubprocessError, OSError, ValueError) as exc:
                 raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
 
@@ -305,8 +365,8 @@ def cover_profile(path: Path) -> tuple[int, int]:
 
 
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
-                 slots: int, crf: int = 18):
-    codec = DCTCodec()
+                 slots: int, crf: int = 18, profile: str = 'dct-v1'):
+    codec = DCTCodec(profile)
     codewords = {slot: encode_packet(p.kind, p.snapshot, p.payload) for slot, p in packets.items()}
     frame_size = WIDTH * HEIGHT * 3 // 2
     with tempfile.TemporaryFile() as decode_log, tempfile.TemporaryFile() as encode_log:

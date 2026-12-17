@@ -3,9 +3,11 @@ import os
 import shutil
 import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .codec import profile_for_renditions
 from .index import (
     BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
@@ -24,21 +26,25 @@ from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-           mode: str = 'hybrid') -> Path:
-    return _encode(cover, records, output, mode)[0]
+           mode: str = 'hybrid', renditions=(720,)) -> Path:
+    """Embed `records`; `renditions` are the stream heights (e.g. 360, 480, 720) that
+    must stay readable. Anything below 720 selects the dct-rend-v1 profile."""
+    return _encode(cover, records, output, mode, renditions)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-            mode: str = 'hybrid'):
+            mode: str = 'hybrid', renditions=(720,)):
+    profile = profile_for_renditions(renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     cover = Path(cover).resolve(strict=True)
     fps, slots = cover_profile(cover)
     layout = build_snapshot(records, slots, mode)
+    layout = replace(layout, directory=replace(layout.directory, profile=profile))
     with tempfile.TemporaryDirectory(prefix='.video-db-', dir=output.parent) as scratch:
         stage = Path(scratch)
-        encode_media(cover, stage, layout.packets, fps, slots)
+        encode_media(cover, stage, layout.packets, fps, slots, profile=profile)
         if mode != 'embedded':
             (stage / 'index.json').write_bytes(layout.directory.to_bytes())
         output.mkdir()
@@ -51,21 +57,26 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     return output / 'video.m3u8', layout
 
 
-def open_source(manifest: str | Path):
-    """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader."""
+def open_source(manifest: str | Path, profile: str | None = None,
+                rendition: int | None = None):
+    """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader.
+
+    `rendition` is the height to pick from a master playlist or MPD (default 720);
+    `profile` fixes the codec profile, None detects it from the first decodable window.
+    """
     path = urlsplit(str(manifest)).path
     if path.endswith('.mp4'):
-        return MP4Source(manifest)
+        return MP4Source(manifest, profile)
     if path.endswith('.mpd'):
-        return DASHSource(manifest)
+        return DASHSource(manifest, profile=profile, rendition=rendition)
     reader = _BoundedSource(manifest)
     raw = reader.fetch(reader.manifest, MAX_MANIFEST_BYTES)
     try:
-        source = HLSSource(manifest, raw)
+        source = HLSSource(manifest, raw, profile)
     except UnsupportedRandomAccess:
         if not raw.startswith(b'#EXTM3U'):
             raise
-        source = HLSPlaylistSource(manifest, raw)
+        source = HLSPlaylistSource(manifest, raw, profile=profile, rendition=rendition)
     source.stats = reader.stats  # keeps the single manifest request in the accounting
     return source
 
@@ -76,10 +87,11 @@ class ExpectedIdentityMismatch(IntegrityError):
 
 class VideoStore:
     def __init__(self, manifest: str | Path, sidecar: str | Path | None = None,
-                 mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None):
+                 mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None,
+                 rendition: int | None = None, profile: str | None = None):
         if mode not in MODES:
             raise ValueError('Unknown read mode')
-        self.source = open_source(manifest)
+        self.source = open_source(manifest, profile, rendition)
         self.sidecar, self.mode = sidecar, mode
         self.expected = expected
 
@@ -106,6 +118,7 @@ class VideoStore:
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
+                    self.source.use_profile(None)  # the media decides, not a bad sidecar
             entry, snapshot, digest = self._embedded(key)
             return self._record(entry, snapshot, digest)
         finally:
@@ -128,6 +141,7 @@ class VideoStore:
         directory = Directory.from_bytes(raw)
         if directory.slots != self.source.slots:
             raise IntegrityError('Directory and media duration disagree')
+        self.source.use_profile(directory.profile)
         self._check_expected(directory.snapshot, directory.root_digest)
         return directory
 
@@ -298,6 +312,7 @@ class VideoStore:
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
+                    self.source.use_profile(None)  # the media decides, not a bad sidecar
             return self._embedded_entries()
         finally:
             self.stats.elapsed_seconds += time.monotonic() - start
