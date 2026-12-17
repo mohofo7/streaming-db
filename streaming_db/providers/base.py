@@ -79,18 +79,24 @@ class Provider(Protocol):
 
 
 @contextmanager
-def as_mp4(path: str | Path) -> Iterator[Path]:
-    """An MP4 as is, or a snapshot folder/``video.m3u8`` remuxed to one MP4 without re-encode."""
+def as_mp4(path: str | Path, lossless: bool = False) -> Iterator[Path]:
+    """An MP4 as is, or a snapshot folder/``video.m3u8`` remuxed to one MP4 without re-encode.
+
+    ``lossless=True`` re-encodes with x264 at quantiser 0 instead: the decoded pixels stay
+    identical, but the bitrate is far above any platform cap, so a platform that would
+    stream-copy a normal upload (PeerTube does) has to run its own encoder."""
     path = Path(path)
-    if path.suffix == '.mp4':
+    if path.suffix == '.mp4' and not lossless:
         yield path
         return
-    manifest = path / 'video.m3u8' if path.is_dir() else path
-    if manifest.name != 'video.m3u8' or not manifest.is_file():
+    source = path / 'video.m3u8' if path.is_dir() else path
+    if not source.is_file() or source.name != 'video.m3u8' and source.suffix != '.mp4':
         raise ProviderError('Upload an MP4 or a snapshot folder')
+    codec = ['-c:v', 'libx264', '-qp', '0', '-preset', 'ultrafast', '-an'] if lossless \
+        else ['-c', 'copy']
     with tempfile.TemporaryDirectory(prefix='provider-upload-') as scratch:
         video = Path(scratch) / 'snapshot.mp4'
-        subprocess.run(['ffmpeg', '-v', 'error', '-i', str(manifest), '-c', 'copy',
+        subprocess.run(['ffmpeg', '-v', 'error', '-i', str(source), *codec,
                         '-movflags', '+faststart', str(video)], check=True, timeout=600)
         yield video
 

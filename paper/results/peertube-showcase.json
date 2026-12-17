@@ -1,0 +1,364 @@
+{
+  "provider": "peertube",
+  "when_utc": "2026-12-17T01:28:27Z",
+  "cover": "ffmpeg testsrc2 1280x720 24 fps, 20 s (synthetic)",
+  "records": 6,
+  "encryption": "AES-256-GCM, random key per run",
+  "snapshot_bytes_local": 11492111,
+  "snapshot_id": "c738eecfe43343c489435b11d9a67713",
+  "upload_seconds": 7.4,
+  "rendition": {
+    "id": "3:24",
+    "media": "hls"
+  },
+  "reads": {
+    "embedded": [
+      {
+        "sku": "sku-001",
+        "exact": true,
+        "error": null,
+        "seconds": 1.236,
+        "bytes": 2672158,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+        ]
+      },
+      {
+        "sku": "sku-002",
+        "exact": true,
+        "error": null,
+        "seconds": 1.368,
+        "bytes": 2672158,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+        ]
+      },
+      {
+        "sku": "sku-003",
+        "exact": true,
+        "error": null,
+        "seconds": 1.289,
+        "bytes": 2550136,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=2671423-3867807"
+        ]
+      },
+      {
+        "sku": "sku-004",
+        "exact": true,
+        "error": null,
+        "seconds": 1.416,
+        "bytes": 2562626,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=3867808-5076682"
+        ]
+      },
+      {
+        "sku": "sku-005",
+        "exact": true,
+        "error": null,
+        "seconds": 1.141,
+        "bytes": 3922360,
+        "requests": 5,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=5076683-6326884"
+        ]
+      },
+      {
+        "sku": "sku-006",
+        "exact": true,
+        "error": null,
+        "seconds": 1.378,
+        "bytes": 3922360,
+        "requests": 5,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=5076683-6326884"
+        ]
+      }
+    ],
+    "external": [
+      {
+        "sku": "sku-001",
+        "exact": true,
+        "error": null,
+        "seconds": 0.304,
+        "bytes": 1320928,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+        ]
+      },
+      {
+        "sku": "sku-002",
+        "exact": true,
+        "error": null,
+        "seconds": 0.489,
+        "bytes": 1320928,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+        ]
+      },
+      {
+        "sku": "sku-003",
+        "exact": true,
+        "error": null,
+        "seconds": 0.405,
+        "bytes": 1198906,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=2671423-3867807"
+        ]
+      },
+      {
+        "sku": "sku-004",
+        "exact": true,
+        "error": null,
+        "seconds": 0.37,
+        "bytes": 1211396,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=3867808-5076682"
+        ]
+      },
+      {
+        "sku": "sku-005",
+        "exact": true,
+        "error": null,
+        "seconds": 0.27,
+        "bytes": 1252723,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=5076683-6326884"
+        ]
+      },
+      {
+        "sku": "sku-006",
+        "exact": true,
+        "error": null,
+        "seconds": 0.45,
+        "bytes": 1252723,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=5076683-6326884"
+        ]
+      }
+    ],
+    "hybrid": [
+      {
+        "sku": "sku-001",
+        "exact": true,
+        "error": null,
+        "seconds": 0.28,
+        "bytes": 1320928,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+        ]
+      },
+      {
+        "sku": "sku-002",
+        "exact": true,
+        "error": null,
+        "seconds": 0.434,
+        "bytes": 1320928,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+        ]
+      },
+      {
+        "sku": "sku-003",
+        "exact": true,
+        "error": null,
+        "seconds": 0.412,
+        "bytes": 1198906,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=2671423-3867807"
+        ]
+      },
+      {
+        "sku": "sku-004",
+        "exact": true,
+        "error": null,
+        "seconds": 0.304,
+        "bytes": 1211396,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=3867808-5076682"
+        ]
+      },
+      {
+        "sku": "sku-005",
+        "exact": true,
+        "error": null,
+        "seconds": 0.305,
+        "bytes": 1252723,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=5076683-6326884"
+        ]
+      },
+      {
+        "sku": "sku-006",
+        "exact": true,
+        "error": null,
+        "seconds": 0.433,
+        "bytes": 1252723,
+        "requests": 4,
+        "request_paths": [
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+          "index.json",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+          "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=5076683-6326884"
+        ]
+      }
+    ]
+  },
+  "sidecar_mismatch": {
+    "external": {
+      "sku": "sku-001",
+      "exact": false,
+      "error": "IntegrityError: Record identity mismatch",
+      "seconds": 0.381,
+      "bytes": 1354075,
+      "requests": 4,
+      "request_paths": [
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+        "index.json",
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015"
+      ]
+    },
+    "hybrid": {
+      "sku": "sku-001",
+      "exact": true,
+      "error": null,
+      "seconds": 1.694,
+      "bytes": 2672482,
+      "requests": 5,
+      "request_paths": [
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720.m3u8",
+        "index.json",
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=0-827",
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=828-1353015",
+        "/static/streaming-playlists/hls/32fc79eb-fcad-436d-87b6-57cd47828301/bc11b97d-b779-4599-8b98-5e286e7c8cd0-720-fragmented.mp4 bytes=1353016-2671422"
+      ]
+    }
+  },
+  "catalog": [
+    {
+      "sku": "sku-001",
+      "name": "Walnut desk lamp",
+      "price_cents": 4900,
+      "in_stock": true
+    },
+    {
+      "sku": "sku-002",
+      "name": "Linen notebook, A5",
+      "price_cents": 1250,
+      "in_stock": true
+    },
+    {
+      "sku": "sku-003",
+      "name": "Brass pen",
+      "price_cents": 3800,
+      "in_stock": false
+    },
+    {
+      "sku": "sku-004",
+      "name": "Wool desk mat",
+      "price_cents": 2900,
+      "in_stock": true
+    },
+    {
+      "sku": "sku-005",
+      "name": "Oak monitor stand",
+      "price_cents": 8900,
+      "in_stock": true
+    },
+    {
+      "sku": "sku-006",
+      "name": "Ceramic mug, 350 ml",
+      "price_cents": 1800,
+      "in_stock": false
+    }
+  ],
+  "provenance": {
+    "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+    "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "git_commit": "0a03ce1e0cc38a3086293b7812e6c4058f8e5a4b",
+    "git_status": "",
+    "script_sha256": {
+      "scripts/benchmark.py": "f31d17388ad2175fc835f20892a50c3199d7b249ec2d63434411778033c3abe9",
+      "scripts/benchmark_metrics.py": "4bc4bcfd17f3d56d1c7625a850cd47977cecf9afe0e854b1c3bc2d78e3b06aec"
+    },
+    "argv": [
+      "examples/showcase/run.py",
+      "--provider",
+      "peertube",
+      "--output",
+      "/tmp/paper-runs/peertube-showcase.json"
+    ]
+  }
+}

@@ -1,0 +1,292 @@
+{
+ "experiment": "e1-read-scaling",
+ "cover": "synthetic testsrc2 1280x720 24fps",
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg 6.1.1",
+  "argv": [
+   "x"
+  ]
+ },
+ "points": [
+  {
+   "slots": 30,
+   "records": 21,
+   "mode": "external",
+   "transport": "hls",
+   "media_bytes": 1000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 50000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 60000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 30,
+   "records": 21,
+   "mode": "external",
+   "transport": "mp4",
+   "media_bytes": 1000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 50000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 60000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 30,
+   "records": 21,
+   "mode": "embedded",
+   "transport": "hls",
+   "media_bytes": 1000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 50000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 60000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 30,
+   "records": 21,
+   "mode": "embedded",
+   "transport": "mp4",
+   "media_bytes": 1000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 50000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 60000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 60,
+   "records": 44,
+   "mode": "external",
+   "transport": "hls",
+   "media_bytes": 2000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 100000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 120000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 60,
+   "records": 44,
+   "mode": "external",
+   "transport": "mp4",
+   "media_bytes": 2000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 100000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 120000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 60,
+   "records": 44,
+   "mode": "embedded",
+   "transport": "hls",
+   "media_bytes": 2000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 100000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 120000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 60,
+   "records": 44,
+   "mode": "embedded",
+   "transport": "mp4",
+   "media_bytes": 2000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": true,
+     "bytes": 100000,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    },
+    {
+     "key": "r:2",
+     "exact": true,
+     "bytes": 120000,
+     "requests": 3,
+     "segment_slots": [
+      2
+     ],
+     "seconds": 0.25,
+     "status": "passed"
+    }
+   ],
+   "status": "passed"
+  },
+  {
+   "slots": 60,
+   "records": 44,
+   "mode": "hybrid",
+   "transport": "hls",
+   "media_bytes": 2000000,
+   "lookups": [
+    {
+     "key": "r:1",
+     "exact": false,
+     "bytes": 999999999,
+     "requests": 3,
+     "segment_slots": [
+      1
+     ],
+     "seconds": 0.25,
+     "status": "failed"
+    }
+   ],
+   "status": "failed"
+  }
+ ]
+}

@@ -1,0 +1,175 @@
+{
+ "profile": "dct-v1",
+ "attribution": "Local caller-supplied synthetic cover",
+ "fps": 24,
+ "seconds": 12,
+ "occupied_slots": [
+  0,
+  1
+ ],
+ "capacity": {
+  "payload_bytes": 716,
+  "nominal_data_bytes_per_window": 167,
+  "nominal_data_bits_per_second": 1336,
+  "occupied_packet_bytes": 2040,
+  "measured_payload_bits_per_second": 477.3333333333333,
+  "sidecar_bytes": 580
+ },
+ "schema_version": 1,
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright",
+  "argv": [
+   "x"
+  ]
+ },
+ "cases": {
+  "baseline": {
+   "status": "passed",
+   "media_overhead_bytes": 813664,
+   "media_overhead_ratio": 0.1304793488091649,
+   "transport_status": "evaluated",
+   "quality": {
+    "status": "passed",
+    "occupied": {
+     "mse": 5.810572916666667,
+     "ssim": 0.9338466145833334,
+     "psnr_db": 40.48861405365688,
+     "samples": 265420800,
+     "frames": 192
+    }
+   },
+   "packets": {
+    "0": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 0,
+     "raw_symbol_errors": 0,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 0.06913647400000045
+    },
+    "1": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 0,
+     "raw_symbol_errors": 0,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 0.0864791130000011
+    }
+   },
+   "elapsed_seconds": 33.10227638699985,
+   "settings": {
+    "crf": "18"
+   }
+  },
+  "crf18": {
+   "status": "skipped",
+   "reason": "not selected"
+  },
+  "half-resolution": {
+   "status": "failed",
+   "passes": 1,
+   "media_overhead_bytes": 75764,
+   "media_overhead_ratio": 0.10585763068032572,
+   "transport_status": "evaluated",
+   "quality": {
+    "status": "passed",
+    "occupied": {
+     "mse": 4.5215625,
+     "ssim": 0.9736292916666667,
+     "psnr_db": 41.57791822546272,
+     "samples": 66355200,
+     "frames": 192
+    }
+   },
+   "packets": {
+    "0": {
+     "status": "unsupported",
+     "expected_kind": 1,
+     "reason": "Native 1280x720 required; no upscaling"
+    },
+    "1": {
+     "status": "unsupported",
+     "expected_kind": 1,
+     "reason": "Native 1280x720 required; no upscaling"
+    }
+   },
+   "case_reason": "outside native 1280x720 profile",
+   "elapsed_seconds": 8.552141131000099,
+   "settings": {
+    "crf": "23"
+   }
+  },
+  "crop-rescale": {
+   "status": "failed",
+   "passes": 1,
+   "media_overhead_bytes": 1204140,
+   "media_overhead_ratio": 0.3372650202727608,
+   "transport_status": "evaluated",
+   "quality": {
+    "status": "passed",
+    "occupied": {
+     "mse": 7.794270833333333,
+     "ssim": 0.9391072760416667,
+     "psnr_db": 39.21304868395249,
+     "samples": 265420800,
+     "frames": 192
+    }
+   },
+   "packets": {
+    "0": {
+     "status": "failed",
+     "expected_kind": 1,
+     "raw_bit_errors": 1004,
+     "raw_symbol_errors": 253,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": false,
+     "exact": false,
+     "post_ecc_bit_errors": null,
+     "post_ecc_symbol_errors": null,
+     "error": "Uncorrectable Reed\u2013Solomon packet",
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 0.057850572999996075
+    },
+    "1": {
+     "status": "failed",
+     "expected_kind": 1,
+     "raw_bit_errors": 1005,
+     "raw_symbol_errors": 253,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": false,
+     "exact": false,
+     "post_ecc_bit_errors": null,
+     "post_ecc_symbol_errors": null,
+     "error": "Uncorrectable Reed\u2013Solomon packet",
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 0.0523556640000038
+    }
+   },
+   "elapsed_seconds": 122.63306423100016,
+   "settings": {
+    "crf": "23"
+   }
+  }
+ }
+}

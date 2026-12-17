@@ -1,0 +1,7763 @@
+{
+  "experiment": "e1-read-scaling",
+  "cover": "synthetic testsrc2 1280x720 24fps",
+  "provenance": {
+    "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+    "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "git_commit": "0a03ce1e0cc38a3086293b7812e6c4058f8e5a4b",
+    "git_status": "",
+    "script_sha256": {
+      "scripts/benchmark.py": "f31d17388ad2175fc835f20892a50c3199d7b249ec2d63434411778033c3abe9",
+      "scripts/benchmark_metrics.py": "4bc4bcfd17f3d56d1c7625a850cd47977cecf9afe0e854b1c3bc2d78e3b06aec"
+    },
+    "argv": [
+      "scripts/read_scaling.py",
+      "--output",
+      "/tmp/paper-runs/e1-read-scaling.json"
+    ]
+  },
+  "points": [
+    {
+      "slots": 30,
+      "records": 21,
+      "mode": "external",
+      "transport": "hls",
+      "media_bytes": 17761837,
+      "lookups": [
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 613672,
+          "requests": 3,
+          "segment_slots": [
+            21
+          ],
+          "seconds": 0.2816450469999836,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 627396,
+          "requests": 3,
+          "segment_slots": [
+            22
+          ],
+          "seconds": 0.2717153610000196,
+          "status": "passed"
+        },
+        {
+          "key": "r:000001",
+          "exact": true,
+          "bytes": 625892,
+          "requests": 3,
+          "segment_slots": [
+            10
+          ],
+          "seconds": 0.2675860979999811,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 616868,
+          "requests": 3,
+          "segment_slots": [
+            17
+          ],
+          "seconds": 0.29277937899996687,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 635104,
+          "requests": 3,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.28977233000000524,
+          "status": "passed"
+        },
+        {
+          "key": "r:000015",
+          "exact": true,
+          "bytes": 620064,
+          "requests": 3,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.27857167600001276,
+          "status": "passed"
+        },
+        {
+          "key": "r:000006",
+          "exact": true,
+          "bytes": 640180,
+          "requests": 3,
+          "segment_slots": [
+            15
+          ],
+          "seconds": 0.27103316500000574,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 607468,
+          "requests": 3,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.2520607220000102,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 620816,
+          "requests": 3,
+          "segment_slots": [
+            13
+          ],
+          "seconds": 0.25078065700000707,
+          "status": "passed"
+        },
+        {
+          "key": "r:000007",
+          "exact": true,
+          "bytes": 608972,
+          "requests": 3,
+          "segment_slots": [
+            16
+          ],
+          "seconds": 0.2674510529999452,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 636232,
+          "requests": 3,
+          "segment_slots": [
+            14
+          ],
+          "seconds": 0.2964535239999577,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 627960,
+          "requests": 3,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.2746990659999824,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 618184,
+          "requests": 3,
+          "segment_slots": [
+            12
+          ],
+          "seconds": 0.2808931050000183,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 639428,
+          "requests": 3,
+          "segment_slots": [
+            11
+          ],
+          "seconds": 0.3082459010000207,
+          "status": "passed"
+        },
+        {
+          "key": "r:000011",
+          "exact": true,
+          "bytes": 610852,
+          "requests": 3,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.2959131849999608,
+          "status": "passed"
+        },
+        {
+          "key": "r:000018",
+          "exact": true,
+          "bytes": 655408,
+          "requests": 3,
+          "segment_slots": [
+            27
+          ],
+          "seconds": 0.2777587100000005,
+          "status": "passed"
+        },
+        {
+          "key": "r:000000",
+          "exact": true,
+          "bytes": 621004,
+          "requests": 3,
+          "segment_slots": [
+            9
+          ],
+          "seconds": 0.3014357220000079,
+          "status": "passed"
+        },
+        {
+          "key": "r:000014",
+          "exact": true,
+          "bytes": 635856,
+          "requests": 3,
+          "segment_slots": [
+            23
+          ],
+          "seconds": 0.30286299499999814,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 642624,
+          "requests": 3,
+          "segment_slots": [
+            26
+          ],
+          "seconds": 0.30427450999997063,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 607656,
+          "requests": 3,
+          "segment_slots": [
+            28
+          ],
+          "seconds": 0.275328342000023,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 30,
+      "records": 21,
+      "mode": "external",
+      "transport": "mp4",
+      "media_bytes": 17304433,
+      "lookups": [
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 609859,
+          "requests": 7,
+          "segment_slots": [
+            21
+          ],
+          "seconds": 0.25586828799998784,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 618796,
+          "requests": 7,
+          "segment_slots": [
+            22
+          ],
+          "seconds": 0.23116258299995707,
+          "status": "passed"
+        },
+        {
+          "key": "r:000001",
+          "exact": true,
+          "bytes": 621609,
+          "requests": 7,
+          "segment_slots": [
+            10
+          ],
+          "seconds": 0.2259172939999985,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 606998,
+          "requests": 7,
+          "segment_slots": [
+            17
+          ],
+          "seconds": 0.2534375989999944,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 622186,
+          "requests": 7,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.2393899049999959,
+          "status": "passed"
+        },
+        {
+          "key": "r:000015",
+          "exact": true,
+          "bytes": 618468,
+          "requests": 7,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.24357943100000057,
+          "status": "passed"
+        },
+        {
+          "key": "r:000006",
+          "exact": true,
+          "bytes": 637922,
+          "requests": 7,
+          "segment_slots": [
+            15
+          ],
+          "seconds": 0.27484896099997513,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 599325,
+          "requests": 7,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.2314870089999772,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 616712,
+          "requests": 7,
+          "segment_slots": [
+            13
+          ],
+          "seconds": 0.23560818799995786,
+          "status": "passed"
+        },
+        {
+          "key": "r:000007",
+          "exact": true,
+          "bytes": 597860,
+          "requests": 7,
+          "segment_slots": [
+            16
+          ],
+          "seconds": 0.24347945300002038,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 625365,
+          "requests": 7,
+          "segment_slots": [
+            14
+          ],
+          "seconds": 0.27970916899994336,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 623900,
+          "requests": 7,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.23977367500003766,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 616220,
+          "requests": 7,
+          "segment_slots": [
+            12
+          ],
+          "seconds": 0.24844336099999964,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 629862,
+          "requests": 7,
+          "segment_slots": [
+            11
+          ],
+          "seconds": 0.2780052300000193,
+          "status": "passed"
+        },
+        {
+          "key": "r:000011",
+          "exact": true,
+          "bytes": 603324,
+          "requests": 7,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.23762830900000154,
+          "status": "passed"
+        },
+        {
+          "key": "r:000018",
+          "exact": true,
+          "bytes": 639503,
+          "requests": 7,
+          "segment_slots": [
+            27
+          ],
+          "seconds": 0.23971488199998703,
+          "status": "passed"
+        },
+        {
+          "key": "r:000000",
+          "exact": true,
+          "bytes": 613701,
+          "requests": 7,
+          "segment_slots": [
+            9
+          ],
+          "seconds": 0.24651000000000067,
+          "status": "passed"
+        },
+        {
+          "key": "r:000014",
+          "exact": true,
+          "bytes": 621285,
+          "requests": 7,
+          "segment_slots": [
+            23
+          ],
+          "seconds": 0.2964234550000242,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 632741,
+          "requests": 7,
+          "segment_slots": [
+            26
+          ],
+          "seconds": 0.24785428100000217,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 605981,
+          "requests": 7,
+          "segment_slots": [
+            28
+          ],
+          "seconds": 0.23299019199998838,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 30,
+      "records": 21,
+      "mode": "embedded",
+      "transport": "hls",
+      "media_bytes": 18685857,
+      "lookups": [
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 2480257,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            21
+          ],
+          "seconds": 0.9054657249999991,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 2488153,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            22
+          ],
+          "seconds": 0.9113793419999752,
+          "status": "passed"
+        },
+        {
+          "key": "r:000001",
+          "exact": true,
+          "bytes": 2511653,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10
+          ],
+          "seconds": 0.8993626129999939,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 2460705,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            17
+          ],
+          "seconds": 0.9074218169999995,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 2505449,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            25
+          ],
+          "seconds": 0.9352424979999796,
+          "status": "passed"
+        },
+        {
+          "key": "r:000015",
+          "exact": true,
+          "bytes": 2481573,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            24
+          ],
+          "seconds": 0.9030913429999714,
+          "status": "passed"
+        },
+        {
+          "key": "r:000006",
+          "exact": true,
+          "bytes": 2487401,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15
+          ],
+          "seconds": 0.9198282650000351,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 2445665,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            8,
+            29
+          ],
+          "seconds": 0.8765203429999815,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 2471045,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13
+          ],
+          "seconds": 0.8974249240000063,
+          "status": "passed"
+        },
+        {
+          "key": "r:000007",
+          "exact": true,
+          "bytes": 2462209,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16
+          ],
+          "seconds": 0.9257583169999748,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 2483453,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14
+          ],
+          "seconds": 0.8858771230000002,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 2475369,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            18
+          ],
+          "seconds": 0.8675633039999866,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 2504321,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            12
+          ],
+          "seconds": 0.8863937599999758,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 2520301,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11
+          ],
+          "seconds": 0.8626433850000126,
+          "status": "passed"
+        },
+        {
+          "key": "r:000011",
+          "exact": true,
+          "bytes": 2454877,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            20
+          ],
+          "seconds": 0.9176372420000121,
+          "status": "passed"
+        },
+        {
+          "key": "r:000018",
+          "exact": true,
+          "bytes": 2524061,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            27
+          ],
+          "seconds": 0.9596045709999999,
+          "status": "passed"
+        },
+        {
+          "key": "r:000000",
+          "exact": true,
+          "bytes": 2506013,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9
+          ],
+          "seconds": 0.907859287000008,
+          "status": "passed"
+        },
+        {
+          "key": "r:000014",
+          "exact": true,
+          "bytes": 2493041,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            23
+          ],
+          "seconds": 0.9308776660000149,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 2511277,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            26
+          ],
+          "seconds": 1.0431487379999567,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 2483453,
+          "requests": 5,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            28
+          ],
+          "seconds": 0.9858963099999869,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 30,
+      "records": 21,
+      "mode": "embedded",
+      "transport": "mp4",
+      "media_bytes": 18199276,
+      "lookups": [
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 2424338,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            21
+          ],
+          "seconds": 0.8103143879999948,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 2436908,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            22
+          ],
+          "seconds": 0.7723188179999738,
+          "status": "passed"
+        },
+        {
+          "key": "r:000001",
+          "exact": true,
+          "bytes": 2451745,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10
+          ],
+          "seconds": 0.8850532949999774,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 2397583,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            17
+          ],
+          "seconds": 0.8165612249999867,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 2454888,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            25
+          ],
+          "seconds": 0.8240638099999842,
+          "status": "passed"
+        },
+        {
+          "key": "r:000015",
+          "exact": true,
+          "bytes": 2420774,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            24
+          ],
+          "seconds": 0.7685222480000107,
+          "status": "passed"
+        },
+        {
+          "key": "r:000006",
+          "exact": true,
+          "bytes": 2428947,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15
+          ],
+          "seconds": 0.7751458980000052,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 2394658,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            8,
+            29
+          ],
+          "seconds": 0.7721713549999549,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 2406307,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13
+          ],
+          "seconds": 0.7604820409999888,
+          "status": "passed"
+        },
+        {
+          "key": "r:000007",
+          "exact": true,
+          "bytes": 2394358,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16
+          ],
+          "seconds": 0.8004000800000313,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 2417232,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14
+          ],
+          "seconds": 0.7682093430000236,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 2412764,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            18
+          ],
+          "seconds": 0.7189502140000172,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 2444176,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            12
+          ],
+          "seconds": 0.7872138900000323,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 2458880,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11
+          ],
+          "seconds": 0.7538199979999831,
+          "status": "passed"
+        },
+        {
+          "key": "r:000011",
+          "exact": true,
+          "bytes": 2391447,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            20
+          ],
+          "seconds": 0.7123997980000354,
+          "status": "passed"
+        },
+        {
+          "key": "r:000018",
+          "exact": true,
+          "bytes": 2471184,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            27
+          ],
+          "seconds": 0.7675348430000213,
+          "status": "passed"
+        },
+        {
+          "key": "r:000000",
+          "exact": true,
+          "bytes": 2443384,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9
+          ],
+          "seconds": 0.7772789019999777,
+          "status": "passed"
+        },
+        {
+          "key": "r:000014",
+          "exact": true,
+          "bytes": 2442292,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            6,
+            23
+          ],
+          "seconds": 0.7711180449999802,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 2458291,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            26
+          ],
+          "seconds": 0.8244871260000082,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 2437261,
+          "requests": 9,
+          "segment_slots": [
+            0,
+            2,
+            7,
+            28
+          ],
+          "seconds": 0.8365799470000184,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 30,
+      "records": 21,
+      "mode": "hybrid",
+      "transport": "hls",
+      "media_bytes": 18653709,
+      "lookups": [
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 623258,
+          "requests": 3,
+          "segment_slots": [
+            21
+          ],
+          "seconds": 0.26008252600001924,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 629086,
+          "requests": 3,
+          "segment_slots": [
+            22
+          ],
+          "seconds": 0.26523132599999144,
+          "status": "passed"
+        },
+        {
+          "key": "r:000001",
+          "exact": true,
+          "bytes": 627770,
+          "requests": 3,
+          "segment_slots": [
+            10
+          ],
+          "seconds": 0.25179536799998914,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 615362,
+          "requests": 3,
+          "segment_slots": [
+            17
+          ],
+          "seconds": 0.25313714699996126,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 633222,
+          "requests": 3,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.2643559699999969,
+          "status": "passed"
+        },
+        {
+          "key": "r:000015",
+          "exact": true,
+          "bytes": 613482,
+          "requests": 3,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.25979784499998004,
+          "status": "passed"
+        },
+        {
+          "key": "r:000006",
+          "exact": true,
+          "bytes": 648826,
+          "requests": 3,
+          "segment_slots": [
+            15
+          ],
+          "seconds": 0.2676827550000098,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 611602,
+          "requests": 3,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.2501533700000209,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 625702,
+          "requests": 3,
+          "segment_slots": [
+            13
+          ],
+          "seconds": 0.2527992720000043,
+          "status": "passed"
+        },
+        {
+          "key": "r:000007",
+          "exact": true,
+          "bytes": 610850,
+          "requests": 3,
+          "segment_slots": [
+            16
+          ],
+          "seconds": 0.28141531900001837,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 634350,
+          "requests": 3,
+          "segment_slots": [
+            14
+          ],
+          "seconds": 0.24836722100002362,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 638110,
+          "requests": 3,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.25015711399998963,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 616114,
+          "requests": 3,
+          "segment_slots": [
+            12
+          ],
+          "seconds": 0.23768503099995542,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 642998,
+          "requests": 3,
+          "segment_slots": [
+            11
+          ],
+          "seconds": 0.2402165700000296,
+          "status": "passed"
+        },
+        {
+          "key": "r:000011",
+          "exact": true,
+          "bytes": 605022,
+          "requests": 3,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.24064379300000383,
+          "status": "passed"
+        },
+        {
+          "key": "r:000018",
+          "exact": true,
+          "bytes": 647322,
+          "requests": 3,
+          "segment_slots": [
+            27
+          ],
+          "seconds": 0.22615968300004852,
+          "status": "passed"
+        },
+        {
+          "key": "r:000000",
+          "exact": true,
+          "bytes": 621190,
+          "requests": 3,
+          "segment_slots": [
+            9
+          ],
+          "seconds": 0.22720001999999795,
+          "status": "passed"
+        },
+        {
+          "key": "r:000014",
+          "exact": true,
+          "bytes": 636042,
+          "requests": 3,
+          "segment_slots": [
+            23
+          ],
+          "seconds": 0.27320166099997323,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 643562,
+          "requests": 3,
+          "segment_slots": [
+            26
+          ],
+          "seconds": 0.24983978500000603,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 604270,
+          "requests": 3,
+          "segment_slots": [
+            28
+          ],
+          "seconds": 0.2273382000000197,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 30,
+      "records": 21,
+      "mode": "hybrid",
+      "transport": "mp4",
+      "media_bytes": 18171421,
+      "lookups": [
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 612159,
+          "requests": 7,
+          "segment_slots": [
+            21
+          ],
+          "seconds": 0.21542334600002278,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 619002,
+          "requests": 7,
+          "segment_slots": [
+            22
+          ],
+          "seconds": 0.216393155999981,
+          "status": "passed"
+        },
+        {
+          "key": "r:000001",
+          "exact": true,
+          "bytes": 617079,
+          "requests": 7,
+          "segment_slots": [
+            10
+          ],
+          "seconds": 0.2330753499999787,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 606399,
+          "requests": 7,
+          "segment_slots": [
+            17
+          ],
+          "seconds": 0.20798626999999215,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 626936,
+          "requests": 7,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.21169788299999936,
+          "status": "passed"
+        },
+        {
+          "key": "r:000015",
+          "exact": true,
+          "bytes": 606714,
+          "requests": 7,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.23470342899997831,
+          "status": "passed"
+        },
+        {
+          "key": "r:000006",
+          "exact": true,
+          "bytes": 633701,
+          "requests": 7,
+          "segment_slots": [
+            15
+          ],
+          "seconds": 0.21785968000000366,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 601863,
+          "requests": 7,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.2140818569999965,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 616367,
+          "requests": 7,
+          "segment_slots": [
+            13
+          ],
+          "seconds": 0.21258975500001043,
+          "status": "passed"
+        },
+        {
+          "key": "r:000007",
+          "exact": true,
+          "bytes": 605724,
+          "requests": 7,
+          "segment_slots": [
+            16
+          ],
+          "seconds": 0.23765855099998134,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 629581,
+          "requests": 7,
+          "segment_slots": [
+            14
+          ],
+          "seconds": 0.22235574499995892,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 629554,
+          "requests": 7,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.21220245500001056,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 607022,
+          "requests": 7,
+          "segment_slots": [
+            12
+          ],
+          "seconds": 0.2302881460000208,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 629591,
+          "requests": 7,
+          "segment_slots": [
+            11
+          ],
+          "seconds": 0.22317368900002066,
+          "status": "passed"
+        },
+        {
+          "key": "r:000011",
+          "exact": true,
+          "bytes": 602488,
+          "requests": 7,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.21019907999999532,
+          "status": "passed"
+        },
+        {
+          "key": "r:000018",
+          "exact": true,
+          "bytes": 646911,
+          "requests": 7,
+          "segment_slots": [
+            27
+          ],
+          "seconds": 0.22803263599996626,
+          "status": "passed"
+        },
+        {
+          "key": "r:000000",
+          "exact": true,
+          "bytes": 609163,
+          "requests": 7,
+          "segment_slots": [
+            9
+          ],
+          "seconds": 0.24591616300000396,
+          "status": "passed"
+        },
+        {
+          "key": "r:000014",
+          "exact": true,
+          "bytes": 633966,
+          "requests": 7,
+          "segment_slots": [
+            23
+          ],
+          "seconds": 0.22282366700000011,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 630002,
+          "requests": 7,
+          "segment_slots": [
+            26
+          ],
+          "seconds": 0.21292538199998035,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 599611,
+          "requests": 7,
+          "segment_slots": [
+            28
+          ],
+          "seconds": 0.23237237200004301,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 60,
+      "records": 44,
+      "mode": "external",
+      "transport": "hls",
+      "media_bytes": 35697809,
+      "lookups": [
+        {
+          "key": "r:000024",
+          "exact": true,
+          "bytes": 610057,
+          "requests": 3,
+          "segment_slots": [
+            40
+          ],
+          "seconds": 0.23202703200001906,
+          "status": "passed"
+        },
+        {
+          "key": "r:000026",
+          "exact": true,
+          "bytes": 629045,
+          "requests": 3,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.22761708299998418,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 647657,
+          "requests": 3,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.22879495699999097,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 611937,
+          "requests": 3,
+          "segment_slots": [
+            32
+          ],
+          "seconds": 0.2345532100000014,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 613253,
+          "requests": 3,
+          "segment_slots": [
+            48
+          ],
+          "seconds": 0.22666511699998182,
+          "status": "passed"
+        },
+        {
+          "key": "r:000031",
+          "exact": true,
+          "bytes": 639761,
+          "requests": 3,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.2551295229999937,
+          "status": "passed"
+        },
+        {
+          "key": "r:000025",
+          "exact": true,
+          "bytes": 613441,
+          "requests": 3,
+          "segment_slots": [
+            41
+          ],
+          "seconds": 0.2281212880000112,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 634873,
+          "requests": 3,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.22674466199998733,
+          "status": "passed"
+        },
+        {
+          "key": "r:000030",
+          "exact": true,
+          "bytes": 631113,
+          "requests": 3,
+          "segment_slots": [
+            46
+          ],
+          "seconds": 0.22773709199998393,
+          "status": "passed"
+        },
+        {
+          "key": "r:000022",
+          "exact": true,
+          "bytes": 641453,
+          "requests": 3,
+          "segment_slots": [
+            38
+          ],
+          "seconds": 0.23860184299996945,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 617389,
+          "requests": 3,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.22097083599999223,
+          "status": "passed"
+        },
+        {
+          "key": "r:000039",
+          "exact": true,
+          "bytes": 646341,
+          "requests": 3,
+          "segment_slots": [
+            55
+          ],
+          "seconds": 0.23292118999995637,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 625473,
+          "requests": 3,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.22453696799999534,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 636565,
+          "requests": 3,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.2539059430000066,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 617013,
+          "requests": 3,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.22031357700006993,
+          "status": "passed"
+        },
+        {
+          "key": "r:000043",
+          "exact": true,
+          "bytes": 633557,
+          "requests": 3,
+          "segment_slots": [
+            59
+          ],
+          "seconds": 0.2268208840000625,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 653485,
+          "requests": 3,
+          "segment_slots": [
+            19
+          ],
+          "seconds": 0.23190373399995678,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 614569,
+          "requests": 3,
+          "segment_slots": [
+            52
+          ],
+          "seconds": 0.2196537449999596,
+          "status": "passed"
+        },
+        {
+          "key": "r:000037",
+          "exact": true,
+          "bytes": 609681,
+          "requests": 3,
+          "segment_slots": [
+            53
+          ],
+          "seconds": 0.22851450999996814,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 629421,
+          "requests": 3,
+          "segment_slots": [
+            54
+          ],
+          "seconds": 0.22932996999998068,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 60,
+      "records": 44,
+      "mode": "external",
+      "transport": "mp4",
+      "media_bytes": 34740744,
+      "lookups": [
+        {
+          "key": "r:000024",
+          "exact": true,
+          "bytes": 615329,
+          "requests": 7,
+          "segment_slots": [
+            40
+          ],
+          "seconds": 0.3345985189999965,
+          "status": "passed"
+        },
+        {
+          "key": "r:000026",
+          "exact": true,
+          "bytes": 624409,
+          "requests": 7,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.30632259100002557,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 631628,
+          "requests": 7,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.29854641899999024,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 623632,
+          "requests": 7,
+          "segment_slots": [
+            32
+          ],
+          "seconds": 0.3173762789999728,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 618217,
+          "requests": 7,
+          "segment_slots": [
+            48
+          ],
+          "seconds": 0.3273363139999219,
+          "status": "passed"
+        },
+        {
+          "key": "r:000031",
+          "exact": true,
+          "bytes": 636534,
+          "requests": 7,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.30003965499997776,
+          "status": "passed"
+        },
+        {
+          "key": "r:000025",
+          "exact": true,
+          "bytes": 613238,
+          "requests": 7,
+          "segment_slots": [
+            41
+          ],
+          "seconds": 0.283674847000043,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 638070,
+          "requests": 7,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.3141156619999492,
+          "status": "passed"
+        },
+        {
+          "key": "r:000030",
+          "exact": true,
+          "bytes": 627782,
+          "requests": 7,
+          "segment_slots": [
+            46
+          ],
+          "seconds": 0.28522808999991867,
+          "status": "passed"
+        },
+        {
+          "key": "r:000022",
+          "exact": true,
+          "bytes": 638228,
+          "requests": 7,
+          "segment_slots": [
+            38
+          ],
+          "seconds": 0.2894621659999075,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 616494,
+          "requests": 7,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.30497268400006305,
+          "status": "passed"
+        },
+        {
+          "key": "r:000039",
+          "exact": true,
+          "bytes": 638364,
+          "requests": 7,
+          "segment_slots": [
+            55
+          ],
+          "seconds": 0.2924670639999931,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 625090,
+          "requests": 7,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.2893069460000106,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 638451,
+          "requests": 7,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.29015721999996913,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 611996,
+          "requests": 7,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.3170946449999974,
+          "status": "passed"
+        },
+        {
+          "key": "r:000043",
+          "exact": true,
+          "bytes": 630147,
+          "requests": 7,
+          "segment_slots": [
+            59
+          ],
+          "seconds": 0.30268559000001005,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 649343,
+          "requests": 7,
+          "segment_slots": [
+            19
+          ],
+          "seconds": 0.3176797710000301,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 613912,
+          "requests": 7,
+          "segment_slots": [
+            52
+          ],
+          "seconds": 0.31866095199995925,
+          "status": "passed"
+        },
+        {
+          "key": "r:000037",
+          "exact": true,
+          "bytes": 607356,
+          "requests": 7,
+          "segment_slots": [
+            53
+          ],
+          "seconds": 0.2812988900000164,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 625088,
+          "requests": 7,
+          "segment_slots": [
+            54
+          ],
+          "seconds": 0.28292498300004354,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 60,
+      "records": 44,
+      "mode": "embedded",
+      "transport": "hls",
+      "media_bytes": 37313293,
+      "lookups": [
+        {
+          "key": "r:000024",
+          "exact": true,
+          "bytes": 3117033,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            40
+          ],
+          "seconds": 1.1473931369999946,
+          "status": "passed"
+        },
+        {
+          "key": "r:000026",
+          "exact": true,
+          "bytes": 3140157,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            42
+          ],
+          "seconds": 1.1445686019999357,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 3115905,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            5,
+            18
+          ],
+          "seconds": 1.1628708780000352,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 3110077,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            32
+          ],
+          "seconds": 1.0874834229999806,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 3069845,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            48
+          ],
+          "seconds": 1.1235270990000572,
+          "status": "passed"
+        },
+        {
+          "key": "r:000031",
+          "exact": true,
+          "bytes": 3081501,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            47
+          ],
+          "seconds": 1.1157671720000053,
+          "status": "passed"
+        },
+        {
+          "key": "r:000025",
+          "exact": true,
+          "bytes": 3128313,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            41
+          ],
+          "seconds": 1.1047360019999815,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 3135645,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            35
+          ],
+          "seconds": 1.1210723660000212,
+          "status": "passed"
+        },
+        {
+          "key": "r:000030",
+          "exact": true,
+          "bytes": 3074733,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            46
+          ],
+          "seconds": 1.2099463910000168,
+          "status": "passed"
+        },
+        {
+          "key": "r:000022",
+          "exact": true,
+          "bytes": 3143917,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            38
+          ],
+          "seconds": 1.145513694999977,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 3101805,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            29
+          ],
+          "seconds": 1.0831175389999999,
+          "status": "passed"
+        },
+        {
+          "key": "r:000039",
+          "exact": true,
+          "bytes": 3102933,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            55
+          ],
+          "seconds": 1.0924231399999371,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 3143165,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            24
+          ],
+          "seconds": 1.1786694620000162,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 3153505,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            25
+          ],
+          "seconds": 1.1816230830000904,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 3117597,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            20
+          ],
+          "seconds": 1.1286111640000627,
+          "status": "passed"
+        },
+        {
+          "key": "r:000043",
+          "exact": true,
+          "bytes": 3111205,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            59
+          ],
+          "seconds": 1.155010238999921,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 3127185,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            5,
+            19
+          ],
+          "seconds": 1.173601883999936,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 3076425,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            52
+          ],
+          "seconds": 1.1379531590000624,
+          "status": "passed"
+        },
+        {
+          "key": "r:000037",
+          "exact": true,
+          "bytes": 3076425,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            53
+          ],
+          "seconds": 1.0949974330000032,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 3092969,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            54
+          ],
+          "seconds": 1.1539776019999408,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 60,
+      "records": 44,
+      "mode": "embedded",
+      "transport": "mp4",
+      "media_bytes": 36336368,
+      "lookups": [
+        {
+          "key": "r:000024",
+          "exact": true,
+          "bytes": 3059571,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            40
+          ],
+          "seconds": 1.1404091609999796,
+          "status": "passed"
+        },
+        {
+          "key": "r:000026",
+          "exact": true,
+          "bytes": 3069613,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            42
+          ],
+          "seconds": 1.1497956849999582,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 3051250,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            5,
+            18
+          ],
+          "seconds": 1.118125501999998,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 3043553,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            32
+          ],
+          "seconds": 1.0649642370000265,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 3014075,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            48
+          ],
+          "seconds": 1.1269052020001027,
+          "status": "passed"
+        },
+        {
+          "key": "r:000031",
+          "exact": true,
+          "bytes": 3012966,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            47
+          ],
+          "seconds": 1.07877191700004,
+          "status": "passed"
+        },
+        {
+          "key": "r:000025",
+          "exact": true,
+          "bytes": 3056312,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            41
+          ],
+          "seconds": 1.047445529000015,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 3069394,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            35
+          ],
+          "seconds": 1.0696921229999816,
+          "status": "passed"
+        },
+        {
+          "key": "r:000030",
+          "exact": true,
+          "bytes": 3015637,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            46
+          ],
+          "seconds": 1.091979662999961,
+          "status": "passed"
+        },
+        {
+          "key": "r:000022",
+          "exact": true,
+          "bytes": 3083767,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            38
+          ],
+          "seconds": 1.159079807000012,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 3041800,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            29
+          ],
+          "seconds": 1.169106936999924,
+          "status": "passed"
+        },
+        {
+          "key": "r:000039",
+          "exact": true,
+          "bytes": 3043997,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            55
+          ],
+          "seconds": 1.1135889030000499,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 3077390,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            24
+          ],
+          "seconds": 1.1696820379999053,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 3082405,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            25
+          ],
+          "seconds": 1.1526335300000028,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 3047869,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            20
+          ],
+          "seconds": 1.1479296339999792,
+          "status": "passed"
+        },
+        {
+          "key": "r:000043",
+          "exact": true,
+          "bytes": 3043755,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            59
+          ],
+          "seconds": 1.179650133999985,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 3069800,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            5,
+            19
+          ],
+          "seconds": 1.1377633380000134,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 3019424,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            52
+          ],
+          "seconds": 1.0894843039999387,
+          "status": "passed"
+        },
+        {
+          "key": "r:000037",
+          "exact": true,
+          "bytes": 3016732,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            53
+          ],
+          "seconds": 1.105548802000044,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 3037680,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            54
+          ],
+          "seconds": 1.1459877130000677,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 60,
+      "records": 44,
+      "mode": "hybrid",
+      "transport": "hls",
+      "media_bytes": 37335101,
+      "lookups": [
+        {
+          "key": "r:000024",
+          "exact": true,
+          "bytes": 611371,
+          "requests": 3,
+          "segment_slots": [
+            40
+          ],
+          "seconds": 0.245541204999995,
+          "status": "passed"
+        },
+        {
+          "key": "r:000026",
+          "exact": true,
+          "bytes": 631487,
+          "requests": 3,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.2493010890000278,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 636375,
+          "requests": 3,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.22951059299998633,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 619267,
+          "requests": 3,
+          "segment_slots": [
+            32
+          ],
+          "seconds": 0.24052165799992054,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 618139,
+          "requests": 3,
+          "segment_slots": [
+            48
+          ],
+          "seconds": 0.23809345600000142,
+          "status": "passed"
+        },
+        {
+          "key": "r:000031",
+          "exact": true,
+          "bytes": 637503,
+          "requests": 3,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.2714980829999831,
+          "status": "passed"
+        },
+        {
+          "key": "r:000025",
+          "exact": true,
+          "bytes": 608927,
+          "requests": 3,
+          "segment_slots": [
+            41
+          ],
+          "seconds": 0.2623927160000221,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 635247,
+          "requests": 3,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.261216314999956,
+          "status": "passed"
+        },
+        {
+          "key": "r:000030",
+          "exact": true,
+          "bytes": 633179,
+          "requests": 3,
+          "segment_slots": [
+            46
+          ],
+          "seconds": 0.26112320400000044,
+          "status": "passed"
+        },
+        {
+          "key": "r:000022",
+          "exact": true,
+          "bytes": 643707,
+          "requests": 3,
+          "segment_slots": [
+            38
+          ],
+          "seconds": 0.26498957500007236,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 617575,
+          "requests": 3,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.25641715699998713,
+          "status": "passed"
+        },
+        {
+          "key": "r:000039",
+          "exact": true,
+          "bytes": 646527,
+          "requests": 3,
+          "segment_slots": [
+            55
+          ],
+          "seconds": 0.25837769299994306,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 628667,
+          "requests": 3,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.24337076599999818,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 636939,
+          "requests": 3,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.27026595400002407,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 608363,
+          "requests": 3,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.24730246799992983,
+          "status": "passed"
+        },
+        {
+          "key": "r:000043",
+          "exact": true,
+          "bytes": 633367,
+          "requests": 3,
+          "segment_slots": [
+            59
+          ],
+          "seconds": 0.2520071610000514,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 653107,
+          "requests": 3,
+          "segment_slots": [
+            19
+          ],
+          "seconds": 0.23703754099994967,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 619831,
+          "requests": 3,
+          "segment_slots": [
+            52
+          ],
+          "seconds": 0.24640246199999183,
+          "status": "passed"
+        },
+        {
+          "key": "r:000037",
+          "exact": true,
+          "bytes": 613815,
+          "requests": 3,
+          "segment_slots": [
+            53
+          ],
+          "seconds": 0.23216600999990078,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 629607,
+          "requests": 3,
+          "segment_slots": [
+            54
+          ],
+          "seconds": 0.25111014399999476,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 60,
+      "records": 44,
+      "mode": "hybrid",
+      "transport": "mp4",
+      "media_bytes": 36322767,
+      "lookups": [
+        {
+          "key": "r:000024",
+          "exact": true,
+          "bytes": 609766,
+          "requests": 7,
+          "segment_slots": [
+            40
+          ],
+          "seconds": 0.3636092810000946,
+          "status": "passed"
+        },
+        {
+          "key": "r:000026",
+          "exact": true,
+          "bytes": 627947,
+          "requests": 7,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.3365530190000072,
+          "status": "passed"
+        },
+        {
+          "key": "r:000002",
+          "exact": true,
+          "bytes": 635197,
+          "requests": 7,
+          "segment_slots": [
+            18
+          ],
+          "seconds": 0.3210909439999341,
+          "status": "passed"
+        },
+        {
+          "key": "r:000016",
+          "exact": true,
+          "bytes": 619006,
+          "requests": 7,
+          "segment_slots": [
+            32
+          ],
+          "seconds": 0.3254478090000248,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 621364,
+          "requests": 7,
+          "segment_slots": [
+            48
+          ],
+          "seconds": 0.3474436200000355,
+          "status": "passed"
+        },
+        {
+          "key": "r:000031",
+          "exact": true,
+          "bytes": 638311,
+          "requests": 7,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.3270069129999911,
+          "status": "passed"
+        },
+        {
+          "key": "r:000025",
+          "exact": true,
+          "bytes": 620805,
+          "requests": 7,
+          "segment_slots": [
+            41
+          ],
+          "seconds": 0.3164707669999416,
+          "status": "passed"
+        },
+        {
+          "key": "r:000019",
+          "exact": true,
+          "bytes": 637675,
+          "requests": 7,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.3426490169999852,
+          "status": "passed"
+        },
+        {
+          "key": "r:000030",
+          "exact": true,
+          "bytes": 630543,
+          "requests": 7,
+          "segment_slots": [
+            46
+          ],
+          "seconds": 0.3218629890000102,
+          "status": "passed"
+        },
+        {
+          "key": "r:000022",
+          "exact": true,
+          "bytes": 641579,
+          "requests": 7,
+          "segment_slots": [
+            38
+          ],
+          "seconds": 0.3298386540000138,
+          "status": "passed"
+        },
+        {
+          "key": "r:000013",
+          "exact": true,
+          "bytes": 616417,
+          "requests": 7,
+          "segment_slots": [
+            29
+          ],
+          "seconds": 0.34493877900001735,
+          "status": "passed"
+        },
+        {
+          "key": "r:000039",
+          "exact": true,
+          "bytes": 643036,
+          "requests": 7,
+          "segment_slots": [
+            55
+          ],
+          "seconds": 0.3171591070000659,
+          "status": "passed"
+        },
+        {
+          "key": "r:000008",
+          "exact": true,
+          "bytes": 628420,
+          "requests": 7,
+          "segment_slots": [
+            24
+          ],
+          "seconds": 0.3162048600000844,
+          "status": "passed"
+        },
+        {
+          "key": "r:000009",
+          "exact": true,
+          "bytes": 633156,
+          "requests": 7,
+          "segment_slots": [
+            25
+          ],
+          "seconds": 0.3253320140000824,
+          "status": "passed"
+        },
+        {
+          "key": "r:000004",
+          "exact": true,
+          "bytes": 615532,
+          "requests": 7,
+          "segment_slots": [
+            20
+          ],
+          "seconds": 0.34120810499996423,
+          "status": "passed"
+        },
+        {
+          "key": "r:000043",
+          "exact": true,
+          "bytes": 634592,
+          "requests": 7,
+          "segment_slots": [
+            59
+          ],
+          "seconds": 0.34586397399993984,
+          "status": "passed"
+        },
+        {
+          "key": "r:000003",
+          "exact": true,
+          "bytes": 651993,
+          "requests": 7,
+          "segment_slots": [
+            19
+          ],
+          "seconds": 0.32843111700003647,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 615786,
+          "requests": 7,
+          "segment_slots": [
+            52
+          ],
+          "seconds": 0.32704495699999825,
+          "status": "passed"
+        },
+        {
+          "key": "r:000037",
+          "exact": true,
+          "bytes": 613097,
+          "requests": 7,
+          "segment_slots": [
+            53
+          ],
+          "seconds": 0.2972532219999948,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 629161,
+          "requests": 7,
+          "segment_slots": [
+            54
+          ],
+          "seconds": 0.31749242299997604,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 120,
+      "records": 90,
+      "mode": "external",
+      "transport": "hls",
+      "media_bytes": 71601525,
+      "lookups": [
+        {
+          "key": "r:000049",
+          "exact": true,
+          "bytes": 663946,
+          "requests": 3,
+          "segment_slots": [
+            79
+          ],
+          "seconds": 0.25307683500000167,
+          "status": "passed"
+        },
+        {
+          "key": "r:000053",
+          "exact": true,
+          "bytes": 656050,
+          "requests": 3,
+          "segment_slots": [
+            83
+          ],
+          "seconds": 0.24263667499997155,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 648342,
+          "requests": 3,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.2565797070000144,
+          "status": "passed"
+        },
+        {
+          "key": "r:000033",
+          "exact": true,
+          "bytes": 659622,
+          "requests": 3,
+          "segment_slots": [
+            63
+          ],
+          "seconds": 0.25023338100004366,
+          "status": "passed"
+        },
+        {
+          "key": "r:000065",
+          "exact": true,
+          "bytes": 650222,
+          "requests": 3,
+          "segment_slots": [
+            95
+          ],
+          "seconds": 0.2374678359999507,
+          "status": "passed"
+        },
+        {
+          "key": "r:000062",
+          "exact": true,
+          "bytes": 627850,
+          "requests": 3,
+          "segment_slots": [
+            92
+          ],
+          "seconds": 0.23385392300008334,
+          "status": "passed"
+        },
+        {
+          "key": "r:000051",
+          "exact": true,
+          "bytes": 632550,
+          "requests": 3,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.24490896700001485,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 616570,
+          "requests": 3,
+          "segment_slots": [
+            68
+          ],
+          "seconds": 0.26464213399992786,
+          "status": "passed"
+        },
+        {
+          "key": "r:000061",
+          "exact": true,
+          "bytes": 665450,
+          "requests": 3,
+          "segment_slots": [
+            91
+          ],
+          "seconds": 0.2606900520000863,
+          "status": "passed"
+        },
+        {
+          "key": "r:000045",
+          "exact": true,
+          "bytes": 656050,
+          "requests": 3,
+          "segment_slots": [
+            75
+          ],
+          "seconds": 0.26589251899997635,
+          "status": "passed"
+        },
+        {
+          "key": "r:000074",
+          "exact": true,
+          "bytes": 625218,
+          "requests": 3,
+          "segment_slots": [
+            104
+          ],
+          "seconds": 0.2486983290000353,
+          "status": "passed"
+        },
+        {
+          "key": "r:000027",
+          "exact": true,
+          "bytes": 631046,
+          "requests": 3,
+          "segment_slots": [
+            57
+          ],
+          "seconds": 0.23292636100006803,
+          "status": "passed"
+        },
+        {
+          "key": "r:000064",
+          "exact": true,
+          "bytes": 642702,
+          "requests": 3,
+          "segment_slots": [
+            94
+          ],
+          "seconds": 0.23859477199994217,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 649094,
+          "requests": 3,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.2481992430000446,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 636686,
+          "requests": 3,
+          "segment_slots": [
+            66
+          ],
+          "seconds": 0.24641424100002496,
+          "status": "passed"
+        },
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 638566,
+          "requests": 3,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.2657928719999063,
+          "status": "passed"
+        },
+        {
+          "key": "r:000079",
+          "exact": true,
+          "bytes": 641950,
+          "requests": 3,
+          "segment_slots": [
+            109
+          ],
+          "seconds": 0.253867911000043,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 643078,
+          "requests": 3,
+          "segment_slots": [
+            62
+          ],
+          "seconds": 0.24001344800001334,
+          "status": "passed"
+        },
+        {
+          "key": "r:000068",
+          "exact": true,
+          "bytes": 652478,
+          "requests": 3,
+          "segment_slots": [
+            98
+          ],
+          "seconds": 0.25315261599996575,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 651350,
+          "requests": 3,
+          "segment_slots": [
+            107
+          ],
+          "seconds": 0.24047880499995244,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 120,
+      "records": 90,
+      "mode": "external",
+      "transport": "mp4",
+      "media_bytes": 69720456,
+      "lookups": [
+        {
+          "key": "r:000049",
+          "exact": true,
+          "bytes": 673332,
+          "requests": 7,
+          "segment_slots": [
+            79
+          ],
+          "seconds": 0.4547722029999477,
+          "status": "passed"
+        },
+        {
+          "key": "r:000053",
+          "exact": true,
+          "bytes": 674605,
+          "requests": 7,
+          "segment_slots": [
+            83
+          ],
+          "seconds": 0.47430145399994217,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 663733,
+          "requests": 7,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.45113411099998757,
+          "status": "passed"
+        },
+        {
+          "key": "r:000033",
+          "exact": true,
+          "bytes": 678720,
+          "requests": 7,
+          "segment_slots": [
+            63
+          ],
+          "seconds": 0.49297650400001203,
+          "status": "passed"
+        },
+        {
+          "key": "r:000065",
+          "exact": true,
+          "bytes": 665638,
+          "requests": 7,
+          "segment_slots": [
+            95
+          ],
+          "seconds": 0.4619494859999804,
+          "status": "passed"
+        },
+        {
+          "key": "r:000062",
+          "exact": true,
+          "bytes": 639648,
+          "requests": 7,
+          "segment_slots": [
+            92
+          ],
+          "seconds": 0.4786340690000088,
+          "status": "passed"
+        },
+        {
+          "key": "r:000051",
+          "exact": true,
+          "bytes": 644923,
+          "requests": 7,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.44778957999994873,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 634760,
+          "requests": 7,
+          "segment_slots": [
+            68
+          ],
+          "seconds": 0.43965635699998984,
+          "status": "passed"
+        },
+        {
+          "key": "r:000061",
+          "exact": true,
+          "bytes": 675970,
+          "requests": 7,
+          "segment_slots": [
+            91
+          ],
+          "seconds": 0.48967057200002273,
+          "status": "passed"
+        },
+        {
+          "key": "r:000045",
+          "exact": true,
+          "bytes": 671438,
+          "requests": 7,
+          "segment_slots": [
+            75
+          ],
+          "seconds": 0.43876264400000764,
+          "status": "passed"
+        },
+        {
+          "key": "r:000074",
+          "exact": true,
+          "bytes": 633949,
+          "requests": 7,
+          "segment_slots": [
+            104
+          ],
+          "seconds": 0.44578014299997903,
+          "status": "passed"
+        },
+        {
+          "key": "r:000027",
+          "exact": true,
+          "bytes": 646504,
+          "requests": 7,
+          "segment_slots": [
+            57
+          ],
+          "seconds": 0.4982712300000003,
+          "status": "passed"
+        },
+        {
+          "key": "r:000064",
+          "exact": true,
+          "bytes": 654462,
+          "requests": 7,
+          "segment_slots": [
+            94
+          ],
+          "seconds": 0.4466045720000693,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 663560,
+          "requests": 7,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.4467832580000959,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 653650,
+          "requests": 7,
+          "segment_slots": [
+            66
+          ],
+          "seconds": 0.4455337999999074,
+          "status": "passed"
+        },
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 651804,
+          "requests": 7,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.46397358599995187,
+          "status": "passed"
+        },
+        {
+          "key": "r:000079",
+          "exact": true,
+          "bytes": 651393,
+          "requests": 7,
+          "segment_slots": [
+            109
+          ],
+          "seconds": 0.42584472199996526,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 658013,
+          "requests": 7,
+          "segment_slots": [
+            62
+          ],
+          "seconds": 0.43438779900009195,
+          "status": "passed"
+        },
+        {
+          "key": "r:000068",
+          "exact": true,
+          "bytes": 668610,
+          "requests": 7,
+          "segment_slots": [
+            98
+          ],
+          "seconds": 0.4539069869999821,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 659993,
+          "requests": 7,
+          "segment_slots": [
+            107
+          ],
+          "seconds": 0.4323332429999027,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 120,
+      "records": 90,
+      "mode": "embedded",
+      "transport": "hls",
+      "media_bytes": 74625881,
+      "lookups": [
+        {
+          "key": "r:000049",
+          "exact": true,
+          "bytes": 3133241,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            19,
+            79
+          ],
+          "seconds": 1.1037930629998982,
+          "status": "passed"
+        },
+        {
+          "key": "r:000053",
+          "exact": true,
+          "bytes": 3095077,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            20,
+            83
+          ],
+          "seconds": 1.112259559999984,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 3120269,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            35
+          ],
+          "seconds": 1.1419948329998988,
+          "status": "passed"
+        },
+        {
+          "key": "r:000033",
+          "exact": true,
+          "bytes": 3141889,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            63
+          ],
+          "seconds": 1.1594949620000534,
+          "status": "passed"
+        },
+        {
+          "key": "r:000065",
+          "exact": true,
+          "bytes": 3108801,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            23,
+            95
+          ],
+          "seconds": 1.2067758500000991,
+          "status": "passed"
+        },
+        {
+          "key": "r:000062",
+          "exact": true,
+          "bytes": 3082481,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            92
+          ],
+          "seconds": 1.2307817639999712,
+          "status": "passed"
+        },
+        {
+          "key": "r:000051",
+          "exact": true,
+          "bytes": 3112937,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            19,
+            81
+          ],
+          "seconds": 1.2049804109999513,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 3064621,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16,
+            68
+          ],
+          "seconds": 1.1905149169999731,
+          "status": "passed"
+        },
+        {
+          "key": "r:000061",
+          "exact": true,
+          "bytes": 3114065,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            91
+          ],
+          "seconds": 1.1372522719999552,
+          "status": "passed"
+        },
+        {
+          "key": "r:000045",
+          "exact": true,
+          "bytes": 3114065,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            18,
+            75
+          ],
+          "seconds": 1.1740938780000079,
+          "status": "passed"
+        },
+        {
+          "key": "r:000074",
+          "exact": true,
+          "bytes": 3077029,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            25,
+            104
+          ],
+          "seconds": 1.1307637389999172,
+          "status": "passed"
+        },
+        {
+          "key": "r:000027",
+          "exact": true,
+          "bytes": 3121773,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            13,
+            57
+          ],
+          "seconds": 1.1263688320000256,
+          "status": "passed"
+        },
+        {
+          "key": "r:000064",
+          "exact": true,
+          "bytes": 3102033,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            23,
+            94
+          ],
+          "seconds": 1.1373475599999665,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 3155801,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            47
+          ],
+          "seconds": 1.1830328360000522,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 3082669,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16,
+            66
+          ],
+          "seconds": 1.1649774070000376,
+          "status": "passed"
+        },
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 3130045,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            42
+          ],
+          "seconds": 1.1873286460000827,
+          "status": "passed"
+        },
+        {
+          "key": "r:000079",
+          "exact": true,
+          "bytes": 3109365,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            26,
+            109
+          ],
+          "seconds": 1.222859824000011,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 3131737,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            62
+          ],
+          "seconds": 1.2009312909999608,
+          "status": "passed"
+        },
+        {
+          "key": "r:000068",
+          "exact": true,
+          "bytes": 3098461,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            24,
+            98
+          ],
+          "seconds": 1.10696089999999,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 3120645,
+          "requests": 6,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            26,
+            107
+          ],
+          "seconds": 1.1354977959999815,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 120,
+      "records": 90,
+      "mode": "embedded",
+      "transport": "mp4",
+      "media_bytes": 72719684,
+      "lookups": [
+        {
+          "key": "r:000049",
+          "exact": true,
+          "bytes": 3081712,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            19,
+            79
+          ],
+          "seconds": 1.166735946000017,
+          "status": "passed"
+        },
+        {
+          "key": "r:000053",
+          "exact": true,
+          "bytes": 3044110,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            20,
+            83
+          ],
+          "seconds": 1.176180631999955,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 3083606,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            35
+          ],
+          "seconds": 1.2066843490000565,
+          "status": "passed"
+        },
+        {
+          "key": "r:000033",
+          "exact": true,
+          "bytes": 3089816,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            63
+          ],
+          "seconds": 1.2571694609999895,
+          "status": "passed"
+        },
+        {
+          "key": "r:000065",
+          "exact": true,
+          "bytes": 3067955,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            23,
+            95
+          ],
+          "seconds": 1.2589527009999983,
+          "status": "passed"
+        },
+        {
+          "key": "r:000062",
+          "exact": true,
+          "bytes": 3047982,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            92
+          ],
+          "seconds": 1.2578932710000572,
+          "status": "passed"
+        },
+        {
+          "key": "r:000051",
+          "exact": true,
+          "bytes": 3064021,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            19,
+            81
+          ],
+          "seconds": 1.2626642939999329,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 3014405,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16,
+            68
+          ],
+          "seconds": 1.278360695999936,
+          "status": "passed"
+        },
+        {
+          "key": "r:000061",
+          "exact": true,
+          "bytes": 3082971,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            91
+          ],
+          "seconds": 1.2582974330000525,
+          "status": "passed"
+        },
+        {
+          "key": "r:000045",
+          "exact": true,
+          "bytes": 3070311,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            18,
+            75
+          ],
+          "seconds": 1.2878899459999502,
+          "status": "passed"
+        },
+        {
+          "key": "r:000074",
+          "exact": true,
+          "bytes": 3036916,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            25,
+            104
+          ],
+          "seconds": 1.4654737459999296,
+          "status": "passed"
+        },
+        {
+          "key": "r:000027",
+          "exact": true,
+          "bytes": 3075909,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            13,
+            57
+          ],
+          "seconds": 1.3198090869999533,
+          "status": "passed"
+        },
+        {
+          "key": "r:000064",
+          "exact": true,
+          "bytes": 3062513,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            23,
+            94
+          ],
+          "seconds": 1.242973505000009,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 3115999,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            47
+          ],
+          "seconds": 1.3046159680000073,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 3026394,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16,
+            66
+          ],
+          "seconds": 1.2829088979999597,
+          "status": "passed"
+        },
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 3089742,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            42
+          ],
+          "seconds": 1.2791309129999036,
+          "status": "passed"
+        },
+        {
+          "key": "r:000079",
+          "exact": true,
+          "bytes": 3061482,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            26,
+            109
+          ],
+          "seconds": 1.351572608999959,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 3076311,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            62
+          ],
+          "seconds": 1.326680013999976,
+          "status": "passed"
+        },
+        {
+          "key": "r:000068",
+          "exact": true,
+          "bytes": 3050817,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            24,
+            98
+          ],
+          "seconds": 1.3835896599999842,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 3071312,
+          "requests": 10,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            26,
+            107
+          ],
+          "seconds": 1.325600312000006,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 120,
+      "records": 90,
+      "mode": "hybrid",
+      "transport": "hls",
+      "media_bytes": 74659157,
+      "lookups": [
+        {
+          "key": "r:000049",
+          "exact": true,
+          "bytes": 656988,
+          "requests": 3,
+          "segment_slots": [
+            79
+          ],
+          "seconds": 0.2604315350000661,
+          "status": "passed"
+        },
+        {
+          "key": "r:000053",
+          "exact": true,
+          "bytes": 650972,
+          "requests": 3,
+          "segment_slots": [
+            83
+          ],
+          "seconds": 0.25805264399991756,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 644204,
+          "requests": 3,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.2512162409999519,
+          "status": "passed"
+        },
+        {
+          "key": "r:000033",
+          "exact": true,
+          "bytes": 654920,
+          "requests": 3,
+          "segment_slots": [
+            63
+          ],
+          "seconds": 0.25466117999997095,
+          "status": "passed"
+        },
+        {
+          "key": "r:000065",
+          "exact": true,
+          "bytes": 647588,
+          "requests": 3,
+          "segment_slots": [
+            95
+          ],
+          "seconds": 0.2585842189999994,
+          "status": "passed"
+        },
+        {
+          "key": "r:000062",
+          "exact": true,
+          "bytes": 625028,
+          "requests": 3,
+          "segment_slots": [
+            92
+          ],
+          "seconds": 0.261424007999949,
+          "status": "passed"
+        },
+        {
+          "key": "r:000051",
+          "exact": true,
+          "bytes": 632924,
+          "requests": 3,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.2633076430000756,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 624840,
+          "requests": 3,
+          "segment_slots": [
+            68
+          ],
+          "seconds": 0.25271020299999236,
+          "status": "passed"
+        },
+        {
+          "key": "r:000061",
+          "exact": true,
+          "bytes": 657928,
+          "requests": 3,
+          "segment_slots": [
+            91
+          ],
+          "seconds": 0.24462330599999405,
+          "status": "passed"
+        },
+        {
+          "key": "r:000045",
+          "exact": true,
+          "bytes": 662252,
+          "requests": 3,
+          "segment_slots": [
+            75
+          ],
+          "seconds": 0.24238852999997107,
+          "status": "passed"
+        },
+        {
+          "key": "r:000074",
+          "exact": true,
+          "bytes": 621644,
+          "requests": 3,
+          "segment_slots": [
+            104
+          ],
+          "seconds": 0.23972859999992124,
+          "status": "passed"
+        },
+        {
+          "key": "r:000027",
+          "exact": true,
+          "bytes": 630668,
+          "requests": 3,
+          "segment_slots": [
+            57
+          ],
+          "seconds": 0.24182641999993848,
+          "status": "passed"
+        },
+        {
+          "key": "r:000064",
+          "exact": true,
+          "bytes": 642700,
+          "requests": 3,
+          "segment_slots": [
+            94
+          ],
+          "seconds": 0.24395888100002594,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 645144,
+          "requests": 3,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.23737308799991297,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 635744,
+          "requests": 3,
+          "segment_slots": [
+            66
+          ],
+          "seconds": 0.267885189000026,
+          "status": "passed"
+        },
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 644768,
+          "requests": 3,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.23712834599996313,
+          "status": "passed"
+        },
+        {
+          "key": "r:000079",
+          "exact": true,
+          "bytes": 636308,
+          "requests": 3,
+          "segment_slots": [
+            109
+          ],
+          "seconds": 0.26006313699997463,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 650972,
+          "requests": 3,
+          "segment_slots": [
+            62
+          ],
+          "seconds": 0.24749758699999802,
+          "status": "passed"
+        },
+        {
+          "key": "r:000068",
+          "exact": true,
+          "bytes": 651724,
+          "requests": 3,
+          "segment_slots": [
+            98
+          ],
+          "seconds": 0.2539733159999287,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 647776,
+          "requests": 3,
+          "segment_slots": [
+            107
+          ],
+          "seconds": 0.25308255299989924,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 120,
+      "records": 90,
+      "mode": "hybrid",
+      "transport": "mp4",
+      "media_bytes": 72701357,
+      "lookups": [
+        {
+          "key": "r:000049",
+          "exact": true,
+          "bytes": 670795,
+          "requests": 7,
+          "segment_slots": [
+            79
+          ],
+          "seconds": 0.4445352660000026,
+          "status": "passed"
+        },
+        {
+          "key": "r:000053",
+          "exact": true,
+          "bytes": 664762,
+          "requests": 7,
+          "segment_slots": [
+            83
+          ],
+          "seconds": 0.4830401960000472,
+          "status": "passed"
+        },
+        {
+          "key": "r:000005",
+          "exact": true,
+          "bytes": 663188,
+          "requests": 7,
+          "segment_slots": [
+            35
+          ],
+          "seconds": 0.457597981000049,
+          "status": "passed"
+        },
+        {
+          "key": "r:000033",
+          "exact": true,
+          "bytes": 674616,
+          "requests": 7,
+          "segment_slots": [
+            63
+          ],
+          "seconds": 0.43442073500000333,
+          "status": "passed"
+        },
+        {
+          "key": "r:000065",
+          "exact": true,
+          "bytes": 664226,
+          "requests": 7,
+          "segment_slots": [
+            95
+          ],
+          "seconds": 0.4469291929999599,
+          "status": "passed"
+        },
+        {
+          "key": "r:000062",
+          "exact": true,
+          "bytes": 648932,
+          "requests": 7,
+          "segment_slots": [
+            92
+          ],
+          "seconds": 0.4354622900000322,
+          "status": "passed"
+        },
+        {
+          "key": "r:000051",
+          "exact": true,
+          "bytes": 651383,
+          "requests": 7,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.4224331919999713,
+          "status": "passed"
+        },
+        {
+          "key": "r:000038",
+          "exact": true,
+          "bytes": 634958,
+          "requests": 7,
+          "segment_slots": [
+            68
+          ],
+          "seconds": 0.4374193070000274,
+          "status": "passed"
+        },
+        {
+          "key": "r:000061",
+          "exact": true,
+          "bytes": 672218,
+          "requests": 7,
+          "segment_slots": [
+            91
+          ],
+          "seconds": 0.47040895700001784,
+          "status": "passed"
+        },
+        {
+          "key": "r:000045",
+          "exact": true,
+          "bytes": 671402,
+          "requests": 7,
+          "segment_slots": [
+            75
+          ],
+          "seconds": 0.4357997580000301,
+          "status": "passed"
+        },
+        {
+          "key": "r:000074",
+          "exact": true,
+          "bytes": 639858,
+          "requests": 7,
+          "segment_slots": [
+            104
+          ],
+          "seconds": 0.44968250899989926,
+          "status": "passed"
+        },
+        {
+          "key": "r:000027",
+          "exact": true,
+          "bytes": 645315,
+          "requests": 7,
+          "segment_slots": [
+            57
+          ],
+          "seconds": 0.4756046210000022,
+          "status": "passed"
+        },
+        {
+          "key": "r:000064",
+          "exact": true,
+          "bytes": 657313,
+          "requests": 7,
+          "segment_slots": [
+            94
+          ],
+          "seconds": 0.43119141900001523,
+          "status": "passed"
+        },
+        {
+          "key": "r:000017",
+          "exact": true,
+          "bytes": 665959,
+          "requests": 7,
+          "segment_slots": [
+            47
+          ],
+          "seconds": 0.4496325690000731,
+          "status": "passed"
+        },
+        {
+          "key": "r:000036",
+          "exact": true,
+          "bytes": 653419,
+          "requests": 7,
+          "segment_slots": [
+            66
+          ],
+          "seconds": 0.4385488579999901,
+          "status": "passed"
+        },
+        {
+          "key": "r:000012",
+          "exact": true,
+          "bytes": 649001,
+          "requests": 7,
+          "segment_slots": [
+            42
+          ],
+          "seconds": 0.39843999200002145,
+          "status": "passed"
+        },
+        {
+          "key": "r:000079",
+          "exact": true,
+          "bytes": 648360,
+          "requests": 7,
+          "segment_slots": [
+            109
+          ],
+          "seconds": 0.3950861689999101,
+          "status": "passed"
+        },
+        {
+          "key": "r:000032",
+          "exact": true,
+          "bytes": 665871,
+          "requests": 7,
+          "segment_slots": [
+            62
+          ],
+          "seconds": 0.42206589099998837,
+          "status": "passed"
+        },
+        {
+          "key": "r:000068",
+          "exact": true,
+          "bytes": 663390,
+          "requests": 7,
+          "segment_slots": [
+            98
+          ],
+          "seconds": 0.42844808500001363,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 658933,
+          "requests": 7,
+          "segment_slots": [
+            107
+          ],
+          "seconds": 0.39675755799999024,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 300,
+      "records": 228,
+      "mode": "external",
+      "transport": "hls",
+      "media_bytes": 179319441,
+      "lookups": [
+        {
+          "key": "r:000216",
+          "exact": true,
+          "bytes": 674577,
+          "requests": 3,
+          "segment_slots": [
+            287
+          ],
+          "seconds": 0.25339629499990224,
+          "status": "passed"
+        },
+        {
+          "key": "r:000098",
+          "exact": true,
+          "bytes": 663297,
+          "requests": 3,
+          "segment_slots": [
+            169
+          ],
+          "seconds": 0.27245482499984064,
+          "status": "passed"
+        },
+        {
+          "key": "r:000194",
+          "exact": true,
+          "bytes": 656717,
+          "requests": 3,
+          "segment_slots": [
+            265
+          ],
+          "seconds": 0.26104689599992525,
+          "status": "passed"
+        },
+        {
+          "key": "r:000227",
+          "exact": true,
+          "bytes": 663297,
+          "requests": 3,
+          "segment_slots": [
+            299
+          ],
+          "seconds": 0.2720514259999618,
+          "status": "passed"
+        },
+        {
+          "key": "r:000107",
+          "exact": true,
+          "bytes": 662357,
+          "requests": 3,
+          "segment_slots": [
+            178
+          ],
+          "seconds": 0.24968524800010528,
+          "status": "passed"
+        },
+        {
+          "key": "r:000010",
+          "exact": true,
+          "bytes": 657845,
+          "requests": 3,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.262852551999913,
+          "status": "passed"
+        },
+        {
+          "key": "r:000066",
+          "exact": true,
+          "bytes": 646753,
+          "requests": 3,
+          "segment_slots": [
+            137
+          ],
+          "seconds": 0.26696202299990546,
+          "status": "passed"
+        },
+        {
+          "key": "r:000130",
+          "exact": true,
+          "bytes": 655777,
+          "requests": 3,
+          "segment_slots": [
+            201
+          ],
+          "seconds": 0.2540883749998102,
+          "status": "passed"
+        },
+        {
+          "key": "r:000124",
+          "exact": true,
+          "bytes": 678713,
+          "requests": 3,
+          "segment_slots": [
+            195
+          ],
+          "seconds": 0.2566257539999697,
+          "status": "passed"
+        },
+        {
+          "key": "r:000103",
+          "exact": true,
+          "bytes": 662733,
+          "requests": 3,
+          "segment_slots": [
+            174
+          ],
+          "seconds": 0.27910881599996173,
+          "status": "passed"
+        },
+        {
+          "key": "r:000200",
+          "exact": true,
+          "bytes": 678901,
+          "requests": 3,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 0.26893626399987625,
+          "status": "passed"
+        },
+        {
+          "key": "r:000212",
+          "exact": true,
+          "bytes": 676269,
+          "requests": 3,
+          "segment_slots": [
+            283
+          ],
+          "seconds": 0.27225366200013923,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 644309,
+          "requests": 3,
+          "segment_slots": [
+            148
+          ],
+          "seconds": 0.26695432400015306,
+          "status": "passed"
+        },
+        {
+          "key": "r:000122",
+          "exact": true,
+          "bytes": 661229,
+          "requests": 3,
+          "segment_slots": [
+            193
+          ],
+          "seconds": 0.26764398000000256,
+          "status": "passed"
+        },
+        {
+          "key": "r:000091",
+          "exact": true,
+          "bytes": 665553,
+          "requests": 3,
+          "segment_slots": [
+            162
+          ],
+          "seconds": 0.24681612199992742,
+          "status": "passed"
+        },
+        {
+          "key": "r:000149",
+          "exact": true,
+          "bytes": 648821,
+          "requests": 3,
+          "segment_slots": [
+            220
+          ],
+          "seconds": 0.28079309100007777,
+          "status": "passed"
+        },
+        {
+          "key": "r:000055",
+          "exact": true,
+          "bytes": 662545,
+          "requests": 3,
+          "segment_slots": [
+            126
+          ],
+          "seconds": 0.2433070009999483,
+          "status": "passed"
+        },
+        {
+          "key": "r:000129",
+          "exact": true,
+          "bytes": 648069,
+          "requests": 3,
+          "segment_slots": [
+            200
+          ],
+          "seconds": 0.2467017809999561,
+          "status": "passed"
+        },
+        {
+          "key": "r:000035",
+          "exact": true,
+          "bytes": 662169,
+          "requests": 3,
+          "segment_slots": [
+            106
+          ],
+          "seconds": 0.24355951300003653,
+          "status": "passed"
+        },
+        {
+          "key": "r:000072",
+          "exact": true,
+          "bytes": 667809,
+          "requests": 3,
+          "segment_slots": [
+            143
+          ],
+          "seconds": 0.24137646799999857,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 300,
+      "records": 228,
+      "mode": "external",
+      "transport": "mp4",
+      "media_bytes": 174583788,
+      "lookups": [
+        {
+          "key": "r:000216",
+          "exact": true,
+          "bytes": 731891,
+          "requests": 7,
+          "segment_slots": [
+            287
+          ],
+          "seconds": 0.7540374870000051,
+          "status": "passed"
+        },
+        {
+          "key": "r:000098",
+          "exact": true,
+          "bytes": 724314,
+          "requests": 7,
+          "segment_slots": [
+            169
+          ],
+          "seconds": 0.8210264309998365,
+          "status": "passed"
+        },
+        {
+          "key": "r:000194",
+          "exact": true,
+          "bytes": 721567,
+          "requests": 7,
+          "segment_slots": [
+            265
+          ],
+          "seconds": 0.8243880989998615,
+          "status": "passed"
+        },
+        {
+          "key": "r:000227",
+          "exact": true,
+          "bytes": 725507,
+          "requests": 7,
+          "segment_slots": [
+            299
+          ],
+          "seconds": 0.7807345870000972,
+          "status": "passed"
+        },
+        {
+          "key": "r:000107",
+          "exact": true,
+          "bytes": 720564,
+          "requests": 7,
+          "segment_slots": [
+            178
+          ],
+          "seconds": 0.7892551679999542,
+          "status": "passed"
+        },
+        {
+          "key": "r:000010",
+          "exact": true,
+          "bytes": 717807,
+          "requests": 7,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.7812621810001019,
+          "status": "passed"
+        },
+        {
+          "key": "r:000066",
+          "exact": true,
+          "bytes": 708576,
+          "requests": 7,
+          "segment_slots": [
+            137
+          ],
+          "seconds": 0.7681039729998247,
+          "status": "passed"
+        },
+        {
+          "key": "r:000130",
+          "exact": true,
+          "bytes": 715117,
+          "requests": 7,
+          "segment_slots": [
+            201
+          ],
+          "seconds": 0.7521094930000345,
+          "status": "passed"
+        },
+        {
+          "key": "r:000124",
+          "exact": true,
+          "bytes": 742618,
+          "requests": 7,
+          "segment_slots": [
+            195
+          ],
+          "seconds": 0.7503702149999754,
+          "status": "passed"
+        },
+        {
+          "key": "r:000103",
+          "exact": true,
+          "bytes": 727069,
+          "requests": 7,
+          "segment_slots": [
+            174
+          ],
+          "seconds": 0.8132658869999432,
+          "status": "passed"
+        },
+        {
+          "key": "r:000200",
+          "exact": true,
+          "bytes": 734166,
+          "requests": 7,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 0.8008400890000757,
+          "status": "passed"
+        },
+        {
+          "key": "r:000212",
+          "exact": true,
+          "bytes": 739463,
+          "requests": 7,
+          "segment_slots": [
+            283
+          ],
+          "seconds": 0.8130112110000027,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 702710,
+          "requests": 7,
+          "segment_slots": [
+            148
+          ],
+          "seconds": 0.7898116040000787,
+          "status": "passed"
+        },
+        {
+          "key": "r:000122",
+          "exact": true,
+          "bytes": 723541,
+          "requests": 7,
+          "segment_slots": [
+            193
+          ],
+          "seconds": 0.774748585999987,
+          "status": "passed"
+        },
+        {
+          "key": "r:000091",
+          "exact": true,
+          "bytes": 733413,
+          "requests": 7,
+          "segment_slots": [
+            162
+          ],
+          "seconds": 0.7608472469999015,
+          "status": "passed"
+        },
+        {
+          "key": "r:000149",
+          "exact": true,
+          "bytes": 707046,
+          "requests": 7,
+          "segment_slots": [
+            220
+          ],
+          "seconds": 0.7717614210000647,
+          "status": "passed"
+        },
+        {
+          "key": "r:000055",
+          "exact": true,
+          "bytes": 724163,
+          "requests": 7,
+          "segment_slots": [
+            126
+          ],
+          "seconds": 0.7544596560001082,
+          "status": "passed"
+        },
+        {
+          "key": "r:000129",
+          "exact": true,
+          "bytes": 708638,
+          "requests": 7,
+          "segment_slots": [
+            200
+          ],
+          "seconds": 0.7533448379999754,
+          "status": "passed"
+        },
+        {
+          "key": "r:000035",
+          "exact": true,
+          "bytes": 718774,
+          "requests": 7,
+          "segment_slots": [
+            106
+          ],
+          "seconds": 0.7890525710001839,
+          "status": "passed"
+        },
+        {
+          "key": "r:000072",
+          "exact": true,
+          "bytes": 735293,
+          "requests": 7,
+          "segment_slots": [
+            143
+          ],
+          "seconds": 0.7818360329999905,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 300,
+      "records": 228,
+      "mode": "embedded",
+      "transport": "hls",
+      "media_bytes": 186591093,
+      "lookups": [
+        {
+          "key": "r:000216",
+          "exact": true,
+          "bytes": 3698301,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            68,
+            287
+          ],
+          "seconds": 1.336765861999993,
+          "status": "passed"
+        },
+        {
+          "key": "r:000098",
+          "exact": true,
+          "bytes": 3746993,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            38,
+            169
+          ],
+          "seconds": 1.3324784280000586,
+          "status": "passed"
+        },
+        {
+          "key": "r:000194",
+          "exact": true,
+          "bytes": 3768989,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            62,
+            265
+          ],
+          "seconds": 1.329558162000012,
+          "status": "passed"
+        },
+        {
+          "key": "r:000227",
+          "exact": true,
+          "bytes": 3715785,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            70,
+            299
+          ],
+          "seconds": 1.3733180229999107,
+          "status": "passed"
+        },
+        {
+          "key": "r:000107",
+          "exact": true,
+          "bytes": 3720673,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            40,
+            178
+          ],
+          "seconds": 1.3768806810001024,
+          "status": "passed"
+        },
+        {
+          "key": "r:000010",
+          "exact": true,
+          "bytes": 3717665,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            5,
+            16,
+            81
+          ],
+          "seconds": 1.4813518640000893,
+          "status": "passed"
+        },
+        {
+          "key": "r:000066",
+          "exact": true,
+          "bytes": 3760153,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            30,
+            137
+          ],
+          "seconds": 1.5747872229999302,
+          "status": "passed"
+        },
+        {
+          "key": "r:000130",
+          "exact": true,
+          "bytes": 3749813,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            46,
+            201
+          ],
+          "seconds": 1.5456240329999673,
+          "status": "passed"
+        },
+        {
+          "key": "r:000124",
+          "exact": true,
+          "bytes": 3772937,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            45,
+            195
+          ],
+          "seconds": 1.4042128189998948,
+          "status": "passed"
+        },
+        {
+          "key": "r:000103",
+          "exact": true,
+          "bytes": 3758837,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            39,
+            174
+          ],
+          "seconds": 1.381319977999965,
+          "status": "passed"
+        },
+        {
+          "key": "r:000200",
+          "exact": true,
+          "bytes": 3702061,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            64,
+            271
+          ],
+          "seconds": 1.3724884380001185,
+          "status": "passed"
+        },
+        {
+          "key": "r:000212",
+          "exact": true,
+          "bytes": 3746429,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            67,
+            283
+          ],
+          "seconds": 1.3541633509998974,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 3748685,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            33,
+            148
+          ],
+          "seconds": 1.422805382999968,
+          "status": "passed"
+        },
+        {
+          "key": "r:000122",
+          "exact": true,
+          "bytes": 3743609,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            44,
+            193
+          ],
+          "seconds": 1.3200281419999556,
+          "status": "passed"
+        },
+        {
+          "key": "r:000091",
+          "exact": true,
+          "bytes": 3737781,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            36,
+            162
+          ],
+          "seconds": 1.3928884570000264,
+          "status": "passed"
+        },
+        {
+          "key": "r:000149",
+          "exact": true,
+          "bytes": 3756769,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            51,
+            220
+          ],
+          "seconds": 1.4200458860000253,
+          "status": "passed"
+        },
+        {
+          "key": "r:000055",
+          "exact": true,
+          "bytes": 3784593,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            27,
+            126
+          ],
+          "seconds": 1.3874301309999737,
+          "status": "passed"
+        },
+        {
+          "key": "r:000129",
+          "exact": true,
+          "bytes": 3745113,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            46,
+            200
+          ],
+          "seconds": 1.315844640000023,
+          "status": "passed"
+        },
+        {
+          "key": "r:000035",
+          "exact": true,
+          "bytes": 3761093,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            22,
+            106
+          ],
+          "seconds": 1.3112360350000927,
+          "status": "passed"
+        },
+        {
+          "key": "r:000072",
+          "exact": true,
+          "bytes": 3768801,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            32,
+            143
+          ],
+          "seconds": 1.3315994229999433,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 300,
+      "records": 228,
+      "mode": "embedded",
+      "transport": "mp4",
+      "media_bytes": 181799704,
+      "lookups": [
+        {
+          "key": "r:000216",
+          "exact": true,
+          "bytes": 3685764,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            68,
+            287
+          ],
+          "seconds": 2.2467294390000916,
+          "status": "passed"
+        },
+        {
+          "key": "r:000098",
+          "exact": true,
+          "bytes": 3730132,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            38,
+            169
+          ],
+          "seconds": 2.2900305329999355,
+          "status": "passed"
+        },
+        {
+          "key": "r:000194",
+          "exact": true,
+          "bytes": 3759277,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            62,
+            265
+          ],
+          "seconds": 2.250895291000006,
+          "status": "passed"
+        },
+        {
+          "key": "r:000227",
+          "exact": true,
+          "bytes": 3694113,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            70,
+            299
+          ],
+          "seconds": 2.3208287859999928,
+          "status": "passed"
+        },
+        {
+          "key": "r:000107",
+          "exact": true,
+          "bytes": 3704565,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            40,
+            178
+          ],
+          "seconds": 2.2200184519999766,
+          "status": "passed"
+        },
+        {
+          "key": "r:000010",
+          "exact": true,
+          "bytes": 3704649,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            5,
+            16,
+            81
+          ],
+          "seconds": 2.2775056000000404,
+          "status": "passed"
+        },
+        {
+          "key": "r:000066",
+          "exact": true,
+          "bytes": 3751515,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            30,
+            137
+          ],
+          "seconds": 2.1491153119998216,
+          "status": "passed"
+        },
+        {
+          "key": "r:000130",
+          "exact": true,
+          "bytes": 3734292,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            46,
+            201
+          ],
+          "seconds": 2.1840915440000117,
+          "status": "passed"
+        },
+        {
+          "key": "r:000124",
+          "exact": true,
+          "bytes": 3750117,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            45,
+            195
+          ],
+          "seconds": 2.0502105439998104,
+          "status": "passed"
+        },
+        {
+          "key": "r:000103",
+          "exact": true,
+          "bytes": 3744234,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            39,
+            174
+          ],
+          "seconds": 2.294529453999985,
+          "status": "passed"
+        },
+        {
+          "key": "r:000200",
+          "exact": true,
+          "bytes": 3690418,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            64,
+            271
+          ],
+          "seconds": 2.220998108999993,
+          "status": "passed"
+        },
+        {
+          "key": "r:000212",
+          "exact": true,
+          "bytes": 3722631,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            12,
+            67,
+            283
+          ],
+          "seconds": 2.2274978410000585,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 3736985,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            33,
+            148
+          ],
+          "seconds": 2.207996967000099,
+          "status": "passed"
+        },
+        {
+          "key": "r:000122",
+          "exact": true,
+          "bytes": 3717198,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            44,
+            193
+          ],
+          "seconds": 2.225063088999832,
+          "status": "passed"
+        },
+        {
+          "key": "r:000091",
+          "exact": true,
+          "bytes": 3720061,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            36,
+            162
+          ],
+          "seconds": 2.229186880000043,
+          "status": "passed"
+        },
+        {
+          "key": "r:000149",
+          "exact": true,
+          "bytes": 3750052,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            51,
+            220
+          ],
+          "seconds": 2.002207258999988,
+          "status": "passed"
+        },
+        {
+          "key": "r:000055",
+          "exact": true,
+          "bytes": 3772488,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            27,
+            126
+          ],
+          "seconds": 2.0418629950002014,
+          "status": "passed"
+        },
+        {
+          "key": "r:000129",
+          "exact": true,
+          "bytes": 3725466,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            46,
+            200
+          ],
+          "seconds": 2.089657533000036,
+          "status": "passed"
+        },
+        {
+          "key": "r:000035",
+          "exact": true,
+          "bytes": 3747554,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            22,
+            106
+          ],
+          "seconds": 2.072279361000028,
+          "status": "passed"
+        },
+        {
+          "key": "r:000072",
+          "exact": true,
+          "bytes": 3760164,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            7,
+            32,
+            143
+          ],
+          "seconds": 2.0195629719999033,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 300,
+      "records": 228,
+      "mode": "hybrid",
+      "transport": "hls",
+      "media_bytes": 186665917,
+      "lookups": [
+        {
+          "key": "r:000216",
+          "exact": true,
+          "bytes": 671379,
+          "requests": 3,
+          "segment_slots": [
+            287
+          ],
+          "seconds": 0.24505637099991873,
+          "status": "passed"
+        },
+        {
+          "key": "r:000098",
+          "exact": true,
+          "bytes": 660663,
+          "requests": 3,
+          "segment_slots": [
+            169
+          ],
+          "seconds": 0.2425450490000003,
+          "status": "passed"
+        },
+        {
+          "key": "r:000194",
+          "exact": true,
+          "bytes": 658595,
+          "requests": 3,
+          "segment_slots": [
+            265
+          ],
+          "seconds": 0.256400425000038,
+          "status": "passed"
+        },
+        {
+          "key": "r:000227",
+          "exact": true,
+          "bytes": 661791,
+          "requests": 3,
+          "segment_slots": [
+            299
+          ],
+          "seconds": 0.25727611499996783,
+          "status": "passed"
+        },
+        {
+          "key": "r:000107",
+          "exact": true,
+          "bytes": 663671,
+          "requests": 3,
+          "segment_slots": [
+            178
+          ],
+          "seconds": 0.24558225700002367,
+          "status": "passed"
+        },
+        {
+          "key": "r:000010",
+          "exact": true,
+          "bytes": 660099,
+          "requests": 3,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.25421155699996234,
+          "status": "passed"
+        },
+        {
+          "key": "r:000066",
+          "exact": true,
+          "bytes": 645999,
+          "requests": 3,
+          "segment_slots": [
+            137
+          ],
+          "seconds": 0.232927355999891,
+          "status": "passed"
+        },
+        {
+          "key": "r:000130",
+          "exact": true,
+          "bytes": 655023,
+          "requests": 3,
+          "segment_slots": [
+            201
+          ],
+          "seconds": 0.24413338099998327,
+          "status": "passed"
+        },
+        {
+          "key": "r:000124",
+          "exact": true,
+          "bytes": 686419,
+          "requests": 3,
+          "segment_slots": [
+            195
+          ],
+          "seconds": 0.2627271280000514,
+          "status": "passed"
+        },
+        {
+          "key": "r:000103",
+          "exact": true,
+          "bytes": 660099,
+          "requests": 3,
+          "segment_slots": [
+            174
+          ],
+          "seconds": 0.2537062619999233,
+          "status": "passed"
+        },
+        {
+          "key": "r:000200",
+          "exact": true,
+          "bytes": 678147,
+          "requests": 3,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 0.26615816099979384,
+          "status": "passed"
+        },
+        {
+          "key": "r:000212",
+          "exact": true,
+          "bytes": 681719,
+          "requests": 3,
+          "segment_slots": [
+            283
+          ],
+          "seconds": 0.289675958999851,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 638291,
+          "requests": 3,
+          "segment_slots": [
+            148
+          ],
+          "seconds": 0.2664321540000856,
+          "status": "passed"
+        },
+        {
+          "key": "r:000122",
+          "exact": true,
+          "bytes": 661603,
+          "requests": 3,
+          "segment_slots": [
+            193
+          ],
+          "seconds": 0.27084212199997637,
+          "status": "passed"
+        },
+        {
+          "key": "r:000091",
+          "exact": true,
+          "bytes": 673071,
+          "requests": 3,
+          "segment_slots": [
+            162
+          ],
+          "seconds": 0.26697559800004456,
+          "status": "passed"
+        },
+        {
+          "key": "r:000149",
+          "exact": true,
+          "bytes": 653143,
+          "requests": 3,
+          "segment_slots": [
+            220
+          ],
+          "seconds": 0.25307213699989006,
+          "status": "passed"
+        },
+        {
+          "key": "r:000055",
+          "exact": true,
+          "bytes": 663671,
+          "requests": 3,
+          "segment_slots": [
+            126
+          ],
+          "seconds": 0.2516355050001948,
+          "status": "passed"
+        },
+        {
+          "key": "r:000129",
+          "exact": true,
+          "bytes": 657655,
+          "requests": 3,
+          "segment_slots": [
+            200
+          ],
+          "seconds": 0.26396313400005056,
+          "status": "passed"
+        },
+        {
+          "key": "r:000035",
+          "exact": true,
+          "bytes": 656527,
+          "requests": 3,
+          "segment_slots": [
+            106
+          ],
+          "seconds": 0.24154012500002864,
+          "status": "passed"
+        },
+        {
+          "key": "r:000072",
+          "exact": true,
+          "bytes": 677771,
+          "requests": 3,
+          "segment_slots": [
+            143
+          ],
+          "seconds": 0.24877205600000707,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 300,
+      "records": 228,
+      "mode": "hybrid",
+      "transport": "mp4",
+      "media_bytes": 181677526,
+      "lookups": [
+        {
+          "key": "r:000216",
+          "exact": true,
+          "bytes": 733822,
+          "requests": 7,
+          "segment_slots": [
+            287
+          ],
+          "seconds": 0.7735833450001337,
+          "status": "passed"
+        },
+        {
+          "key": "r:000098",
+          "exact": true,
+          "bytes": 721288,
+          "requests": 7,
+          "segment_slots": [
+            169
+          ],
+          "seconds": 0.8505125520000547,
+          "status": "passed"
+        },
+        {
+          "key": "r:000194",
+          "exact": true,
+          "bytes": 723101,
+          "requests": 7,
+          "segment_slots": [
+            265
+          ],
+          "seconds": 0.8725931299998138,
+          "status": "passed"
+        },
+        {
+          "key": "r:000227",
+          "exact": true,
+          "bytes": 721107,
+          "requests": 7,
+          "segment_slots": [
+            299
+          ],
+          "seconds": 0.8343767690000732,
+          "status": "passed"
+        },
+        {
+          "key": "r:000107",
+          "exact": true,
+          "bytes": 724461,
+          "requests": 7,
+          "segment_slots": [
+            178
+          ],
+          "seconds": 0.7988913670001239,
+          "status": "passed"
+        },
+        {
+          "key": "r:000010",
+          "exact": true,
+          "bytes": 719166,
+          "requests": 7,
+          "segment_slots": [
+            81
+          ],
+          "seconds": 0.7814468149999811,
+          "status": "passed"
+        },
+        {
+          "key": "r:000066",
+          "exact": true,
+          "bytes": 707868,
+          "requests": 7,
+          "segment_slots": [
+            137
+          ],
+          "seconds": 0.7430482539998593,
+          "status": "passed"
+        },
+        {
+          "key": "r:000130",
+          "exact": true,
+          "bytes": 715557,
+          "requests": 7,
+          "segment_slots": [
+            201
+          ],
+          "seconds": 0.7719438090000494,
+          "status": "passed"
+        },
+        {
+          "key": "r:000124",
+          "exact": true,
+          "bytes": 751193,
+          "requests": 7,
+          "segment_slots": [
+            195
+          ],
+          "seconds": 0.7703298579999682,
+          "status": "passed"
+        },
+        {
+          "key": "r:000103",
+          "exact": true,
+          "bytes": 727036,
+          "requests": 7,
+          "segment_slots": [
+            174
+          ],
+          "seconds": 0.6845985140000721,
+          "status": "passed"
+        },
+        {
+          "key": "r:000200",
+          "exact": true,
+          "bytes": 737884,
+          "requests": 7,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 0.7106845809998958,
+          "status": "passed"
+        },
+        {
+          "key": "r:000212",
+          "exact": true,
+          "bytes": 739912,
+          "requests": 7,
+          "segment_slots": [
+            283
+          ],
+          "seconds": 0.6950182719999702,
+          "status": "passed"
+        },
+        {
+          "key": "r:000077",
+          "exact": true,
+          "bytes": 705962,
+          "requests": 7,
+          "segment_slots": [
+            148
+          ],
+          "seconds": 0.6801018189999013,
+          "status": "passed"
+        },
+        {
+          "key": "r:000122",
+          "exact": true,
+          "bytes": 726383,
+          "requests": 7,
+          "segment_slots": [
+            193
+          ],
+          "seconds": 0.7176411559998996,
+          "status": "passed"
+        },
+        {
+          "key": "r:000091",
+          "exact": true,
+          "bytes": 729116,
+          "requests": 7,
+          "segment_slots": [
+            162
+          ],
+          "seconds": 0.7169299170000158,
+          "status": "passed"
+        },
+        {
+          "key": "r:000149",
+          "exact": true,
+          "bytes": 713594,
+          "requests": 7,
+          "segment_slots": [
+            220
+          ],
+          "seconds": 0.718732953999961,
+          "status": "passed"
+        },
+        {
+          "key": "r:000055",
+          "exact": true,
+          "bytes": 727052,
+          "requests": 7,
+          "segment_slots": [
+            126
+          ],
+          "seconds": 0.7091993540000203,
+          "status": "passed"
+        },
+        {
+          "key": "r:000129",
+          "exact": true,
+          "bytes": 713723,
+          "requests": 7,
+          "segment_slots": [
+            200
+          ],
+          "seconds": 0.7063803639998696,
+          "status": "passed"
+        },
+        {
+          "key": "r:000035",
+          "exact": true,
+          "bytes": 719206,
+          "requests": 7,
+          "segment_slots": [
+            106
+          ],
+          "seconds": 0.6895112019999488,
+          "status": "passed"
+        },
+        {
+          "key": "r:000072",
+          "exact": true,
+          "bytes": 726255,
+          "requests": 7,
+          "segment_slots": [
+            143
+          ],
+          "seconds": 0.6931727250000677,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 600,
+      "records": 461,
+      "mode": "external",
+      "transport": "hls",
+      "media_bytes": 359204245,
+      "lookups": [
+        {
+          "key": "r:000432",
+          "exact": true,
+          "bytes": 721783,
+          "requests": 3,
+          "segment_slots": [
+            571
+          ],
+          "seconds": 0.26142688899994937,
+          "status": "passed"
+        },
+        {
+          "key": "r:000197",
+          "exact": true,
+          "bytes": 697343,
+          "requests": 3,
+          "segment_slots": [
+            336
+          ],
+          "seconds": 0.2523378840000987,
+          "status": "passed"
+        },
+        {
+          "key": "r:000388",
+          "exact": true,
+          "bytes": 712947,
+          "requests": 3,
+          "segment_slots": [
+            527
+          ],
+          "seconds": 0.24356204600007914,
+          "status": "passed"
+        },
+        {
+          "key": "r:000455",
+          "exact": true,
+          "bytes": 700915,
+          "requests": 3,
+          "segment_slots": [
+            594
+          ],
+          "seconds": 0.23427292299993496,
+          "status": "passed"
+        },
+        {
+          "key": "r:000215",
+          "exact": true,
+          "bytes": 701855,
+          "requests": 3,
+          "segment_slots": [
+            354
+          ],
+          "seconds": 0.25249316300005376,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 726107,
+          "requests": 3,
+          "segment_slots": [
+            159
+          ],
+          "seconds": 0.2415708910000376,
+          "status": "passed"
+        },
+        {
+          "key": "r:000132",
+          "exact": true,
+          "bytes": 716707,
+          "requests": 3,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 0.250517211999977,
+          "status": "passed"
+        },
+        {
+          "key": "r:000261",
+          "exact": true,
+          "bytes": 686815,
+          "requests": 3,
+          "segment_slots": [
+            400
+          ],
+          "seconds": 0.2453409689999262,
+          "status": "passed"
+        },
+        {
+          "key": "r:000248",
+          "exact": true,
+          "bytes": 721783,
+          "requests": 3,
+          "segment_slots": [
+            387
+          ],
+          "seconds": 0.2782711180000206,
+          "status": "passed"
+        },
+        {
+          "key": "r:000207",
+          "exact": true,
+          "bytes": 702795,
+          "requests": 3,
+          "segment_slots": [
+            346
+          ],
+          "seconds": 0.24925504699990597,
+          "status": "passed"
+        },
+        {
+          "key": "r:000401",
+          "exact": true,
+          "bytes": 694711,
+          "requests": 3,
+          "segment_slots": [
+            540
+          ],
+          "seconds": 0.2332979579998664,
+          "status": "passed"
+        },
+        {
+          "key": "r:000424",
+          "exact": true,
+          "bytes": 715955,
+          "requests": 3,
+          "segment_slots": [
+            563
+          ],
+          "seconds": 0.24625181600003998,
+          "status": "passed"
+        },
+        {
+          "key": "r:000155",
+          "exact": true,
+          "bytes": 699599,
+          "requests": 3,
+          "segment_slots": [
+            294
+          ],
+          "seconds": 0.2539587629999005,
+          "status": "passed"
+        },
+        {
+          "key": "r:000244",
+          "exact": true,
+          "bytes": 709751,
+          "requests": 3,
+          "segment_slots": [
+            383
+          ],
+          "seconds": 0.2433485159999691,
+          "status": "passed"
+        },
+        {
+          "key": "r:000183",
+          "exact": true,
+          "bytes": 703923,
+          "requests": 3,
+          "segment_slots": [
+            322
+          ],
+          "seconds": 0.2507135399998788,
+          "status": "passed"
+        },
+        {
+          "key": "r:000298",
+          "exact": true,
+          "bytes": 681363,
+          "requests": 3,
+          "segment_slots": [
+            437
+          ],
+          "seconds": 0.2679892359999485,
+          "status": "passed"
+        },
+        {
+          "key": "r:000456",
+          "exact": true,
+          "bytes": 722723,
+          "requests": 3,
+          "segment_slots": [
+            595
+          ],
+          "seconds": 0.2654002939998463,
+          "status": "passed"
+        },
+        {
+          "key": "r:000111",
+          "exact": true,
+          "bytes": 696967,
+          "requests": 3,
+          "segment_slots": [
+            250
+          ],
+          "seconds": 0.2515611070000432,
+          "status": "passed"
+        },
+        {
+          "key": "r:000258",
+          "exact": true,
+          "bytes": 699411,
+          "requests": 3,
+          "segment_slots": [
+            397
+          ],
+          "seconds": 0.24943295100001706,
+          "status": "passed"
+        },
+        {
+          "key": "r:000071",
+          "exact": true,
+          "bytes": 709187,
+          "requests": 3,
+          "segment_slots": [
+            210
+          ],
+          "seconds": 0.25639640100007455,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 600,
+      "records": 461,
+      "mode": "external",
+      "transport": "mp4",
+      "media_bytes": 349680931,
+      "lookups": [
+        {
+          "key": "r:000432",
+          "exact": true,
+          "bytes": 855161,
+          "requests": 7,
+          "segment_slots": [
+            571
+          ],
+          "seconds": 1.1988328800000545,
+          "status": "passed"
+        },
+        {
+          "key": "r:000197",
+          "exact": true,
+          "bytes": 832742,
+          "requests": 7,
+          "segment_slots": [
+            336
+          ],
+          "seconds": 1.2404845850001038,
+          "status": "passed"
+        },
+        {
+          "key": "r:000388",
+          "exact": true,
+          "bytes": 845498,
+          "requests": 7,
+          "segment_slots": [
+            527
+          ],
+          "seconds": 1.296450692999997,
+          "status": "passed"
+        },
+        {
+          "key": "r:000455",
+          "exact": true,
+          "bytes": 839736,
+          "requests": 7,
+          "segment_slots": [
+            594
+          ],
+          "seconds": 1.3043369880001592,
+          "status": "passed"
+        },
+        {
+          "key": "r:000215",
+          "exact": true,
+          "bytes": 848180,
+          "requests": 7,
+          "segment_slots": [
+            354
+          ],
+          "seconds": 1.3345366889998331,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 855781,
+          "requests": 7,
+          "segment_slots": [
+            159
+          ],
+          "seconds": 1.338686474000042,
+          "status": "passed"
+        },
+        {
+          "key": "r:000132",
+          "exact": true,
+          "bytes": 860631,
+          "requests": 7,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 1.2180358370001159,
+          "status": "passed"
+        },
+        {
+          "key": "r:000261",
+          "exact": true,
+          "bytes": 824572,
+          "requests": 7,
+          "segment_slots": [
+            400
+          ],
+          "seconds": 1.263547995000181,
+          "status": "passed"
+        },
+        {
+          "key": "r:000248",
+          "exact": true,
+          "bytes": 860766,
+          "requests": 7,
+          "segment_slots": [
+            387
+          ],
+          "seconds": 1.2429883899999368,
+          "status": "passed"
+        },
+        {
+          "key": "r:000207",
+          "exact": true,
+          "bytes": 844180,
+          "requests": 7,
+          "segment_slots": [
+            346
+          ],
+          "seconds": 1.1827067829999578,
+          "status": "passed"
+        },
+        {
+          "key": "r:000401",
+          "exact": true,
+          "bytes": 834824,
+          "requests": 7,
+          "segment_slots": [
+            540
+          ],
+          "seconds": 1.2139185410001119,
+          "status": "passed"
+        },
+        {
+          "key": "r:000424",
+          "exact": true,
+          "bytes": 849661,
+          "requests": 7,
+          "segment_slots": [
+            563
+          ],
+          "seconds": 1.3019647220000934,
+          "status": "passed"
+        },
+        {
+          "key": "r:000155",
+          "exact": true,
+          "bytes": 839842,
+          "requests": 7,
+          "segment_slots": [
+            294
+          ],
+          "seconds": 1.1575862339998366,
+          "status": "passed"
+        },
+        {
+          "key": "r:000244",
+          "exact": true,
+          "bytes": 854159,
+          "requests": 7,
+          "segment_slots": [
+            383
+          ],
+          "seconds": 1.2949302290001015,
+          "status": "passed"
+        },
+        {
+          "key": "r:000183",
+          "exact": true,
+          "bytes": 839594,
+          "requests": 7,
+          "segment_slots": [
+            322
+          ],
+          "seconds": 1.4097110650000104,
+          "status": "passed"
+        },
+        {
+          "key": "r:000298",
+          "exact": true,
+          "bytes": 822083,
+          "requests": 7,
+          "segment_slots": [
+            437
+          ],
+          "seconds": 1.3079787859999215,
+          "status": "passed"
+        },
+        {
+          "key": "r:000456",
+          "exact": true,
+          "bytes": 856431,
+          "requests": 7,
+          "segment_slots": [
+            595
+          ],
+          "seconds": 1.2960862269999325,
+          "status": "passed"
+        },
+        {
+          "key": "r:000111",
+          "exact": true,
+          "bytes": 839705,
+          "requests": 7,
+          "segment_slots": [
+            250
+          ],
+          "seconds": 1.3274755390000337,
+          "status": "passed"
+        },
+        {
+          "key": "r:000258",
+          "exact": true,
+          "bytes": 835920,
+          "requests": 7,
+          "segment_slots": [
+            397
+          ],
+          "seconds": 1.2192422309999529,
+          "status": "passed"
+        },
+        {
+          "key": "r:000071",
+          "exact": true,
+          "bytes": 844631,
+          "requests": 7,
+          "segment_slots": [
+            210
+          ],
+          "seconds": 1.200301022999838,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 600,
+      "records": 461,
+      "mode": "embedded",
+      "transport": "hls",
+      "media_bytes": 373436033,
+      "lookups": [
+        {
+          "key": "r:000432",
+          "exact": true,
+          "bytes": 3754713,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            21,
+            131,
+            571
+          ],
+          "seconds": 1.5903895659998852,
+          "status": "passed"
+        },
+        {
+          "key": "r:000197",
+          "exact": true,
+          "bytes": 3721249,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            72,
+            336
+          ],
+          "seconds": 1.5324059459999262,
+          "status": "passed"
+        },
+        {
+          "key": "r:000388",
+          "exact": true,
+          "bytes": 3756781,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            19,
+            120,
+            527
+          ],
+          "seconds": 1.4593265050002628,
+          "status": "passed"
+        },
+        {
+          "key": "r:000455",
+          "exact": true,
+          "bytes": 3722565,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            136,
+            594
+          ],
+          "seconds": 1.6064731080000456,
+          "status": "passed"
+        },
+        {
+          "key": "r:000215",
+          "exact": true,
+          "bytes": 3715985,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            76,
+            354
+          ],
+          "seconds": 1.6207186199999342,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 3775581,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            28,
+            159
+          ],
+          "seconds": 1.5338532660002784,
+          "status": "passed"
+        },
+        {
+          "key": "r:000132",
+          "exact": true,
+          "bytes": 3779529,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            56,
+            271
+          ],
+          "seconds": 1.5706395160000284,
+          "status": "passed"
+        },
+        {
+          "key": "r:000261",
+          "exact": true,
+          "bytes": 3728017,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            88,
+            400
+          ],
+          "seconds": 1.4567223720000584,
+          "status": "passed"
+        },
+        {
+          "key": "r:000248",
+          "exact": true,
+          "bytes": 3760353,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            85,
+            387
+          ],
+          "seconds": 1.465602864000175,
+          "status": "passed"
+        },
+        {
+          "key": "r:000207",
+          "exact": true,
+          "bytes": 3747757,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            74,
+            346
+          ],
+          "seconds": 1.5380608220002614,
+          "status": "passed"
+        },
+        {
+          "key": "r:000401",
+          "exact": true,
+          "bytes": 3736101,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            20,
+            123,
+            540
+          ],
+          "seconds": 1.4890634379999028,
+          "status": "passed"
+        },
+        {
+          "key": "r:000424",
+          "exact": true,
+          "bytes": 3725949,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            21,
+            129,
+            563
+          ],
+          "seconds": 1.4792022820001876,
+          "status": "passed"
+        },
+        {
+          "key": "r:000155",
+          "exact": true,
+          "bytes": 3778965,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            61,
+            294
+          ],
+          "seconds": 1.4875787549999586,
+          "status": "passed"
+        },
+        {
+          "key": "r:000244",
+          "exact": true,
+          "bytes": 3735349,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            84,
+            383
+          ],
+          "seconds": 1.490434698000172,
+          "status": "passed"
+        },
+        {
+          "key": "r:000183",
+          "exact": true,
+          "bytes": 3749073,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            12,
+            68,
+            322
+          ],
+          "seconds": 1.4097417349998977,
+          "status": "passed"
+        },
+        {
+          "key": "r:000298",
+          "exact": true,
+          "bytes": 3698501,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16,
+            97,
+            437
+          ],
+          "seconds": 1.4462411760000577,
+          "status": "passed"
+        },
+        {
+          "key": "r:000456",
+          "exact": true,
+          "bytes": 3732717,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            137,
+            595
+          ],
+          "seconds": 1.444353799000055,
+          "status": "passed"
+        },
+        {
+          "key": "r:000111",
+          "exact": true,
+          "bytes": 3778025,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            50,
+            250
+          ],
+          "seconds": 1.5177286860002823,
+          "status": "passed"
+        },
+        {
+          "key": "r:000258",
+          "exact": true,
+          "bytes": 3767121,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            87,
+            397
+          ],
+          "seconds": 1.487587490000351,
+          "status": "passed"
+        },
+        {
+          "key": "r:000071",
+          "exact": true,
+          "bytes": 3737041,
+          "requests": 7,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            40,
+            210
+          ],
+          "seconds": 1.5979122599997027,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 600,
+      "records": 461,
+      "mode": "embedded",
+      "transport": "mp4",
+      "media_bytes": 363755419,
+      "lookups": [
+        {
+          "key": "r:000432",
+          "exact": true,
+          "bytes": 3817075,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            21,
+            131,
+            571
+          ],
+          "seconds": 3.087397750999571,
+          "status": "passed"
+        },
+        {
+          "key": "r:000197",
+          "exact": true,
+          "bytes": 3781357,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            72,
+            336
+          ],
+          "seconds": 2.937387757000124,
+          "status": "passed"
+        },
+        {
+          "key": "r:000388",
+          "exact": true,
+          "bytes": 3809339,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            19,
+            120,
+            527
+          ],
+          "seconds": 2.8484774110002036,
+          "status": "passed"
+        },
+        {
+          "key": "r:000455",
+          "exact": true,
+          "bytes": 3778086,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            136,
+            594
+          ],
+          "seconds": 2.8036397099999704,
+          "status": "passed"
+        },
+        {
+          "key": "r:000215",
+          "exact": true,
+          "bytes": 3770702,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            76,
+            354
+          ],
+          "seconds": 3.013359978999688,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 3825913,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            6,
+            28,
+            159
+          ],
+          "seconds": 2.78819797999995,
+          "status": "passed"
+        },
+        {
+          "key": "r:000132",
+          "exact": true,
+          "bytes": 3835502,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            10,
+            56,
+            271
+          ],
+          "seconds": 2.9569571020001604,
+          "status": "passed"
+        },
+        {
+          "key": "r:000261",
+          "exact": true,
+          "bytes": 3779613,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            88,
+            400
+          ],
+          "seconds": 2.8442533659999754,
+          "status": "passed"
+        },
+        {
+          "key": "r:000248",
+          "exact": true,
+          "bytes": 3814192,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            85,
+            387
+          ],
+          "seconds": 3.3164358720000564,
+          "status": "passed"
+        },
+        {
+          "key": "r:000207",
+          "exact": true,
+          "bytes": 3801525,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            13,
+            74,
+            346
+          ],
+          "seconds": 3.1424176290001924,
+          "status": "passed"
+        },
+        {
+          "key": "r:000401",
+          "exact": true,
+          "bytes": 3791909,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            20,
+            123,
+            540
+          ],
+          "seconds": 3.195083880999846,
+          "status": "passed"
+        },
+        {
+          "key": "r:000424",
+          "exact": true,
+          "bytes": 3790929,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            21,
+            129,
+            563
+          ],
+          "seconds": 3.286809558999721,
+          "status": "passed"
+        },
+        {
+          "key": "r:000155",
+          "exact": true,
+          "bytes": 3843617,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            11,
+            61,
+            294
+          ],
+          "seconds": 3.2603507149997313,
+          "status": "passed"
+        },
+        {
+          "key": "r:000244",
+          "exact": true,
+          "bytes": 3795637,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            14,
+            84,
+            383
+          ],
+          "seconds": 3.177769645999888,
+          "status": "passed"
+        },
+        {
+          "key": "r:000183",
+          "exact": true,
+          "bytes": 3806864,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            12,
+            68,
+            322
+          ],
+          "seconds": 3.2470952760004366,
+          "status": "passed"
+        },
+        {
+          "key": "r:000298",
+          "exact": true,
+          "bytes": 3753617,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            16,
+            97,
+            437
+          ],
+          "seconds": 3.186139233999711,
+          "status": "passed"
+        },
+        {
+          "key": "r:000456",
+          "exact": true,
+          "bytes": 3795353,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            5,
+            22,
+            137,
+            595
+          ],
+          "seconds": 3.01045524500023,
+          "status": "passed"
+        },
+        {
+          "key": "r:000111",
+          "exact": true,
+          "bytes": 3830687,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            9,
+            50,
+            250
+          ],
+          "seconds": 2.928391703000216,
+          "status": "passed"
+        },
+        {
+          "key": "r:000258",
+          "exact": true,
+          "bytes": 3834284,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            4,
+            15,
+            87,
+            397
+          ],
+          "seconds": 3.0597712510002566,
+          "status": "passed"
+        },
+        {
+          "key": "r:000071",
+          "exact": true,
+          "bytes": 3802741,
+          "requests": 11,
+          "segment_slots": [
+            0,
+            2,
+            3,
+            8,
+            40,
+            210
+          ],
+          "seconds": 3.1369370100001106,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 600,
+      "records": 461,
+      "mode": "hybrid",
+      "transport": "hls",
+      "media_bytes": 373393545,
+      "lookups": [
+        {
+          "key": "r:000432",
+          "exact": true,
+          "bytes": 716705,
+          "requests": 3,
+          "segment_slots": [
+            571
+          ],
+          "seconds": 0.2763944929997706,
+          "status": "passed"
+        },
+        {
+          "key": "r:000197",
+          "exact": true,
+          "bytes": 692453,
+          "requests": 3,
+          "segment_slots": [
+            336
+          ],
+          "seconds": 0.2743016730000818,
+          "status": "passed"
+        },
+        {
+          "key": "r:000388",
+          "exact": true,
+          "bytes": 715389,
+          "requests": 3,
+          "segment_slots": [
+            527
+          ],
+          "seconds": 0.27252227500002846,
+          "status": "passed"
+        },
+        {
+          "key": "r:000455",
+          "exact": true,
+          "bytes": 707305,
+          "requests": 3,
+          "segment_slots": [
+            594
+          ],
+          "seconds": 0.2877179030001571,
+          "status": "passed"
+        },
+        {
+          "key": "r:000215",
+          "exact": true,
+          "bytes": 708057,
+          "requests": 3,
+          "segment_slots": [
+            354
+          ],
+          "seconds": 0.2985422980000294,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 720653,
+          "requests": 3,
+          "segment_slots": [
+            159
+          ],
+          "seconds": 0.29640298399999665,
+          "status": "passed"
+        },
+        {
+          "key": "r:000132",
+          "exact": true,
+          "bytes": 710125,
+          "requests": 3,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 0.2920969880001394,
+          "status": "passed"
+        },
+        {
+          "key": "r:000261",
+          "exact": true,
+          "bytes": 685121,
+          "requests": 3,
+          "segment_slots": [
+            400
+          ],
+          "seconds": 0.2729850220002845,
+          "status": "passed"
+        },
+        {
+          "key": "r:000248",
+          "exact": true,
+          "bytes": 721029,
+          "requests": 3,
+          "segment_slots": [
+            387
+          ],
+          "seconds": 0.29253206400017007,
+          "status": "passed"
+        },
+        {
+          "key": "r:000207",
+          "exact": true,
+          "bytes": 704485,
+          "requests": 3,
+          "segment_slots": [
+            346
+          ],
+          "seconds": 0.25735226999995575,
+          "status": "passed"
+        },
+        {
+          "key": "r:000401",
+          "exact": true,
+          "bytes": 689069,
+          "requests": 3,
+          "segment_slots": [
+            540
+          ],
+          "seconds": 0.2801828579999892,
+          "status": "passed"
+        },
+        {
+          "key": "r:000424",
+          "exact": true,
+          "bytes": 709937,
+          "requests": 3,
+          "segment_slots": [
+            563
+          ],
+          "seconds": 0.26524943000003987,
+          "status": "passed"
+        },
+        {
+          "key": "r:000155",
+          "exact": true,
+          "bytes": 706741,
+          "requests": 3,
+          "segment_slots": [
+            294
+          ],
+          "seconds": 0.27943616699985796,
+          "status": "passed"
+        },
+        {
+          "key": "r:000244",
+          "exact": true,
+          "bytes": 710689,
+          "requests": 3,
+          "segment_slots": [
+            383
+          ],
+          "seconds": 0.28692395699999906,
+          "status": "passed"
+        },
+        {
+          "key": "r:000183",
+          "exact": true,
+          "bytes": 701289,
+          "requests": 3,
+          "segment_slots": [
+            322
+          ],
+          "seconds": 0.28257901899996796,
+          "status": "passed"
+        },
+        {
+          "key": "r:000298",
+          "exact": true,
+          "bytes": 681549,
+          "requests": 3,
+          "segment_slots": [
+            437
+          ],
+          "seconds": 0.26978573699989283,
+          "status": "passed"
+        },
+        {
+          "key": "r:000456",
+          "exact": true,
+          "bytes": 726293,
+          "requests": 3,
+          "segment_slots": [
+            595
+          ],
+          "seconds": 0.30112042400014616,
+          "status": "passed"
+        },
+        {
+          "key": "r:000111",
+          "exact": true,
+          "bytes": 698469,
+          "requests": 3,
+          "segment_slots": [
+            250
+          ],
+          "seconds": 0.29003729299984116,
+          "status": "passed"
+        },
+        {
+          "key": "r:000258",
+          "exact": true,
+          "bytes": 705425,
+          "requests": 3,
+          "segment_slots": [
+            397
+          ],
+          "seconds": 0.29581926899982136,
+          "status": "passed"
+        },
+        {
+          "key": "r:000071",
+          "exact": true,
+          "bytes": 703921,
+          "requests": 3,
+          "segment_slots": [
+            210
+          ],
+          "seconds": 0.30413024400013455,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "slots": 600,
+      "records": 461,
+      "mode": "hybrid",
+      "transport": "mp4",
+      "media_bytes": 363687049,
+      "lookups": [
+        {
+          "key": "r:000432",
+          "exact": true,
+          "bytes": 856947,
+          "requests": 7,
+          "segment_slots": [
+            571
+          ],
+          "seconds": 1.3737358870002936,
+          "status": "passed"
+        },
+        {
+          "key": "r:000197",
+          "exact": true,
+          "bytes": 836913,
+          "requests": 7,
+          "segment_slots": [
+            336
+          ],
+          "seconds": 1.455771939999977,
+          "status": "passed"
+        },
+        {
+          "key": "r:000388",
+          "exact": true,
+          "bytes": 854692,
+          "requests": 7,
+          "segment_slots": [
+            527
+          ],
+          "seconds": 1.522545442000137,
+          "status": "passed"
+        },
+        {
+          "key": "r:000455",
+          "exact": true,
+          "bytes": 843332,
+          "requests": 7,
+          "segment_slots": [
+            594
+          ],
+          "seconds": 1.4838809210000363,
+          "status": "passed"
+        },
+        {
+          "key": "r:000215",
+          "exact": true,
+          "bytes": 842620,
+          "requests": 7,
+          "segment_slots": [
+            354
+          ],
+          "seconds": 1.4219997019999937,
+          "status": "passed"
+        },
+        {
+          "key": "r:000020",
+          "exact": true,
+          "bytes": 862980,
+          "requests": 7,
+          "segment_slots": [
+            159
+          ],
+          "seconds": 1.3924376009999833,
+          "status": "passed"
+        },
+        {
+          "key": "r:000132",
+          "exact": true,
+          "bytes": 856272,
+          "requests": 7,
+          "segment_slots": [
+            271
+          ],
+          "seconds": 1.365633078999963,
+          "status": "passed"
+        },
+        {
+          "key": "r:000261",
+          "exact": true,
+          "bytes": 827349,
+          "requests": 7,
+          "segment_slots": [
+            400
+          ],
+          "seconds": 1.3795076169999447,
+          "status": "passed"
+        },
+        {
+          "key": "r:000248",
+          "exact": true,
+          "bytes": 865438,
+          "requests": 7,
+          "segment_slots": [
+            387
+          ],
+          "seconds": 1.3731901989999642,
+          "status": "passed"
+        },
+        {
+          "key": "r:000207",
+          "exact": true,
+          "bytes": 845538,
+          "requests": 7,
+          "segment_slots": [
+            346
+          ],
+          "seconds": 1.4280280070001936,
+          "status": "passed"
+        },
+        {
+          "key": "r:000401",
+          "exact": true,
+          "bytes": 830421,
+          "requests": 7,
+          "segment_slots": [
+            540
+          ],
+          "seconds": 1.4167709180001111,
+          "status": "passed"
+        },
+        {
+          "key": "r:000424",
+          "exact": true,
+          "bytes": 852601,
+          "requests": 7,
+          "segment_slots": [
+            563
+          ],
+          "seconds": 1.432363797999642,
+          "status": "passed"
+        },
+        {
+          "key": "r:000155",
+          "exact": true,
+          "bytes": 843778,
+          "requests": 7,
+          "segment_slots": [
+            294
+          ],
+          "seconds": 1.4711887270000261,
+          "status": "passed"
+        },
+        {
+          "key": "r:000244",
+          "exact": true,
+          "bytes": 848565,
+          "requests": 7,
+          "segment_slots": [
+            383
+          ],
+          "seconds": 1.326586147999933,
+          "status": "passed"
+        },
+        {
+          "key": "r:000183",
+          "exact": true,
+          "bytes": 838272,
+          "requests": 7,
+          "segment_slots": [
+            322
+          ],
+          "seconds": 1.331951712999853,
+          "status": "passed"
+        },
+        {
+          "key": "r:000298",
+          "exact": true,
+          "bytes": 820318,
+          "requests": 7,
+          "segment_slots": [
+            437
+          ],
+          "seconds": 1.3604736970000886,
+          "status": "passed"
+        },
+        {
+          "key": "r:000456",
+          "exact": true,
+          "bytes": 860844,
+          "requests": 7,
+          "segment_slots": [
+            595
+          ],
+          "seconds": 1.2943648079999548,
+          "status": "passed"
+        },
+        {
+          "key": "r:000111",
+          "exact": true,
+          "bytes": 838131,
+          "requests": 7,
+          "segment_slots": [
+            250
+          ],
+          "seconds": 1.295089521999671,
+          "status": "passed"
+        },
+        {
+          "key": "r:000258",
+          "exact": true,
+          "bytes": 844961,
+          "requests": 7,
+          "segment_slots": [
+            397
+          ],
+          "seconds": 1.2957941439999558,
+          "status": "passed"
+        },
+        {
+          "key": "r:000071",
+          "exact": true,
+          "bytes": 848724,
+          "requests": 7,
+          "segment_slots": [
+            210
+          ],
+          "seconds": 1.4025805729997955,
+          "status": "passed"
+        }
+      ],
+      "status": "passed"
+    }
+  ]
+}

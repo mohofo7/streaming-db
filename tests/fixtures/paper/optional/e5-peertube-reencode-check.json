@@ -1,0 +1,26 @@
+{
+ "experiment": "e5-peertube-reencode-check",
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright",
+  "argv": [
+   "x"
+  ]
+ },
+ "what": "decoded-frame MD5 of each PeerTube 720p HLS clip vs its loopback clip",
+ "clips": 3,
+ "identical": 0,
+ "per_clip": {
+  "testsrc2/clean": {
+   "identical_frames": false
+  },
+  "testsrc2/marked-v1": {
+   "identical_frames": false
+  },
+  "testsrc2/marked-keyed": {
+   "identical_frames": false
+  }
+ }
+}

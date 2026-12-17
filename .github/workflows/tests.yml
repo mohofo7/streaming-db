@@ -43,7 +43,7 @@ jobs:
       # ffmpeg needs only the Ubuntu archive.
       - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python -m pip install --upgrade 'pip>=24,<25'
-      - run: python -m pip install '.[dev]'
+      - run: python -m pip install '.[dev]' -r paper/requirements.txt
       - run: ruff check .
       # Runners have 4 cores; the suite is CPU-bound ffmpeg/numpy work, so run tests in parallel.
       - run: python -m pytest -q -n auto

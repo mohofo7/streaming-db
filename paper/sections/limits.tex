@@ -1,0 +1,67 @@
+\section{Limits and ethics}\label{sec:limits}
+
+\paragraph{Proof of concept.}
+\sys is a research prototype. The on-video format may still change, there are no durability or
+concurrency guarantees, and it should not hold data that cannot be lost.
+
+\paragraph{Low capacity.}
+The measured payload rate on the synthetic cover is \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s
+(Table~\ref{tab:capacity}). The longest cover in the read-cost experiment held
+\EOneMaxRecords{} small records. This suits small catalogs, configuration or pointers to other
+data, not bulk storage. The denser \texttt{dct-v2} profile stored
+\EFourDctVTwoPayloadBitsPerSecond{}~bit/s of records in a cover of \EFourCoverSeconds{}~s,
+against \EFourDctVOnePayloadBitsPerSecond{}~bit/s for the default profile in the same covers
+(Section~\ref{sec:dense}), but it kept every record through a PeerTube re-encode only on the
+low-detail synthetic cover, and it was tested on synthetic covers only.
+
+\paragraph{Geometry.}
+With the default profile, \texttt{dct-v1}, cropping followed by rescaling breaks decoding
+(Tables~\ref{tab:robustness} and~\ref{tab:crop}), and half resolution is not supported: a platform must keep a 1280x720
+rendition with the original timeline, and the reader refuses any other rendition rather than
+guess. The \texttt{dct-rend-v1} profile reads 360p and 480p renditions
+(Section~\ref{sec:renditions}) at the cost of a lower PSNR of the marked video. It still needs
+the original timeline and aspect ratio and has no data below 360p; it lost records at the lowest
+ladder bitrates and read only part of the records from PeerTube's 360p rendition of the
+Mandelbrot cover, and from its 480p rendition when the snapshot was uploaded as a lossless
+rewrap. It was tested on the two synthetic covers only, and the transformations of
+Table~\ref{tab:robustness} were not run with it. The \texttt{dct-sync-v1} profile decoded
+every window after crops, a letterbox and rescaling (Section~\ref{sec:crop}), at a lower PSNR
+and seconds of CPU per window to locate the pilot and decode. That result comes from one synthetic cover of
+\EThreeCoverSeconds{}~s, decoded offline rather than read over HLS; the profile has not been
+through a platform transcode or the rendition ladder, and it has not been combined with
+\texttt{dct-rend-v1}.
+
+\paragraph{Evidence still missing.}
+The read-cost, robustness and rendition results in this draft use synthetic covers only; the
+natural-video corpus run, the YouTube survival test, the Mux run and the lower renditions of
+YouTube and Mux are not measured yet. The timings in the
+result files are loopback measurements on a machine that was not reserved for the run and are
+not used as evidence. We have no data on whether people can see the embedded signal: the
+benchmark records pixel-level similarity between marked and unmarked encodes, which is not a
+measure of human perception, and no viewing study has been run.
+
+\paragraph{Leakage and writes.}
+Encryption covers record contents only. Keys, record sizes, the record count and the version
+history are visible to anyone with the video. Every write re-encodes the whole snapshot, so
+writes are slow and meant to be batched, and there is one writer at a time.
+
+\paragraph{Detectability.}
+The embedding is not hidden from an analyst who looks for it: small, standard detectors found
+\texttt{dct-v1} in most frames (Section~\ref{sec:detect}). Those detectors were trained on
+\EFiveCovers{} synthetic covers only, so their accuracy is a lower bound on how detectable the
+embedding is on these covers; stronger detectors would do at least as well, and natural video
+may be easier or harder to analyse. The adaptive embedding is
+experimental and off by default, was evaluated only on loopback and our own PeerTube instance,
+and is a measurement of the trade-off, not a feature for avoiding detection.
+
+\paragraph{Platform terms and ethics.}
+The system is meant to be used only through delivery that a platform documents for its clients:
+the manifests and media URLs a documented API or player hands out, and plain HTTP range requests
+on files the owner hosts. It does not scrape, does not use undocumented endpoints, and does not
+work around access controls or DRM. It is not a tool for hiding content from moderation or for
+evading a platform's rules: the records are encrypted so that they stay private, not so that a
+platform cannot tell that an upload carries data. Some platforms do not allow uploads whose
+purpose is to carry data, and users must check the terms of every platform they use. For
+YouTube, which offers no documented way for a third party to stream a video's bytes, our only
+use is a survival test on the owner's own uploads, downloaded through YouTube Studio; we do not
+read from YouTube streams. Users should use only video they have the rights to.

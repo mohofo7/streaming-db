@@ -7,3 +7,5 @@ build/
 dist/
 .superpowers/
 artifacts/
+paper/generated/
+paper/build/

@@ -107,8 +107,9 @@ streaming-db model list --schema app.schemas:SCHEMAS --model post --key-file blo
 Only measured numbers are listed here. Each links to the run that produced it.
 
 - **Through a real re-encoding platform.** The `End-to-end (PeerTube)` CI job uploads a
-  six-record catalog to a self-hosted PeerTube at 24, 30 and 60 fps. PeerTube re-encodes the
-  video, and all 54 reads (6 records × 3 index modes × 3 frame rates) come back exact
+  six-record catalog to a self-hosted PeerTube at 24, 30 and 60 fps. The upload is a lossless
+  re-encode, so PeerTube cannot pass it through and must run its own encoder; the job checks
+  that no served frame is pixel-identical to the snapshot. All 54 reads (6 records × 3 index modes × 3 frame rates) come back exact
   through the ORM. ([docs/showcase.md](https://github.com/mohofo7/streaming-db/blob/main/docs/showcase.md#peertube-adapter-and-ci))
 - **Re-encoding survival, synthetic cover.** 8 of 8 packets exact after H.264 CRF 18, 23 and
   28, three CRF 23 passes, and 30 fps CFR. Cropping plus rescaling fails (0 of 8). A cold read
@@ -170,11 +171,12 @@ More: [benchmark report](https://github.com/mohofo7/streaming-db/blob/main/docs/
 
 ## Releasing
 
-The repository has no license file yet, so the code is not licensed for reuse and the
-first PyPI release waits until one is chosen.
-
 Bump `version` in `pyproject.toml`, move the `CHANGELOG.md` entry out of "unreleased", and
 push a tag `vX.Y.Z`. The `Release` workflow builds, checks the tag against the version,
 runs the quick start from the wheel and publishes to PyPI through
 [trusted publishing](https://docs.pypi.org/trusted-publishers/) (PyPI publisher: this
 repository, workflow `release.yml`, environment `pypi`).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

@@ -1,0 +1,279 @@
+\section{Robustness and capacity}\label{sec:robustness}
+
+\subsection{Method}
+
+The robustness benchmark writes a small dataset into one cover, applies a transformation, and
+then reads the records back cold over loopback HLS in each index mode, as in
+Section~\ref{sec:reads}. The cover here is also synthetic: a short FFmpeg test-pattern clip at
+1280x720. The transformations are a baseline encode; H.264 at constant rate factors
+(\ETwoSyntheticCrfValues); two and three successive H.264 re-encodes; conversion to a different
+constant frame rate; HEVC; VP9; AV1; scaling to half resolution; and cropping a border followed
+by scaling back to 1280x720. A case passes only if every read in every mode returns the exact
+records. For VP9 and AV1 the benchmark decodes packets offline from the encoded file; it does
+not read them over HLS, so those two cases show that the signal survives the codec, not that
+the transport works with it.
+
+A second run of the same benchmark on a licensed corpus of natural video clips, with the FFmpeg
+version pinned, is planned on the data owner's machine; until it lands its rows read ``not
+measured''.
+
+\subsection{Results}
+
+Table~\ref{tab:robustness} summarises the outcomes. On the synthetic cover
+\ETwoSyntheticCasesPassed{} of \ETwoSyntheticCasesTotal{} cases passed. The failures are the geometric cases. Half resolution is outside the fixed 1280x720 geometry of the default profile
+and is not supported: the reader does not upscale. Section~\ref{sec:renditions} covers a second
+profile for lower renditions. After cropping and rescaling, decoding fails; we
+attribute this to the image moving and stretching relative to the eight-by-eight block grid.
+Section~\ref{sec:crop} tests a profile that realigns the grid. All H.264 rate factors, the repeated
+re-encodes, the frame-rate change and HEVC passed, as did offline decoding after VP9 and AV1.
+
+The PeerTube round trip of Section~\ref{sec:reads} came back exact in every index mode, but
+its result file does not show that PeerTube re-encoded that upload; Section~\ref{sec:renditions}
+reports PeerTube runs where the re-encode was checked. YouTube
+offers no documented way for a third party to stream a video's bytes, so for YouTube we only
+test survival: the data owner uploads test videos and downloads the transcoded files through
+YouTube Studio. That data has not been collected yet, and its row reads ``not measured''.
+
+\begin{table}[t]
+  \centering
+  \caption{Survival of the records under transformations and platform transcodes. All measured
+    covers in this draft are synthetic.}
+  \label{tab:robustness}
+  \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/robustness.tex}\end{adjustbox}
+\end{table}
+
+\subsection{Capacity}
+
+Table~\ref{tab:capacity} gives capacity. The nominal rate is the payload a fully used window can
+carry. The measured rate divides the record bytes actually stored by the cover length, so it
+also pays for index windows, packet headers and partly filled windows. On the synthetic cover the
+benchmark stored \ETwoSyntheticPayloadBytes{} bytes of payload, a measured rate of
+\ETwoSyntheticMeasuredBitsPerSecond{}~bit/s. By design, capacity does not
+depend on the bit rate of the cover: a larger dataset needs more windows, not more bits per
+window; we did not measure this. The per-record cost of
+encryption is fixed by the envelope described in Section~\ref{sec:design}.
+
+\begin{table}[t]
+  \centering
+  \caption{Payload capacity. ``Payload B'' is the record bytes stored; ``Sidecar B'' the size of
+    \texttt{index.json}.}
+  \label{tab:capacity}
+  \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity.tex}\end{adjustbox}
+\end{table}
+
+\subsection{A denser profile}\label{sec:dense}
+
+The \texttt{dct-v1} layout spends most of its embedding budget on robustness: one codeword per
+one-second window, each bit written into \EFourDctVOneCopies{} blocks. To see how much of that
+margin could carry data instead, we swept \EFourLayouts{} layouts (\EFourSweepPairsMin{} to
+\EFourSweepPairsMax{} coefficient pairs per block, \EFourSweepCopiesMin{} to
+\EFourSweepCopiesMax{} copies of each bit, strengths \EFourSweepStrengths{}, and the layout of
+\texttt{dct-v1}) on the two synthetic covers: the FFmpeg test pattern, which is low in detail
+(large flat areas and sharp edges), and the FFmpeg Mandelbrot source, which is high in detail
+(dense fine structure). We re-encoded each with H.264 at constant
+rate factors \EFourCrfValues{} and counted the codewords whose byte errors stayed within the \EFourRsCorrectableBytes{} bytes Reed--Solomon can
+correct (Table~\ref{tab:layouts}). The layout registered as \texttt{dct-v2}, on branch
+\texttt{\CapacityBranch}, uses two coefficient pairs per block and \EFourDctVTwoCopies{} copies of each bit
+and
+writes \EFourDctVTwoLanes{} codewords per window instead of \EFourDctVOneLanes{}; packets,
+Reed--Solomon code and index are unchanged. Its nominal record rate is
+\EFourDctVTwoNominalBitsPerSecond{}~bit/s against \EFourDctVOneNominalBitsPerSecond{}~bit/s,
+at a minimum luma PSNR of \EFourDctVTwoMinPsnrDb{} against \EFourDctVOneMinPsnrDb{}~dB. At
+CRF~\EFourCrfTwoEight{}, \EFourDctVTwoWithinCrfTwoEight{} of \EFourDctVTwoCodewordsCrfTwoEight{} of
+its codewords stayed within reach; at CRF~\EFourCrfThreeThree{}, \EFourDctVTwoWithinCrfThreeThree{} of
+\EFourDctVTwoCodewordsCrfThreeThree{} did, against \EFourDctVOneWithinCrfThreeThree{} of
+\EFourDctVOneCodewordsCrfThreeThree{} for \texttt{dct-v1}.
+
+We then filled covers of \EFourCoverSeconds{}~s at \EFourFpsValues{} frames per second with as
+many records of \EFourRecordBytes{} bytes as the index allows: \EFourDctVOneRecords{} with
+\texttt{dct-v1}, a payload of \EFourDctVOnePayloadBitsPerSecond{}~bit/s, and
+\EFourDctVTwoRecords{} with \texttt{dct-v2}, \EFourDctVTwoPayloadBitsPerSecond{}~bit/s. Every
+record was read cold and compared byte for byte after the writer's own encode, after H.264 at
+each rate factor, and after a PeerTube upload (Table~\ref{tab:capacity-records}). On the
+test-pattern cover both profiles returned every record up to CRF~\EFourTestsrcTwoAllExactThroughCrf{}
+at every frame rate; at CRF~\EFourCrfThreeThree{} \texttt{dct-v2} returned
+\EFourTestsrcTwoDctVTwoCrfThreeThreeExact{} of \EFourTestsrcTwoDctVTwoCrfThreeThreeTotal{} records
+and \texttt{dct-v1} \EFourTestsrcTwoDctVOneCrfThreeThreeExact{} of
+\EFourTestsrcTwoDctVOneCrfThreeThreeTotal{}. On the Mandelbrot cover, at
+CRF~\EFourCrfThreeThree{} \texttt{dct-v2} returned \EFourMandelbrotDctVTwoCrfThreeThreeExact{} of
+\EFourMandelbrotDctVTwoCrfThreeThreeTotal{} and \texttt{dct-v1}
+\EFourMandelbrotDctVOneCrfThreeThreeExact{} of \EFourMandelbrotDctVOneCrfThreeThreeTotal{}; at the
+highest frame rate both profiles lost records even after the writer's own encode
+(\EFourMandelbrotDctVTwoWriterExact{} of \EFourMandelbrotDctVTwoWriterTotal{} and
+\EFourMandelbrotDctVOneWriterExact{} of \EFourMandelbrotDctVOneWriterTotal{} over all frame
+rates), which we have not investigated.
+
+For PeerTube we use only uploads of a lossless rewrap of each snapshot, which PeerTube must
+re-encode; \EFourPeertubeRowsWithIdenticalFrames{} of the \EFourPeertubeCheckedRows{} uploads
+whose rendition was compared frame by frame had any frame identical to the writer's. Uploads of the
+snapshot as written, some of which PeerTube passed through unchanged, are not used. On the
+test-pattern cover both profiles returned every record, \EFourTestsrcTwoDctVOnePeertubeExact{} of
+\EFourTestsrcTwoDctVOnePeertubeRecords{} and \EFourTestsrcTwoDctVTwoPeertubeExact{} of
+\EFourTestsrcTwoDctVTwoPeertubeRecords{} over the \EFourFpsCount{} frame rates. On the Mandelbrot cover
+\texttt{dct-v1} returned \EFourMandelbrotDctVOnePeertubeExact{} of
+\EFourMandelbrotDctVOnePeertubeRecords{} and \texttt{dct-v2} \EFourMandelbrotDctVTwoPeertubeExact{}
+of \EFourMandelbrotDctVTwoPeertubeRecords{}. The extra capacity of \texttt{dct-v2} therefore held
+on the low-detail test-pattern cover; on the high-detail Mandelbrot cover neither profile was reliable through a
+platform re-encode, and natural video was not measured. \texttt{dct-v2} has not been combined
+with \texttt{dct-rend-v1} or \texttt{dct-sync-v1}.
+
+\begin{table}[t]
+  \centering
+  \caption{Embedding layouts on two synthetic covers, pooled. ``Codewords'': Reed--Solomon
+    codewords per one-second window; ``Nominal bit/s'': record bytes a full window carries.
+    CRF columns: codewords within Reed--Solomon reach after H.264 at that rate factor / codewords,
+    with the worst byte errors in one codeword in brackets.}
+  \label{tab:layouts}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity-layouts.tex}\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Records read back exactly, hybrid index mode, on synthetic covers
+    (``(e $n$)'': embedded mode where it differs). ``Writer'': the writer's own encode; CRF
+    columns: a further H.264 re-encode; ``PeerTube'': the lossless-rewrap upload, re-encode
+    verified.}
+  \label{tab:capacity-records}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/capacity-records.tex}\end{adjustbox}
+\end{table}
+
+\subsection{Lower renditions}\label{sec:renditions}
+
+Platforms serve each upload at several sizes, and a player on a slow link may get only the
+360p or 480p rendition. The codec of Section~\ref{sec:design}, profile \texttt{dct-v1}, needs
+the 1280x720 rendition: its eight-by-eight blocks do not survive a downscale, and its reader
+refuses any other size. A second profile, \texttt{dct-rend-v1}, is in the repository at the
+commits that produced these results (Table~\ref{tab:provenance}), which are on branch
+\texttt{\RenditionsBranch} and not yet on the main line. It places the
+eight-by-eight DCT blocks on a 640x360 analysis grid, so that each block covers sixteen by
+sixteen pixels of the 1280x720 video, uses three coefficient pairs per block and five copies of
+each bit instead of one pair and six copies, and still carries one Reed--Solomon codeword per
+one-second window. The reader scales any rendition with the same aspect ratio, at 360p or above, back to that
+grid. The writer chooses this profile when the data owner names a
+target rendition below 720p.
+
+Both profiles carry one Reed--Solomon codeword of
+\RenditionsTestsrcTwoDctVOnePayloadBytesPerWindow{} bytes per window, so their capacity is equal
+by construction; the payload rate of \texttt{dct-rend-v1} was not measured here. The measured
+cost is a stronger change to the pixels. Luma PSNR of the marked snapshot against the cover falls from
+\RenditionsTestsrcTwoDctVOnePsnrDb{} to \RenditionsTestsrcTwoDctRendVOnePsnrDb{}~dB on the
+synthetic test-pattern cover and from \RenditionsMandelbrotDctVOnePsnrDb{} to
+\RenditionsMandelbrotDctRendVOnePsnrDb{}~dB on a second synthetic cover, FFmpeg's Mandelbrot
+source; SSIM falls from \RenditionsTestsrcTwoDctVOneSsim{} to
+\RenditionsTestsrcTwoDctRendVOneSsim{} and from \RenditionsMandelbrotDctVOneSsim{} to
+\RenditionsMandelbrotDctRendVOneSsim{}. As in Section~\ref{sec:limits}, these are pixel
+measures, not measures of what a viewer sees.
+
+We tested both profiles on both synthetic covers, each holding
+\RenditionsTestsrcTwoRecords{} records of \RenditionsTestsrcTwoRecordBytes{} bytes, in two ways
+(Table~\ref{tab:renditions}). First, a ladder: each snapshot was scaled to 360p, 480p and
+720p and re-encoded with H.264 at several capped bitrates into HLS with fMP4 segments, as a
+platform's rendition ladder would be, and every record was then read cold with the index in the
+video only. On the test-pattern cover, \texttt{dct-rend-v1} read every record at every tested
+bitrate from \RenditionsTestsrcTwoDctRendVOneFullFromThreeSixZero{}~kbit/s up at 360p, from
+\RenditionsTestsrcTwoDctRendVOneFullFromFourEightZero{}~kbit/s up at 480p and from
+\RenditionsTestsrcTwoDctRendVOneFullFromSevenTwoZero{}~kbit/s up at 720p; on the Mandelbrot
+cover, from \RenditionsMandelbrotDctRendVOneFullFromThreeSixZero{},
+\RenditionsMandelbrotDctRendVOneFullFromFourEightZero{} and
+\RenditionsMandelbrotDctRendVOneFullFromSevenTwoZero{}~kbit/s up. Below those bitrates it lost
+some or all records. At 720p, \texttt{dct-v1} needed
+\RenditionsTestsrcTwoDctVOneFullFromSevenTwoZero{}~kbit/s on the test-pattern cover and
+\RenditionsMandelbrotDctVOneFullFromSevenTwoZero{}~kbit/s on the Mandelbrot cover.
+
+Second, a platform: we uploaded both snapshots of each cover to a throwaway, self-hosted
+PeerTube instance set to transcode every upload to 360p, 480p and 720p at bitrates of its own
+choosing. PeerTube can pass an upload through without re-encoding it, so each snapshot was
+uploaded twice: remuxed into a new container, and as a lossless H.264 rewrap that PeerTube must
+re-encode. The 360p and 480p outputs are scaled and therefore re-encoded; we compared each 720p
+output (\PeertubeRenditionsComparedRows{} in all) frame by frame with the snapshot as written, and
+the worst case had \PeertubeRenditionsIdenticalFramesMax{} of \PeertubeRenditionsComparedFrames{}
+frames identical. From the test-pattern
+uploads \texttt{dct-rend-v1} read
+\PeertubeRenditionsTestsrcTwoRemuxDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsTestsrcTwoRemuxDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsTestsrcTwoRemuxDctRendVOneReadSevenTwoZero{} of \PeertubeRenditionsTestsrcTwoRecords{} records from the
+360p, 480p and 720p renditions of the remuxed upload and
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctRendVOneReadSevenTwoZero{} from the rewrapped one. From the
+Mandelbrot uploads it read \PeertubeRenditionsMandelbrotRemuxDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsMandelbrotRemuxDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsMandelbrotRemuxDctRendVOneReadSevenTwoZero{} (remuxed) and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadSevenTwoZero{} (rewrapped) of
+\PeertubeRenditionsMandelbrotRecords{}: the two uploads of the same snapshot differ at 480p. The
+\texttt{dct-v1} reader refused the 360p and 480p renditions; from the 720p renditions it read
+\PeertubeRenditionsTestsrcTwoRemuxDctVOneReadSevenTwoZero{} and
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctVOneReadSevenTwoZero{} of \PeertubeRenditionsTestsrcTwoRecords{} records on
+the test-pattern cover and \PeertubeRenditionsMandelbrotRemuxDctVOneReadSevenTwoZero{} and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctVOneReadSevenTwoZero{} of \PeertubeRenditionsMandelbrotRecords{} on the
+Mandelbrot cover (remuxed and rewrapped upload). Natural video, YouTube and Mux renditions, and
+renditions below 360p, were not measured.
+
+\begin{table}[tp]
+  \centering
+  \caption{Records read from lower renditions, both covers synthetic. ``Records'' is a cold
+    read of every record with the index in the video only; ``windows'' counts one-second windows
+    whose packet decodes. Ladder rows give the target bitrate; PeerTube rows, one group per upload
+    kind (remuxed, lossless rewrap), the bitrate PeerTube chose for the \texttt{dct-v1} and the
+    \texttt{dct-rend-v1} upload. The \texttt{dct-v1}
+    reader refuses renditions below 720p; its windows there, marked ``(up)'', were counted after
+    bicubic upscaling to 1280x720.}
+  \label{tab:renditions}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/renditions.tex}\end{adjustbox}
+\end{table}
+
+\subsection{Crop and rescale}\label{sec:crop}
+
+Cropping, padding or rescaling moves the image against the eight-by-eight block grid, so every
+block that \texttt{dct-v1} reads mixes pixels from several of the blocks it wrote, and the
+coefficient pairs no longer carry the bits. A third profile, \texttt{dct-sync-v1}, is in the
+repository at the commit that produced these results (Table~\ref{tab:provenance}), on branch
+\texttt{\CropBranch}, which is not yet on the main line. It keeps the data layout of
+\texttt{dct-v1} and adds a known pilot pattern: a pseudo-random tile of sixteen-pixel cells of
+small luma offsets, repeated over the frame. The pilot is constant inside each eight-by-eight
+block, so it changes only the block averages and never the coefficient pairs that carry data.
+The \texttt{dct-sync-v1} decoder first tries the untransformed geometry; if Reed--Solomon
+decoding fails, it
+estimates a scale and shift per axis from the pilot, warps the frame back onto the original
+grid and decodes again.
+
+We ran the robustness benchmark with both profiles on one synthetic FFmpeg test-pattern cover of
+\EThreeCoverSeconds{}~s, holding data in \EThreeWindows{} windows (Table~\ref{tab:crop}). The
+geometric cases are half resolution; a crop of the same border on every side, scaled back to
+1280x720; an asymmetric crop scaled back to 1280x720; a crop scaled down to 480p; and padding to
+a taller frame (letterbox) scaled back to 1280x720. For \texttt{dct-sync-v1} the benchmark decodes
+each window offline from the transformed file; reads over HLS were not evaluated for it, because
+the benchmark's reader on that branch reads \texttt{dct-v1} only. With \texttt{dct-v1}, none of
+the \EThreeWindows{} windows decoded in any geometric case: the reader refused half resolution and
+the downscaled crop, and after the crops and the letterbox scaled back to 1280x720 between
+\EThreeDctVOneFailedRawMin{} and \EThreeDctVOneFailedRawMax{} of the \EThreeTotalBits{}
+raw bits of a window were wrong. With \texttt{dct-sync-v1}, all \EThreeWindows{} windows
+decoded exactly in every case, with at most \EThreeDctSyncVOneRawMax{} raw bit
+errors per window before Reed--Solomon decoding.
+
+The cost has two parts. Luma PSNR of the occupied windows against the same encode without data
+falls from \EThreeDctVOnePsnrDb{} to \EThreeDctSyncVOnePsnrDb{}~dB in the baseline case, and SSIM
+from \EThreeDctVOneSsim{} to \EThreeDctSyncVOneSsim{}. Finding the pilot costs CPU time: in the
+transformed cases the slowest window of a case needed between \EThreeDctSyncVOneSyncSecondsMin{}
+and \EThreeDctSyncVOneSyncSecondsMax{}~s of CPU to locate the pilot and decode, against
+\EThreeDctSyncVOneBaselineSyncSeconds{}~s for an untransformed window, where no search runs. The
+\texttt{dct-sync-v1} decoder keeps the last
+geometry that decoded and tries it first, so the search is meant to be paid once per video; we
+did not measure that saving. \texttt{dct-sync-v1} and \texttt{dct-rend-v1} are separate profiles
+and have not been combined.
+
+\begin{table}[t]
+  \centering
+  \caption{Crop, pad and rescale on one synthetic cover, \texttt{dct-v1} against
+    \texttt{dct-sync-v1}. ``Windows exact'': occupied windows whose packet was recovered exactly
+    after Reed--Solomon decoding, offline. ``Raw bit errors'': range over windows before
+    Reed--Solomon decoding; ``unsupported'': the \texttt{dct-v1} reader refuses a frame that is
+    not 1280x720. PSNR and SSIM: occupied windows against the same encode without data. ``Sync
+    s'': CPU seconds to find the geometry and decode the window (identity tried first, then the
+    pilot search), slowest window of the case. The baseline rows (an encode at CRF~\EThreeBaselineCrf{}) and the
+    rows below them (a re-encode at CRF~\EThreeCrfTwoThreeCrf{}) are untransformed controls.}
+  \label{tab:crop}
+  \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/crop.tex}\end{adjustbox}
+\end{table}

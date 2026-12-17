@@ -28,7 +28,7 @@ import numpy as np
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.benchmark import RECORDS as SMALL_RECORDS, load_corpus  # noqa: E402
+from scripts.benchmark import RECORDS as SMALL_RECORDS, load_corpus, provenance  # noqa: E402
 from scripts.benchmark_metrics import packet_diagnostic, sample_codeword, save_json  # noqa: E402
 from streaming_db.codec import HEIGHT, WIDTH  # noqa: E402
 from streaming_db.packet import Packet, encode_packet  # noqa: E402
@@ -59,13 +59,13 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def make_cover(source, fps, path):
+def make_cover(source, fps, path, seconds=SECONDS):
     """source: generator name or a local clip; output is a 1280x720 CFR H.264 cover."""
     if source in GENERATED:
         inputs = ['-f', 'lavfi', '-i', GENERATED[source].format(fps=fps)]
     else:
         inputs = ['-stream_loop', '-1', '-i', source]
-    run(['ffmpeg', '-v', 'error', '-y', *inputs, '-an', '-t', SECONDS,
+    run(['ffmpeg', '-v', 'error', '-y', *inputs, '-an', '-t', seconds,
          '-vf', f'scale={WIDTH}:{HEIGHT},fps={fps}', '-c:v', 'libx264', '-crf', '12',
          '-preset', 'fast', '-pix_fmt', 'yuv420p', path])
 
@@ -285,6 +285,7 @@ def check(kit_dir, downloads, report_path, include_uploads=False):
         except Exception as exc:
             report['videos'][name] = {'status': 'failed', 'error': f'{type(exc).__name__}: {exc}'}
         print(summary_line(name, report['videos'][name]), file=sys.stderr)
+    report['provenance'] = provenance()
     save_json(Path(report_path), report)
     return report
 

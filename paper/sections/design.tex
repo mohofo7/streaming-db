@@ -1,0 +1,76 @@
+\section{Design}\label{sec:design}
+
+\subsection{Codec: one packet per one-second window}
+
+The video is divided into one-second windows. Each window carries one packet, encoded as a
+single full-length Reed--Solomon~\cite{reed1960polynomial} codeword over bytes with thirty-two
+parity bytes. The packet body holds a short header (magic, version, packet kind, a snapshot
+identifier and a length), the payload and a CRC.
+
+Each bit of the codeword is written into the luma plane of every frame of the window. The frame
+is split into eight-by-eight blocks and transformed with the DCT. A fixed pseudo-random choice of
+blocks assigns each codeword bit to six blocks. In each chosen block the encoder moves a pair of
+mid-frequency coefficients so that the sign of their difference equals the bit and its magnitude
+is at least a fixed margin, then applies the inverse transform. This is the coefficient-pair
+idea of early robust image watermarks~\cite{koch1995robust}, applied in every frame. The
+decoder samples frames of a window, averages a soft score per bit over the copies and the
+frames, takes signs and runs Reed--Solomon decoding. Every window is decoded on its own, so reading
+a record needs only the frames of the windows that hold it.
+
+The codec fixes the geometry: covers are 1280x720 with an integer frame rate. The writer
+re-encodes the cover with H.264, a keyframe at the start of every second and one segment per
+second, so the published snapshot is a standard HLS video-on-demand playlist. This is the default
+profile, \texttt{dct-v1}; Section~\ref{sec:renditions} describes a second profile for lower
+renditions, Section~\ref{sec:crop} a third for cropped and rescaled video, and Section~\ref{sec:dense} a
+denser one with more codewords per window.
+
+\subsection{Records and index}
+
+A record value is split into chunks, one per window, and each chunk is bound to the snapshot,
+the index digest, a key identifier and a sequence number. The index maps each key to its first
+window, chunk count, length and SHA-256 digest. It can be placed in three ways.
+\begin{description}
+  \item[External.] The index is a JSON sidecar, \texttt{index.json}, next to the video. The
+    video holds only data.
+  \item[Embedded.] The index is a tree of digest-linked pages stored in video windows, reached
+    from two redundant bootstrap packets. A reader needs only the video, but walks one page per
+    tree level before reading data.
+  \item[Hybrid.] Both copies exist. The reader prefers the sidecar and falls back to the
+    embedded tree if the sidecar is missing, damaged or belongs to another snapshot.
+\end{description}
+All three placements reserve the same windows, so a dataset written in hybrid mode can be read in
+any mode. A lookup returns a value only if the packet snapshot, index digest, key identifier,
+sequence, length and value digest all match.
+
+\subsection{Windowed reads}
+
+The index addresses presentation time, not byte offsets, so a reader can use any rendition that
+keeps the timeline and the 1280x720 geometry, including one a platform produced by
+re-encoding.
+
+\paragraph{HLS.} The reader sums segment durations in the media playlist to find the segments
+whose time range overlaps a window, fetches the initialisation segment if there is one and then
+those segments, and decodes them with timestamps kept. If the first fetched segment does not
+start with a keyframe, it steps back one segment, a bounded number of times. Given a master
+playlist, it picks the 1280x720 variant and never a scaled one. MPEG-TS and fMP4 segments,
+byte-range playlists and static DASH manifests are supported.
+
+\paragraph{MP4 range reads.} For a progressive MP4 file the reader requests the top-level box
+headers, fetches the \texttt{moov} box with one exact range, and uses the sample tables to map a
+window to byte ranges, starting at the closest preceding sync sample. Every response must be a
+single partial-content response whose range, length and validators match the request.
+
+Both readers enforce limits on bytes, requests and decoded frames per lookup, and neither falls
+back to downloading the whole rendition: a window that cannot be decoded within the limits is an
+error.
+
+\subsection{ORM and encryption}
+
+A schema declares a Python dataclass, its primary key and a layout version. Fields may be
+strings, bytes, integers, booleans, floats, timestamps, optional values, lists and nested
+dataclasses, with exact type checks. Several models share one dataset, and a session batches
+writes from all of them into one new immutable snapshot; older snapshots stay readable through a
+catalog. Each serialised record is sealed with AES-256-GCM~\cite{dworkin2007gcm} under a
+caller-supplied key, with the model name and primary key as associated data, so a sealed record
+cannot be moved to another key. The envelope adds a five-byte header, a twelve-byte nonce and a
+sixteen-byte tag to each record. Storing plaintext requires passing \texttt{key=None} explicitly.

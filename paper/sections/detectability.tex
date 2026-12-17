@@ -1,0 +1,92 @@
+\section{Detectability}\label{sec:detect}
+
+Section~\ref{sec:intro} makes no steganographic security claim, and this section does not add
+one. It measures how well standard steganalysis tells marked frames from clean ones, for
+\texttt{dct-v1} and for an experimental adaptive embedding, and what each step towards lower
+detectability costs in robustness and capacity. The adaptive embedding is off by default: the
+store, the writer and the readers do not use it. Its code and the study's script are on branch
+\texttt{\DetectBranch}. The study ran only on loopback and on our self-hosted PeerTube
+instance; it was not run or tuned against any third-party platform.
+
+\subsection{Method}
+
+The adaptive embedding keeps the coefficient pair and sign rule of \texttt{dct-v1} and adds one
+change at a time: block positions chosen with a secret key instead of the public seed, a margin
+weighted by local texture, a lower strength, partial compensation, and fewer bits per frame.
+Table~\ref{tab:detect} lists the \EFiveConfigs{} configurations; the first is
+\texttt{dct-v1} itself. In the names, k marks key-chosen positions, t the texture-weighted
+margin, s followed by a number the strength, \texttt{a05} a compensation of one half, and
+half, quarter and eighth that share of the default bits per frame. With fewer bits per frame a packet spans several one-second slots,
+which lowers goodput, defined as the payload per slot times the share of Reed--Solomon packets
+that decode.
+
+The covers are \EFiveCovers{} synthetic FFmpeg sources (test patterns, fractals, cellular
+automata and gradients, some with added noise), not natural video. Every clean and marked clip
+received the identical H.264 encode at the writer's settings, so a detector cannot use
+compression differences. In the loopback channel that encode is decoded directly. In the
+PeerTube channel each clip is first rewrapped losslessly (re-encoded with H.264 at quantiser
+zero, which keeps the decoded pixels), uploaded to the self-hosted PeerTube instance of
+Section~\ref{sec:reads}, and read from its 720p rendition. The rewrap is there because
+PeerTube can pass an upload through unchanged: for one clip uploaded directly as the writer's
+encode, the decoded frames of PeerTube's rendition were identical to the upload. For the
+lossless uploads we compared the decoded frames of each PeerTube clip with those of the same
+clip on loopback: \EFiveReencodeIdentical{} of \EFiveReencodeClips{} clips were identical, so
+PeerTube re-encoded every one. The re-encode shows in the error rates too: for
+\texttt{dct-v1} the single-frame bit error rate was \EFivePeertubeVOneFrameBer{} after
+PeerTube against \EFiveLoopbackVOneFrameBer{} on loopback.
+
+Three detectors were trained on our own clean and marked clips only. A targeted detector knows
+the public block positions of \texttt{dct-v1} and thresholds the mean magnitude of the
+embedding coefficient difference there. A feature detector uses histograms of DCT
+coefficient-pair differences together with the subtractive pixel adjacency features
+SPAM-686~\cite{pevny2009spam}, with logistic regression. A small convolutional network with a fixed high-pass first
+layer works on luma crops of \EFiveCrop{} by \EFiveCrop{} pixels and was trained for
+\EFiveCnnEpochs{} epochs; to bound CPU time it was run on a subset of the configurations.
+Scores come from grouped \EFiveFolds{}-fold cross-validation by cover: a cover's clean and
+marked clips are always on the same side, so every score is on covers the detector never saw.
+One sample is one decoded frame; every \EFiveSampleEveryFrames{}th frame is used, which gives
+\EFiveFramesPerConfig{} frames per configuration and channel, half of them clean. Accuracy is
+the share of frames classified correctly at a decision threshold of one half, so a detector
+that guesses scores one half; we also report the area under the ROC curve (AUC).
+
+\subsection{Results}
+
+\texttt{dct-v1} is easy to detect (Table~\ref{tab:detect}). On loopback the feature detector
+classified \EFiveLoopbackVOneFeatAcc{} of frames correctly (AUC \EFiveLoopbackVOneFeatAuc{}),
+the network \EFiveLoopbackVOneCnnAcc{} and the targeted detector \EFiveLoopbackVOneTargAcc{}.
+After the PeerTube re-encode the three scored \EFivePeertubeVOneFeatAcc{},
+\EFivePeertubeVOneCnnAcc{} and \EFivePeertubeVOneTargAcc{}. Secret block positions alone
+changed little: the feature detector scored \EFiveLoopbackKeyedFeatAcc{} on loopback.
+
+On loopback the adaptive configurations trace a trade-off (Figure~\ref{fig:detect}): the
+configurations the feature detector found hardest also carried the least goodput. We call a feature
+accuracy below \EFiveNearChance{} near chance. On loopback the configuration with the most
+goodput below that line, \texttt{\EFiveLoopbackNearChanceBestConfig}, kept
+\EFiveLoopbackNearChanceGoodputMax{} bytes per slot, \EFiveLoopbackNearChanceGoodputPercent\%
+of the goodput of \texttt{dct-v1}, and no configuration below the line decoded more than
+\EFiveLoopbackNearChancePacketPercentMax\% of its packets. After PeerTube the configurations below the line decoded at most
+\EFivePeertubeNearChancePacketPercentMax\% of their packets, and the least detectable
+configuration above it, \texttt{\EFivePeertubeAboveChanceMinConfig}, decoded
+\EFivePeertubeAboveChanceMinPacketPercent\% at a feature accuracy of
+\EFivePeertubeAboveChanceMinFeatAcc{}.
+
+\begin{table}[t]
+  \centering
+  \caption{Detectability, robustness and capacity per configuration and channel, on
+    \EFiveCovers{} synthetic covers. ``Blocks'': share of blocks modified per frame; PSNR:
+    marked against clean pixels before the encode; ``Packets'': Reed--Solomon packets decoded;
+    ``Goodput'': payload bytes per one-second slot times packet success. Detector columns:
+    per-frame accuracy and ROC AUC on held-out covers; ``not run'': the network was not trained
+    for this configuration.}
+  \label{tab:detect}
+  \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/detectability.tex}\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.75\linewidth]{generated/figures/e5-detect-vs-goodput.pdf}
+  \caption{Feature-detector accuracy against goodput for every configuration, on loopback and
+    after PeerTube, on synthetic covers. Dotted: chance; dashed: the near-chance line of the
+    text. Several PeerTube points at zero goodput overlap.}
+  \label{fig:detect}
+\end{figure}

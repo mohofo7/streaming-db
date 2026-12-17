@@ -1,0 +1,51 @@
+{
+ "profile": "dct-v1",
+ "clip_id": "synthetic",
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg 6.1.1",
+  "argv": [
+   "x"
+  ]
+ },
+ "target_met": false,
+ "target_status": "failed",
+ "capacity": {
+  "payload_bytes": 716,
+  "nominal_data_bits_per_second": 1336,
+  "measured_payload_bits_per_second": 477.3,
+  "sidecar_bytes": 580
+ },
+ "cases": {
+  "baseline": {
+   "status": "passed",
+   "media_bytes": {
+    "clean": 100,
+    "marked": 110
+   },
+   "media_overhead_ratio": 0.1,
+   "transport_status": "evaluated"
+  },
+  "crf23": {
+   "status": "passed",
+   "media_bytes": {
+    "clean": 100,
+    "marked": 110
+   },
+   "media_overhead_ratio": 0.1,
+   "transport_status": "evaluated"
+  },
+  "half-resolution": {
+   "status": "failed",
+   "media_bytes": {
+    "clean": 100,
+    "marked": 110
+   },
+   "media_overhead_ratio": 0.1,
+   "transport_status": "evaluated",
+   "case_reason": "outside native profile"
+  }
+ }
+}
