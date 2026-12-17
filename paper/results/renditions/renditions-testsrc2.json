@@ -1,0 +1,698 @@
+{
+ "schema_version": 1,
+ "cover": {
+  "label": "synthetic: FFmpeg testsrc2, 20 s, 1280x720, 24 fps, libx264 CRF 12",
+  "path": "/tmp/claude-0/-home-user/246f6760-b4e7-5bf9-af09-c9f2ad2466f0/scratchpad/runs/cover-testsrc2.mp4",
+  "sha256": "c19877e9d2e618df79f46198ad0302e5452a30ed5c2dafa09940bdeeeee3cee9",
+  "fps": 24,
+  "seconds": 20
+ },
+ "records": {
+  "count": 13,
+  "bytes_each": 150
+ },
+ "transcode": "libx264 preset medium, capped bitrate (maxrate = b, bufsize = 2b), bicubic scale, GOP 2 s, 2 s fMP4 HLS segments",
+ "profiles": {
+  "dct-v1": {
+   "targets": [
+    720
+   ],
+   "analysis_grid": [
+    1280,
+    720
+   ],
+   "coefficient_pairs": [
+    [
+     2,
+     3,
+     3,
+     2
+    ]
+   ],
+   "repetitions": 6,
+   "strength": 32.0,
+   "payload_bytes_per_window": 255,
+   "windows_used": 20,
+   "marked_quality": {
+    "psnr_db": 39.23715,
+    "ssim": 0.902403
+   },
+   "renditions": [
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 150,
+     "measured_kbps": 154.6,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.31840686274509805,
+      "max_bit_errors_in_a_window": 1037,
+      "windows_decoded": 0,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 250,
+     "measured_kbps": 258.2,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.039901960784313725,
+      "max_bit_errors_in_a_window": 336,
+      "windows_decoded": 11,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 400,
+     "measured_kbps": 412.4,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.000784313725490196,
+      "max_bit_errors_in_a_window": 9,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 700,
+     "measured_kbps": 723.2,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 1000,
+     "measured_kbps": 1033.2,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 250,
+     "measured_kbps": 259.5,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.1279656862745098,
+      "max_bit_errors_in_a_window": 620,
+      "windows_decoded": 4,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 400,
+     "measured_kbps": 414.2,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0271078431372549,
+      "max_bit_errors_in_a_window": 306,
+      "windows_decoded": 11,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 700,
+     "measured_kbps": 724.7,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0002941176470588235,
+      "max_bit_errors_in_a_window": 3,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 1000,
+     "measured_kbps": 1031.0,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 2.4509803921568626e-05,
+      "max_bit_errors_in_a_window": 1,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 1500,
+     "measured_kbps": 1541.4,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 500,
+     "measured_kbps": 515.4,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.1571078431372549,
+      "max_bit_errors_in_a_window": 766,
+      "windows_decoded": 8
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 0,
+      "failures": {
+       "MediaError": 13
+      },
+      "seconds": 14.14
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 800,
+     "measured_kbps": 829.3,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.01338235294117647,
+      "max_bit_errors_in_a_window": 128,
+      "windows_decoded": 13
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 6,
+      "failures": {
+       "MediaError": 7
+      },
+      "seconds": 15.94
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 1500,
+     "measured_kbps": 1549.6,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 18.56
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 2500,
+     "measured_kbps": 2577.3,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 16.94
+     }
+    }
+   ]
+  },
+  "dct-rend-v1": {
+   "targets": [
+    360,
+    480,
+    720
+   ],
+   "analysis_grid": [
+    640,
+    360
+   ],
+   "coefficient_pairs": [
+    [
+     1,
+     2,
+     2,
+     1
+    ],
+    [
+     2,
+     3,
+     3,
+     2
+    ],
+    [
+     1,
+     3,
+     3,
+     1
+    ]
+   ],
+   "repetitions": 5,
+   "strength": 32.0,
+   "payload_bytes_per_window": 255,
+   "windows_used": 20,
+   "marked_quality": {
+    "psnr_db": 34.39432,
+    "ssim": 0.775982
+   },
+   "renditions": [
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 150,
+     "measured_kbps": 156.0,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.1053921568627451,
+      "max_bit_errors_in_a_window": 664,
+      "windows_decoded": 9
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 0,
+      "failures": {
+       "MediaError": 13
+      },
+      "seconds": 6.73
+     }
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 250,
+     "measured_kbps": 258.9,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0015441176470588234,
+      "max_bit_errors_in_a_window": 18,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 9.66
+     }
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 400,
+     "measured_kbps": 411.8,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 9.03
+     }
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 700,
+     "measured_kbps": 718.7,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 8.27
+     }
+    },
+    {
+     "height": 360,
+     "size": [
+      640,
+      360
+     ],
+     "target_kbps": 1000,
+     "measured_kbps": 1026.2,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 9.89
+     }
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 250,
+     "measured_kbps": 257.5,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.06242647058823529,
+      "max_bit_errors_in_a_window": 539,
+      "windows_decoded": 11
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 3,
+      "failures": {
+       "MediaError": 10
+      },
+      "seconds": 6.51
+     }
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 400,
+     "measured_kbps": 411.9,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.006691176470588235,
+      "max_bit_errors_in_a_window": 97,
+      "windows_decoded": 16
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 6,
+      "failures": {
+       "MediaError": 7
+      },
+      "seconds": 7.64
+     }
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 700,
+     "measured_kbps": 719.8,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 4.901960784313725e-05,
+      "max_bit_errors_in_a_window": 1,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 12.41
+     }
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 1000,
+     "measured_kbps": 1029.4,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 11.14
+     }
+    },
+    {
+     "height": 480,
+     "size": [
+      854,
+      480
+     ],
+     "target_kbps": 1500,
+     "measured_kbps": 1547.2,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 11.48
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 500,
+     "measured_kbps": 504.1,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.05134803921568627,
+      "max_bit_errors_in_a_window": 445,
+      "windows_decoded": 11
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 2,
+      "failures": {
+       "MediaError": 11
+      },
+      "seconds": 10.21
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 800,
+     "measured_kbps": 814.5,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0005637254901960784,
+      "max_bit_errors_in_a_window": 10,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 12.7
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 1500,
+     "measured_kbps": 1526.1,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 13.53
+     }
+    },
+    {
+     "height": 720,
+     "size": [
+      1280,
+      720
+     ],
+     "target_kbps": 2500,
+     "measured_kbps": 2548.1,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 15.99
+     }
+    }
+   ]
+  }
+ },
+ "clean_reencode_quality": {
+  "psnr_db": 50.095674,
+  "ssim": 0.998206
+ },
+ "provenance": {
+  "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+  "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+  "git_commit": "5e49a3662d561e7fcd02558375c025c0a51a4817",
+  "git_status": "",
+  "script_sha256": {
+   "scripts/benchmark.py": "f31d17388ad2175fc835f20892a50c3199d7b249ec2d63434411778033c3abe9",
+   "scripts/benchmark_metrics.py": "14d14f178c23449d29852e043c55168d11da2799101669678f206efa2ed59a88"
+  },
+  "argv": [
+   "scripts/rendition_survival.py",
+   "--cover",
+   "/tmp/claude-0/-home-user/246f6760-b4e7-5bf9-af09-c9f2ad2466f0/scratchpad/runs/cover-testsrc2.mp4",
+   "--cover-label",
+   "synthetic: FFmpeg testsrc2, 20 s, 1280x720, 24 fps, libx264 CRF 12",
+   "--output",
+   "/tmp/claude-0/-home-user/246f6760-b4e7-5bf9-af09-c9f2ad2466f0/scratchpad/runs/renditions-testsrc2.json"
+  ]
+ }
+}

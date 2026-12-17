@@ -7,11 +7,11 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .codec import PROFILES, profile_for
 from .index import (
     BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
 )
-from .codec import PROFILES
 from .media import (
     MAX_MANIFEST_BYTES,
     HLSSource,
@@ -27,14 +27,15 @@ from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-           mode: str = 'hybrid', profile: str = 'dct-v1') -> Path:
-    return _encode(cover, records, output, mode, profile)[0]
+           mode: str = 'hybrid', profile: str | None = None, renditions=None) -> Path:
+    """Embed `records`. `renditions` are stream heights (e.g. 360, 480, 720) that must stay
+    readable; without `profile` they pick it (below 720 selects dct-rend-v1). Default dct-v1."""
+    return _encode(cover, records, output, mode, profile, renditions)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-            mode: str = 'hybrid', profile: str = 'dct-v1'):
-    if profile not in PROFILES:
-        raise ValueError(f'Unknown codec profile {profile}')
+            mode: str = 'hybrid', profile: str | None = None, renditions=None):
+    profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
@@ -57,13 +58,18 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     return output / 'video.m3u8', layout
 
 
-def open_source(manifest: str | Path):
-    """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader."""
+def open_source(manifest: str | Path, profile: str | None = None,
+                rendition: int | None = None):
+    """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader.
+
+    `rendition` is the height to pick from a master playlist or MPD (default 720);
+    `profile` fixes the codec profile, None detects it from the first decodable window.
+    """
     path = urlsplit(str(manifest)).path
     if path.endswith('.mp4'):
-        return ProfiledSource(MP4Source(manifest))
+        return ProfiledSource(MP4Source(manifest), profile)
     if path.endswith('.mpd'):
-        return ProfiledSource(DASHSource(manifest))
+        return ProfiledSource(DASHSource(manifest, rendition=rendition), profile)
     reader = _BoundedSource(manifest)
     raw = reader.fetch(reader.manifest, MAX_MANIFEST_BYTES)
     try:
@@ -71,9 +77,9 @@ def open_source(manifest: str | Path):
     except UnsupportedRandomAccess:
         if not raw.startswith(b'#EXTM3U'):
             raise
-        source = HLSPlaylistSource(manifest, raw)
+        source = HLSPlaylistSource(manifest, raw, rendition=rendition)
     source.stats = reader.stats  # keeps the single manifest request in the accounting
-    return ProfiledSource(source)
+    return ProfiledSource(source, profile)
 
 
 class ExpectedIdentityMismatch(IntegrityError):
@@ -82,10 +88,11 @@ class ExpectedIdentityMismatch(IntegrityError):
 
 class VideoStore:
     def __init__(self, manifest: str | Path, sidecar: str | Path | None = None,
-                 mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None):
+                 mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None,
+                 rendition: int | None = None, profile: str | None = None):
         if mode not in MODES:
             raise ValueError('Unknown read mode')
-        self.source = open_source(manifest)
+        self.source = open_source(manifest, profile, rendition)
         self.sidecar, self.mode = sidecar, mode
         self.expected = expected
 

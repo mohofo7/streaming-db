@@ -13,6 +13,13 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- Lower renditions: `encode(..., renditions=(360, 480, 720))`, `Dataset.create(renditions=)`
+  and `streaming-db encode --renditions 360,480,720` pick the new `dct-rend-v1` codec profile
+  (8x8 DCT on a 640x360 grid, same payload per window as dct-v1). Readers take the rendition
+  to read: `VideoStore(rendition=480)`, `get --rendition 480`, `PeerTubeProvider(height=480)`;
+  any 16:9 rendition at or above 360p is scaled to the profile grid. The sidecar names the
+  profile; without one it is detected from the media. dct-v1 data is unchanged. See
+  [docs/renditions.md](docs/renditions.md).
 - Codec profile `dct-sync-v1`: dct-v1's data layout plus a pilot pattern (a 128x128 tile of
   16-pixel ±2 luma cells, block-DC only). The reader finds the platform's crop, pad and
   rescale from the pilot and realigns the frame to the 8x8 block grid before decoding, so

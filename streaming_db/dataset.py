@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterable, Protocol
 from urllib.parse import urljoin, urlsplit
 
-from .codec import PROFILES
+from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes
 from .media import _BoundedSource, cover_profile
 from .packet import IntegrityError
@@ -266,14 +266,14 @@ class Dataset:
 
     @classmethod
     def create(cls, path, cover, records: dict[str, bytes] = {}, mode='hybrid',
-               profile='dct-v1'):
+               profile=None, renditions=None):
+        """`renditions`: stream heights that must stay readable; they pick the profile."""
         folder = Path(path).absolute()
         if folder.exists() or folder.is_symlink():
             raise FileExistsError(folder)
         if mode not in MODES:
             raise ValueError('Unknown index mode')
-        if profile not in PROFILES:
-            raise ValueError(f'Unknown codec profile {profile}')
+        profile = profile_for(profile, renditions)
         folder.mkdir()
         with _writer_lock(folder):
             source_cover = Path(cover).resolve(strict=True)

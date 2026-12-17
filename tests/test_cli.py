@@ -43,6 +43,20 @@ def test_cli_encode_get_and_verify_binary_values(cover, tmp_path):
     assert output.read_bytes() == b'keep'
 
 
+def test_cli_encode_for_lower_renditions(cover, tmp_path):
+    records = tmp_path / 'records.json'
+    records.write_text(json.dumps({'k': base64.b64encode(b'360p').decode()}))
+    folder = tmp_path / 'out'
+    result = run('encode', '--cover', cover, '--records', records, '--output', folder,
+                 '--renditions', '360,480,720')
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)['profile'] == 'dct-rend-v1'
+    assert json.loads((folder / 'index.json').read_text())['profile'] == 'dct-rend-v1'
+    result = run('get', folder / 'video.m3u8', 'k', '--mode', 'embedded', '--rendition', '720')
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == b'360p'
+
+
 def test_cli_loads_more_than_six_records(tmp_path):
     path = tmp_path / 'many-records.json'
     path.write_text(json.dumps({f'k{index:02}': base64.b64encode(b'x').decode()

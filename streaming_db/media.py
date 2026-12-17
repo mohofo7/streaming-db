@@ -47,6 +47,15 @@ class _NoRedirect(HTTPRedirectHandler):
         raise MediaError('Redirects are not supported by the bounded transport')
 
 
+def luma_filter(codec, width: int, height: int) -> tuple[str, tuple[int, int]]:
+    """FFmpeg -vf chain giving luma on the codec's grid from a decoded rendition, and the
+    grid size. `codec` is a DCTCodec, or a ProfiledSource's stand-in while detecting."""
+    planes = codec.planes(width, height)
+    if planes is None:
+        raise UnsupportedRandomAccess(f'No codec profile here reads a {width}x{height} rendition')
+    return planes
+
+
 class _BoundedSource:
     def __init__(self, manifest: str | Path):
         self.manifest = str(manifest)
@@ -61,6 +70,7 @@ class _BoundedSource:
         self.stats = ReadStats()
         self._request_base = 0
         self._ranged = {}
+        self.codec = DCTCodec()
 
     def begin_read(self):
         self._request_base = len(self.stats.requests)
@@ -195,7 +205,7 @@ class _BoundedSource:
                 else str(Path(self.manifest).parent / name))
 
 
-def probe(path: Path) -> dict:
+def probe(path: Path, cover: bool = True) -> dict:
     try:
         result = subprocess.run([
             'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
@@ -204,8 +214,8 @@ def probe(path: Path) -> dict:
         ], capture_output=True, check=True, timeout=20)
         obj = json.loads(result.stdout)
         stream = obj['streams'][0]
-        if (stream['width'], stream['height']) != (WIDTH, HEIGHT):
-            raise UnsupportedRandomAccess('v1 requires 1280x720 video, without resizing')
+        if cover and (stream['width'], stream['height']) != (WIDTH, HEIGHT):
+            raise UnsupportedRandomAccess('Covers must be 1280x720 video, without resizing')
         return obj
     except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as exc:
         raise MediaError('Cannot probe compatible local video') from exc
@@ -220,7 +230,6 @@ class HLSSource(_BoundedSource):
             raw = self.fetch(self.manifest, MAX_MANIFEST_BYTES)
         self.segments = self._parse(raw)
         self.slots = len(self.segments)
-        self.codec = DCTCodec()
 
     def _parse(self, raw: bytes) -> list[str]:
         try:
@@ -264,9 +273,12 @@ class HLSSource(_BoundedSource):
         with tempfile.TemporaryDirectory(prefix='video-db-read-') as folder:
             path = Path(folder) / 'window.ts'
             path.write_bytes(raw)
-            metadata = probe(path)
+            metadata = probe(path, cover=False)
+            stream = metadata['streams'][0]
+            planes, (grid_width, grid_height) = luma_filter(self.codec, stream['width'],
+                                                            stream['height'])
             try:
-                frame_rate = Fraction(metadata['streams'][0]['avg_frame_rate'])
+                frame_rate = Fraction(stream['avg_frame_rate'])
                 if not 1 <= frame_rate <= 60:
                     raise ValueError('Frame rate outside profile')
             except (ValueError, KeyError, ZeroDivisionError) as exc:
@@ -275,11 +287,12 @@ class HLSSource(_BoundedSource):
                 result = subprocess.run([
                     'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
                     '-protocol_whitelist', 'file,pipe', '-i', str(path), '-an',
-                    '-vf', 'extractplanes=y', '-t', '1', '-vsync', '0',
+                    '-vf', planes, '-t', '1', '-vsync', '0',
                     '-frames:v', '60', '-threads', '1',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], capture_output=True, check=True, timeout=20)
-                frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(-1, HEIGHT, WIDTH)
+                frames = np.frombuffer(result.stdout, dtype=np.uint8).reshape(
+                    -1, grid_height, grid_width)
                 self.stats.frames_decoded += len(frames)
                 if not len(frames):
                     raise MediaError('Window contains no video frames')
@@ -324,8 +337,11 @@ class _LaneDecoder:
         frames = list(frames)
         if self.owner.profile is not None:
             return _codec(self.owner.profile).decode_lanes(frames)
-        failure = None
+        failure = None  # frames are native 720p or a scale-2 grid; see planes()
+        shape = frames[0].shape if frames else None
         for name in DETECT_ORDER:
+            if frames and shape not in (_codec(name).base[::-1], (HEIGHT, WIDTH)):
+                continue  # a scaled grid only a scale-2 profile reads
             lanes = _codec(name).decode_lanes(frames)
             if any(isinstance(item, Packet) for item in lanes):
                 self.owner.profile = name
@@ -333,8 +349,18 @@ class _LaneDecoder:
             failure = failure or lanes[0]
         raise failure
 
+    def planes(self, width: int, height: int):
+        if self.owner.profile is not None:
+            return _codec(self.owner.profile).planes(width, height)
+        names = [name for name in DETECT_ORDER if PROFILES[name].accepts(width, height)]
+        if not names:
+            return None
+        if (width, height) == (WIDTH, HEIGHT):
+            # One native decode serves every profile; scale-2 codecs average it down.
+            return 'extractplanes=y', (WIDTH, HEIGHT)
+        return _codec(names[0]).planes(width, height)
 
-DETECT_ORDER = ('dct-v1', 'dct-v2', 'dct-sync-v1')
+DETECT_ORDER = ('dct-v1', 'dct-v2', 'dct-sync-v1', 'dct-rend-v1')
 
 
 @functools.cache
