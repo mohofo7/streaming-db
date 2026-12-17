@@ -56,6 +56,14 @@ def test_no_hand_typed_numbers(path):
     assert not bad, 'hand-typed digits (use a numbers.tex macro):\n' + '\n'.join(bad)
 
 
+def test_abstract_has_no_hand_typed_numbers():
+    text = (PAPER / 'main.tex').read_text()
+    abstract = re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', text, re.DOTALL)
+    assert abstract, 'no abstract in main.tex'
+    bad = [line.strip() for line in strip(abstract.group(1)).splitlines() if re.search(r'\d', line)]
+    assert not bad, 'hand-typed digits in the abstract:\n' + '\n'.join(bad)
+
+
 def test_bib_entries_have_source():
     entries = bib_entries()
     assert entries

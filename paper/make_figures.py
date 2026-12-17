@@ -109,9 +109,11 @@ def e1_figure(e1, path):
         ax.plot(*zip(*media[tr]), 'k:', label='full media')
         ax.set(yscale='log', xlabel='records', title=tr)
     axes[0][0].set_ylabel('cold lookup bytes')
-    axes[0][-1].legend(fontsize=6)
+        # outside the axes, so the legend never covers a line
+    axes[0][-1].legend(fontsize=6, loc='center left', bbox_to_anchor=(1.02, 0.5))
     fig.tight_layout()
-    fig.savefig(path, metadata={'CreationDate': None, 'Creator': None, 'Producer': None})
+    fig.savefig(path, bbox_inches='tight',
+                metadata={'CreationDate': None, 'Creator': None, 'Producer': None})
     plt.close(fig)
 
 

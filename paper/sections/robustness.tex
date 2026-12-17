@@ -5,7 +5,7 @@
 The robustness benchmark writes a small dataset into one cover, applies a transformation, and
 then reads the records back cold over loopback HLS in each index mode, as in
 Section~\ref{sec:reads}. The cover here is also synthetic: a short FFmpeg test-pattern clip at
-1280x720. The transformations are a baseline encode; H.264 at three constant rate factors
+1280x720. The transformations are a baseline encode; H.264 at constant rate factors
 (\ETwoSyntheticCrfValues); two and three successive H.264 re-encodes; conversion to a different
 constant frame rate; HEVC; VP9; AV1; scaling to half resolution; and cropping a border followed
 by scaling back to 1280x720. A case passes only if every read in every mode returns the exact
@@ -20,8 +20,7 @@ measured''.
 \subsection{Results}
 
 Table~\ref{tab:robustness} summarises the outcomes. On the synthetic cover
-\ETwoSyntheticCasesPassed{} of \ETwoSyntheticCasesTotal{} cases passed. The two failures are the
-geometric ones. Half resolution is outside the codec's fixed 1280x720 profile and is not
+\ETwoSyntheticCasesPassed{} of \ETwoSyntheticCasesTotal{} cases passed. The failures are the geometric cases. Half resolution is outside the codec's fixed 1280x720 profile and is not
 supported: the reader does not upscale. After cropping and rescaling, decoding fails; we
 attribute this to the image moving and stretching relative to the eight-by-eight block grid. All H.264 rate factors, the repeated
 re-encodes, the frame-rate change and HEVC passed, as did offline decoding after VP9 and AV1.
@@ -46,8 +45,9 @@ Table~\ref{tab:capacity} gives capacity. The nominal rate is the payload a fully
 carry. The measured rate divides the record bytes actually stored by the cover length, so it
 also pays for index windows, packet headers and partly filled windows. On the synthetic cover the
 benchmark stored \ETwoSyntheticPayloadBytes{} bytes of payload, a measured rate of
-\ETwoSyntheticMeasuredBitsPerSecond{}~bit/s. Capacity does not depend on the bit rate of the
-cover: a larger dataset needs more windows, not more bits per window. The per-record cost of
+\ETwoSyntheticMeasuredBitsPerSecond{}~bit/s. By design, capacity does not
+depend on the bit rate of the cover: a larger dataset needs more windows, not more bits per
+window; we did not measure this. The per-record cost of
 encryption is fixed by the envelope described in Section~\ref{sec:design}.
 
 \begin{table}[t]
