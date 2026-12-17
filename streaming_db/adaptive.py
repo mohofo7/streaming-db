@@ -48,7 +48,7 @@ class AdaptiveDCTCodec:
         if key is None:
             seed = 2026
         else:
-            seed = int.from_bytes(hashlib.sha256(b'streaming-db adaptive v0' + key).digest()[:8])
+            seed = int.from_bytes(hashlib.sha256(b'streaming-db adaptive v0' + key).digest()[:8], 'big')
         self.indices = np.random.default_rng(seed).permutation(BLOCKS)[:bits_per_frame * repetitions]
 
     def embed_bits(self, luma: np.ndarray, bits: np.ndarray) -> np.ndarray:
