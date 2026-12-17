@@ -101,9 +101,17 @@ def test_estimate_survives_a_scaler_with_another_pixel_centre(tmp_path):
     moved = [np.clip(shift(f.astype(float), (0.5, 0.5), order=3), 0, 255).astype(np.uint8)
              for f in received]
     codec = DCTCodec('dct-sync-v1')
-    located = codec.locate(moved)
     truth = (480 / 620, -60 * 480 / 620 + 0.5, 854 / 1100, -100 * 854 / 1100 + 0.5)
-    errors = int(np.sum(np.unpackbits(np.frombuffer(codec.window_bits(moved, truth), np.uint8))
-                        != np.unpackbits(np.frombuffer(encode_packet(2, bytes(16), PAYLOAD),
-                                                       np.uint8))))
-    assert codec.decode(moved).payload == PAYLOAD, (located, truth, errors)
+    bits = np.unpackbits(np.frombuffer(encode_packet(2, bytes(16), PAYLOAD), np.uint8))
+
+    def errors(geometry):
+        raw = codec.window_bits(moved, geometry)
+        return int(np.sum(np.unpackbits(np.frombuffer(raw, np.uint8)) != bits))
+    located = codec.locate(moved)
+    report = {'located': located, 'truth': truth, 'errors_located': errors(located),
+              'errors_truth': errors(truth)}
+    try:
+        payload = codec.decode(moved).payload
+    except IntegrityError:
+        payload = None
+    assert payload == PAYLOAD, report
