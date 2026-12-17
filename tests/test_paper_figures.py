@@ -346,3 +346,85 @@ def test_peertube_rows_without_frame_check_counted_not_hidden(results, tmp_path)
     p.write_text(json.dumps(d))
     nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
     assert '\\newcommand{\\PeertubeRenditionsIdenticalFramesMax}{480}' in nums
+
+
+def e4(results):
+    shutil.copytree(FIX / 'optional' / 'e4-capacity', results / 'e4-capacity', dirs_exist_ok=True)
+
+
+def test_capacity_layouts_table(results, tmp_path):
+    e4(results)
+    text = (gen(results, tmp_path) / 'tables' / 'capacity-layouts.tex').read_text()
+    # pooled over both covers; min PSNR over covers; within RS / codewords (worst byte errors)
+    assert ('p2-r2-s32 & dct-v2 & 7 & 9352 & 35.7 & 84/84 (0) & 84/84 (0) & 84/84 (3) & '
+            '40/84 (115) \\\\') in text
+    assert 'p4-r1-s24 &  & 28 & 37408 & 34.8 & 336/336 (0) & 336/336 (3) & 136/336 (83)' in text
+    assert 'p1-r6-s32 & dct-v1 & 1 & 1336 & 39.3 & 12/12 (0)' in text
+
+
+def test_capacity_records_table_uses_only_verified_peertube_rows(results, tmp_path):
+    e4(results)
+    text = (gen(results, tmp_path) / 'tables' / 'capacity-records.tex').read_text()
+    # writer, CRF 18..33, then the lossless-rewrap PeerTube upload (re-encode verified);
+    # the unverified 'peertube' rows (8/21) and the remux rows (11/21) are not used
+    assert 'mandelbrot & 24 & dct-v2 & 8400 & 21/21 & 21/21 & 21/21 & 21/21 & 0/21 & 7/21' in text
+    assert 'testsrc2 & 24 & dct-v1 & 800 & 2/2 & 2/2 & 2/2 & 2/2 & 2/2 & 2/2' in text
+
+
+def test_capacity_rewrap_copy_not_counted(results, tmp_path):
+    e4(results)
+    p = results / 'e4-capacity' / 'capacity-peertube.json'
+    d = json.loads(p.read_text())
+    for r in d['records']['rows']:
+        if r['channel'] == 'peertube-lossless-rewrap' and r['cover'] == 'records-testsrc2-24.mp4':
+            r['identical_frames'], r['reencoded'] = 480, False
+    p.write_text(json.dumps(d))
+    out = gen(results, tmp_path)
+    assert '& copied \\\\' in (out / 'tables' / 'capacity-records.tex').read_text()
+    nums = (out / 'numbers.tex').read_text()
+    assert '\\newcommand{\\EFourPeertubeIdenticalFramesMax}{480}' in nums
+    assert '\\EFourTestsrcTwoDctVOnePeertubeExact' not in nums
+
+
+def test_capacity_macros(results, tmp_path):
+    e4(results)
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    for name, value in (
+            ('EFourCrfValues', '18, 23, 28 and 33'), ('EFourFpsValues', '24'),
+            ('EFourLayouts', '3'), ('EFourRsCorrectableBytes', '16'),
+            ('EFourRecordBytes', '1000'), ('EFourCoverSeconds', '20'),
+            ('EFourDctVOneLanes', '1'), ('EFourDctVTwoLanes', '7'),
+            ('EFourDctVOneNominalBitsPerSecond', '1336'),
+            ('EFourDctVTwoNominalBitsPerSecond', '9352'),
+            ('EFourDctVOnePayloadBitsPerSecond', '800'),
+            ('EFourDctVTwoPayloadBitsPerSecond', '8400'),
+            ('EFourDctVOneRecords', '2'), ('EFourDctVTwoRecords', '21'),
+            ('EFourDctVOneMinPsnrDb', '39.3'), ('EFourDctVTwoMinPsnrDb', '35.7'),
+            ('EFourDctVTwoWithinCrfThreeThree', '40'), ('EFourDctVTwoCodewordsCrfThreeThree', '84'),
+            ('EFourMandelbrotDctVTwoCrfThreeThreeExact', '0'),
+            ('EFourMandelbrotDctVOneCrfThreeThreeExact', '2'),
+            ('EFourMandelbrotDctVTwoCrfThreeThreeTotal', '21'),
+            # the writer's own CRF 18 encode is its own channel, not added to x264 CRF 18
+            ('EFourMandelbrotDctVTwoCrfOneEightTotal', '21'),
+            ('EFourMandelbrotDctVTwoWriterTotal', '21'),
+            ('EFourTestsrcTwoAllExactThroughCrf', '33'),
+            ('EFourMandelbrotAllExactThroughCrf', '28'),
+            ('EFourMandelbrotDctVTwoPeertubeExact', '7'),
+            ('EFourMandelbrotDctVTwoPeertubeRecords', '21'),
+            ('EFourTestsrcTwoDctVTwoPeertubeExact', '21'),
+            ('EFourPeertubeIdenticalFramesMax', '0'), ('EFourPeertubeRewrapRows', '4')):
+        assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
+
+
+def test_capacity_files_leave_other_outputs_unchanged(results, tmp_path):
+    add_optional(results)
+    shutil.rmtree(results / 'e4-capacity')
+    before = gen(results, tmp_path / 'a')
+    e4(results)
+    after = gen(results, tmp_path / 'b')
+    for t in ('robustness', 'capacity', 'platform-reads', 'renditions', 'crop'):
+        assert (before / 'tables' / f'{t}.tex').read_text() == (after / 'tables' / f'{t}.tex').read_text(), t
+    old = set((before / 'numbers.tex').read_text().splitlines())
+    new = set((after / 'numbers.tex').read_text().splitlines())
+    assert old <= new and all('EFour' in x or 'ResultsCommit' in x for x in new - old)
+    assert 'capacity-bits & abcdef01' in (after / 'tables' / 'provenance.tex').read_text()

@@ -1,0 +1,2384 @@
+{
+ "schema": "capacity-sweep/1",
+ "provenance": {
+  "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+  "numpy": "2.5.3",
+  "git_commit": "2514d5c352db084ad7108fa93f9f0bde857231c7",
+  "git_status": "",
+  "argv": [
+   "scripts/capacity_sweep.py",
+   "--parts",
+   "bits",
+   "--output",
+   "/tmp/claude-0/-home-user/a9274ab8-8a52-51c6-b770-9ec2ea327ba9/scratchpad/runs/capacity-bits.json"
+  ],
+  "script_sha256": "a327ec13467ab207eae5730dca7c573a71222a9187d2e04bd24163ab3dddc9c7",
+  "started_utc": "2026-12-17T11:38:28Z",
+  "finished_utc": "2026-12-17T11:53:00Z"
+ },
+ "constants": {
+  "codeword_bytes": 255,
+  "packet_payload_bytes": 195,
+  "record_chunk_bytes": 167,
+  "rs_correctable_bytes": 16,
+  "frames_averaged_per_window": 8
+ },
+ "profiles": {
+  "dct-v1": {
+   "pairs": [
+    [
+     2,
+     3,
+     3,
+     2
+    ]
+   ],
+   "copies": 6,
+   "strength": 32.0,
+   "lanes": 1
+  },
+  "dct-v2": {
+   "pairs": [
+    [
+     2,
+     3,
+     3,
+     2
+    ],
+    [
+     1,
+     4,
+     4,
+     1
+    ]
+   ],
+   "copies": 2,
+   "strength": 32.0,
+   "lanes": 7
+  }
+ },
+ "bits": {
+  "covers": {
+   "testsrc2": {
+    "generator": "ffmpeg lavfi testsrc2",
+    "size": "1280x720",
+    "fps": 24,
+    "seconds": 6,
+    "synthetic": true,
+    "sha256": "6ccd5b3007ed0092c45a6965671ac5d7c8a9bf23ff3d9fbeac20006e2a2b3b35"
+   },
+   "mandelbrot": {
+    "generator": "ffmpeg lavfi mandelbrot",
+    "size": "1280x720",
+    "fps": 24,
+    "seconds": 6,
+    "synthetic": true,
+    "sha256": "1970e1fcb21f22a9794c7fbb5003bc980945a8305b5bb25471ee9036bf471bc7"
+   }
+  },
+  "rows": [
+   {
+    "layout": "p1-r1-s24",
+    "pairs": 1,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 7,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 41.255,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4942.2,
+      "bit_error_rate": 5.835667600373483e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 3184.0,
+      "bit_error_rate": 0.001972455648926237,
+      "max_bit_errors_per_codeword": 20,
+      "max_byte_errors_per_codeword": 19,
+      "codewords": 42,
+      "codewords_within_rs": 41
+     },
+     "28": {
+      "video_kbps": 1799.6,
+      "bit_error_rate": 0.026318860877684407,
+      "max_bit_errors_per_codeword": 73,
+      "max_byte_errors_per_codeword": 65,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     },
+     "33": {
+      "video_kbps": 1036.8,
+      "bit_error_rate": 0.0507703081232493,
+      "max_bit_errors_per_codeword": 121,
+      "max_byte_errors_per_codeword": 99,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r1-s24",
+    "pairs": 1,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 7,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 40.803,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9349.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 5460.0,
+      "bit_error_rate": 0.002380952380952381,
+      "max_bit_errors_per_codeword": 12,
+      "max_byte_errors_per_codeword": 12,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 2874.3,
+      "bit_error_rate": 0.04240196078431373,
+      "max_bit_errors_per_codeword": 139,
+      "max_byte_errors_per_codeword": 109,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     },
+     "33": {
+      "video_kbps": 1064.8,
+      "bit_error_rate": 0.3102124183006536,
+      "max_bit_errors_per_codeword": 984,
+      "max_byte_errors_per_codeword": 255,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r1-s32",
+    "pairs": 1,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 7,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 39.043,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4916.3,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 3283.3,
+      "bit_error_rate": 0.00022175536881419234,
+      "max_bit_errors_per_codeword": 2,
+      "max_byte_errors_per_codeword": 2,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 1858.3,
+      "bit_error_rate": 0.01104108309990663,
+      "max_bit_errors_per_codeword": 54,
+      "max_byte_errors_per_codeword": 49,
+      "codewords": 42,
+      "codewords_within_rs": 18
+     },
+     "33": {
+      "video_kbps": 1071.3,
+      "bit_error_rate": 0.043265639589169,
+      "max_bit_errors_per_codeword": 113,
+      "max_byte_errors_per_codeword": 96,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r1-s32",
+    "pairs": 1,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 7,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 38.659,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9558.7,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 5614.8,
+      "bit_error_rate": 0.00028011204481792715,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 2917.1,
+      "bit_error_rate": 0.0159547152194211,
+      "max_bit_errors_per_codeword": 49,
+      "max_byte_errors_per_codeword": 44,
+      "codewords": 42,
+      "codewords_within_rs": 2
+     },
+     "33": {
+      "video_kbps": 1190.9,
+      "bit_error_rate": 0.12773109243697478,
+      "max_bit_errors_per_codeword": 323,
+      "max_byte_errors_per_codeword": 197,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r2-s24",
+    "pairs": 1,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 3,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 4008,
+    "registered_as": null,
+    "luma_psnr_db": 41.931,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4846.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "23": {
+      "video_kbps": 3141.5,
+      "bit_error_rate": 2.7233115468409585e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "28": {
+      "video_kbps": 1772.9,
+      "bit_error_rate": 0.002178649237472767,
+      "max_bit_errors_per_codeword": 11,
+      "max_byte_errors_per_codeword": 10,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "33": {
+      "video_kbps": 1018.2,
+      "bit_error_rate": 0.007570806100217865,
+      "max_bit_errors_per_codeword": 21,
+      "max_byte_errors_per_codeword": 21,
+      "codewords": 18,
+      "codewords_within_rs": 13
+     }
+    }
+   },
+   {
+    "layout": "p1-r2-s24",
+    "pairs": 1,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 3,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 4008,
+    "registered_as": null,
+    "luma_psnr_db": 41.467,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9296.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "23": {
+      "video_kbps": 5448.1,
+      "bit_error_rate": 2.7233115468409585e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "28": {
+      "video_kbps": 2816.1,
+      "bit_error_rate": 0.012363834422657953,
+      "max_bit_errors_per_codeword": 41,
+      "max_byte_errors_per_codeword": 40,
+      "codewords": 18,
+      "codewords_within_rs": 3
+     },
+     "33": {
+      "video_kbps": 1055.2,
+      "bit_error_rate": 0.2204520697167756,
+      "max_bit_errors_per_codeword": 902,
+      "max_byte_errors_per_codeword": 253,
+      "codewords": 18,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r2-s32",
+    "pairs": 1,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 3,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 4008,
+    "registered_as": null,
+    "luma_psnr_db": 39.689,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4836.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "23": {
+      "video_kbps": 3226.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "28": {
+      "video_kbps": 1833.2,
+      "bit_error_rate": 0.00065359477124183,
+      "max_bit_errors_per_codeword": 5,
+      "max_byte_errors_per_codeword": 5,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "33": {
+      "video_kbps": 1063.4,
+      "bit_error_rate": 0.004793028322440087,
+      "max_bit_errors_per_codeword": 17,
+      "max_byte_errors_per_codeword": 15,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     }
+    }
+   },
+   {
+    "layout": "p1-r2-s32",
+    "pairs": 1,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 3,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 4008,
+    "registered_as": null,
+    "luma_psnr_db": 39.33,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9494.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "23": {
+      "video_kbps": 5587.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "28": {
+      "video_kbps": 2879.5,
+      "bit_error_rate": 0.0022875816993464053,
+      "max_bit_errors_per_codeword": 11,
+      "max_byte_errors_per_codeword": 11,
+      "codewords": 18,
+      "codewords_within_rs": 18
+     },
+     "33": {
+      "video_kbps": 1171.3,
+      "bit_error_rate": 0.04872004357298475,
+      "max_bit_errors_per_codeword": 153,
+      "max_byte_errors_per_codeword": 119,
+      "codewords": 18,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r3-s24",
+    "pairs": 1,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 2,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 2672,
+    "registered_as": null,
+    "luma_psnr_db": 41.942,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4826.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "23": {
+      "video_kbps": 3117.7,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "28": {
+      "video_kbps": 1759.5,
+      "bit_error_rate": 0.00012254901960784314,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "33": {
+      "video_kbps": 1006.0,
+      "bit_error_rate": 0.0011437908496732027,
+      "max_bit_errors_per_codeword": 4,
+      "max_byte_errors_per_codeword": 4,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     }
+    }
+   },
+   {
+    "layout": "p1-r3-s24",
+    "pairs": 1,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 2,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 2672,
+    "registered_as": null,
+    "luma_psnr_db": 41.457,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9310.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "23": {
+      "video_kbps": 5450.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "28": {
+      "video_kbps": 2815.5,
+      "bit_error_rate": 0.00363562091503268,
+      "max_bit_errors_per_codeword": 12,
+      "max_byte_errors_per_codeword": 12,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "33": {
+      "video_kbps": 1058.7,
+      "bit_error_rate": 0.17124183006535948,
+      "max_bit_errors_per_codeword": 887,
+      "max_byte_errors_per_codeword": 253,
+      "codewords": 12,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p1-r3-s32",
+    "pairs": 1,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 2,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 2672,
+    "registered_as": null,
+    "luma_psnr_db": 39.693,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4828.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "23": {
+      "video_kbps": 3220.7,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "28": {
+      "video_kbps": 1816.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "33": {
+      "video_kbps": 1046.6,
+      "bit_error_rate": 0.0004901960784313725,
+      "max_bit_errors_per_codeword": 4,
+      "max_byte_errors_per_codeword": 4,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     }
+    }
+   },
+   {
+    "layout": "p1-r3-s32",
+    "pairs": 1,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 2,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 2672,
+    "registered_as": null,
+    "luma_psnr_db": 39.33,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9482.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "23": {
+      "video_kbps": 5588.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "28": {
+      "video_kbps": 2880.2,
+      "bit_error_rate": 0.0003676470588235294,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 12,
+      "codewords_within_rs": 12
+     },
+     "33": {
+      "video_kbps": 1167.9,
+      "bit_error_rate": 0.02312091503267974,
+      "max_bit_errors_per_codeword": 84,
+      "max_byte_errors_per_codeword": 72,
+      "codewords": 12,
+      "codewords_within_rs": 1
+     }
+    }
+   },
+   {
+    "layout": "p2-r1-s24",
+    "pairs": 2,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 14,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 38.411,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5160.1,
+      "bit_error_rate": 5.835667600373482e-06,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 3419.1,
+      "bit_error_rate": 0.0006827731092436974,
+      "max_bit_errors_per_codeword": 8,
+      "max_byte_errors_per_codeword": 8,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 1900.7,
+      "bit_error_rate": 0.013597105508870215,
+      "max_bit_errors_per_codeword": 71,
+      "max_byte_errors_per_codeword": 67,
+      "codewords": 84,
+      "codewords_within_rs": 13
+     },
+     "33": {
+      "video_kbps": 1120.9,
+      "bit_error_rate": 0.05090452847805789,
+      "max_bit_errors_per_codeword": 131,
+      "max_byte_errors_per_codeword": 108,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r1-s24",
+    "pairs": 2,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 14,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 37.906,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10102.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 5914.4,
+      "bit_error_rate": 0.0009745564892623716,
+      "max_bit_errors_per_codeword": 6,
+      "max_byte_errors_per_codeword": 6,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 2986.8,
+      "bit_error_rate": 0.032563025210084036,
+      "max_bit_errors_per_codeword": 142,
+      "max_byte_errors_per_codeword": 116,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     },
+     "33": {
+      "video_kbps": 1121.2,
+      "bit_error_rate": 0.29623015873015873,
+      "max_bit_errors_per_codeword": 991,
+      "max_byte_errors_per_codeword": 255,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r1-s32",
+    "pairs": 2,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 14,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 36.083,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5403.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 3537.3,
+      "bit_error_rate": 9.92063492063492e-05,
+      "max_bit_errors_per_codeword": 2,
+      "max_byte_errors_per_codeword": 2,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 2027.9,
+      "bit_error_rate": 0.0036414565826330533,
+      "max_bit_errors_per_codeword": 24,
+      "max_byte_errors_per_codeword": 23,
+      "codewords": 84,
+      "codewords_within_rs": 81
+     },
+     "33": {
+      "video_kbps": 1154.3,
+      "bit_error_rate": 0.04098389355742297,
+      "max_bit_errors_per_codeword": 113,
+      "max_byte_errors_per_codeword": 96,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r1-s32",
+    "pairs": 2,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 14,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 35.679,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10363.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 6123.2,
+      "bit_error_rate": 4.0849673202614376e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 3141.6,
+      "bit_error_rate": 0.00889939309056956,
+      "max_bit_errors_per_codeword": 32,
+      "max_byte_errors_per_codeword": 31,
+      "codewords": 84,
+      "codewords_within_rs": 36
+     },
+     "33": {
+      "video_kbps": 1255.9,
+      "bit_error_rate": 0.13810690943043885,
+      "max_bit_errors_per_codeword": 363,
+      "max_byte_errors_per_codeword": 206,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r2-s24",
+    "pairs": 2,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 7,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 38.411,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5161.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 3420.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 1913.0,
+      "bit_error_rate": 0.00065359477124183,
+      "max_bit_errors_per_codeword": 6,
+      "max_byte_errors_per_codeword": 6,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1131.5,
+      "bit_error_rate": 0.006150793650793651,
+      "max_bit_errors_per_codeword": 22,
+      "max_byte_errors_per_codeword": 22,
+      "codewords": 42,
+      "codewords_within_rs": 35
+     }
+    }
+   },
+   {
+    "layout": "p2-r2-s24",
+    "pairs": 2,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 7,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 37.905,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10098.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 5915.9,
+      "bit_error_rate": 1.1671335200746965e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 2987.1,
+      "bit_error_rate": 0.005088702147525677,
+      "max_bit_errors_per_codeword": 24,
+      "max_byte_errors_per_codeword": 24,
+      "codewords": 42,
+      "codewords_within_rs": 36
+     },
+     "33": {
+      "video_kbps": 1123.2,
+      "bit_error_rate": 0.19963818860877686,
+      "max_bit_errors_per_codeword": 961,
+      "max_byte_errors_per_codeword": 255,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r2-s32",
+    "pairs": 2,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 7,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": "dct-v2",
+    "luma_psnr_db": 36.076,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5382.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 3525.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 2024.9,
+      "bit_error_rate": 3.5014005602240894e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1152.8,
+      "bit_error_rate": 0.003909897292250233,
+      "max_bit_errors_per_codeword": 18,
+      "max_byte_errors_per_codeword": 18,
+      "codewords": 42,
+      "codewords_within_rs": 40
+     }
+    }
+   },
+   {
+    "layout": "p2-r2-s32",
+    "pairs": 2,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 7,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": "dct-v2",
+    "luma_psnr_db": 35.683,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10373.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 6123.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 3147.2,
+      "bit_error_rate": 0.0004084967320261438,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1251.2,
+      "bit_error_rate": 0.04774743230625583,
+      "max_bit_errors_per_codeword": 144,
+      "max_byte_errors_per_codeword": 115,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r3-s24",
+    "pairs": 2,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 4,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 5344,
+    "registered_as": null,
+    "luma_psnr_db": 39.059,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5064.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "23": {
+      "video_kbps": 3334.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "28": {
+      "video_kbps": 1859.4,
+      "bit_error_rate": 4.0849673202614376e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "33": {
+      "video_kbps": 1090.6,
+      "bit_error_rate": 0.0008374183006535947,
+      "max_bit_errors_per_codeword": 4,
+      "max_byte_errors_per_codeword": 4,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     }
+    }
+   },
+   {
+    "layout": "p2-r3-s24",
+    "pairs": 2,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 4,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 5344,
+    "registered_as": null,
+    "luma_psnr_db": 38.559,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9971.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "23": {
+      "video_kbps": 5835.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "28": {
+      "video_kbps": 2940.2,
+      "bit_error_rate": 0.0015318627450980392,
+      "max_bit_errors_per_codeword": 7,
+      "max_byte_errors_per_codeword": 7,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "33": {
+      "video_kbps": 1099.9,
+      "bit_error_rate": 0.16644199346405228,
+      "max_bit_errors_per_codeword": 904,
+      "max_byte_errors_per_codeword": 253,
+      "codewords": 24,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p2-r3-s32",
+    "pairs": 2,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 4,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 5344,
+    "registered_as": null,
+    "luma_psnr_db": 36.742,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5274.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "23": {
+      "video_kbps": 3456.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "28": {
+      "video_kbps": 1974.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "33": {
+      "video_kbps": 1131.7,
+      "bit_error_rate": 0.0004084967320261438,
+      "max_bit_errors_per_codeword": 4,
+      "max_byte_errors_per_codeword": 4,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     }
+    }
+   },
+   {
+    "layout": "p2-r3-s32",
+    "pairs": 2,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 4,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 5344,
+    "registered_as": null,
+    "luma_psnr_db": 36.352,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10232.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "23": {
+      "video_kbps": 6032.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "28": {
+      "video_kbps": 3107.4,
+      "bit_error_rate": 8.169934640522875e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 24,
+      "codewords_within_rs": 24
+     },
+     "33": {
+      "video_kbps": 1226.9,
+      "bit_error_rate": 0.022201797385620916,
+      "max_bit_errors_per_codeword": 87,
+      "max_byte_errors_per_codeword": 74,
+      "codewords": 24,
+      "codewords_within_rs": 3
+     }
+    }
+   },
+   {
+    "layout": "p3-r1-s24",
+    "pairs": 3,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 21,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 28056,
+    "registered_as": null,
+    "luma_psnr_db": 36.547,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5422.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "23": {
+      "video_kbps": 3588.0,
+      "bit_error_rate": 0.0001206037970743853,
+      "max_bit_errors_per_codeword": 2,
+      "max_byte_errors_per_codeword": 2,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "28": {
+      "video_kbps": 1999.9,
+      "bit_error_rate": 0.007691409897292251,
+      "max_bit_errors_per_codeword": 50,
+      "max_byte_errors_per_codeword": 45,
+      "codewords": 126,
+      "codewords_within_rs": 93
+     },
+     "33": {
+      "video_kbps": 1183.8,
+      "bit_error_rate": 0.048027544351073766,
+      "max_bit_errors_per_codeword": 138,
+      "max_byte_errors_per_codeword": 109,
+      "codewords": 126,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r1-s24",
+    "pairs": 3,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 21,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 28056,
+    "registered_as": null,
+    "luma_psnr_db": 36.048,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10536.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "23": {
+      "video_kbps": 6151.7,
+      "bit_error_rate": 0.00038515406162464985,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "28": {
+      "video_kbps": 3089.7,
+      "bit_error_rate": 0.02331543728602552,
+      "max_bit_errors_per_codeword": 102,
+      "max_byte_errors_per_codeword": 90,
+      "codewords": 126,
+      "codewords_within_rs": 0
+     },
+     "33": {
+      "video_kbps": 1188.7,
+      "bit_error_rate": 0.21418456271397449,
+      "max_bit_errors_per_codeword": 569,
+      "max_byte_errors_per_codeword": 242,
+      "codewords": 126,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r1-s32",
+    "pairs": 3,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 21,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 28056,
+    "registered_as": null,
+    "luma_psnr_db": 34.151,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5636.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "23": {
+      "video_kbps": 3757.1,
+      "bit_error_rate": 1.556178026766262e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "28": {
+      "video_kbps": 2143.8,
+      "bit_error_rate": 0.001252723311546841,
+      "max_bit_errors_per_codeword": 8,
+      "max_byte_errors_per_codeword": 8,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "33": {
+      "video_kbps": 1273.1,
+      "bit_error_rate": 0.02815904139433551,
+      "max_bit_errors_per_codeword": 125,
+      "max_byte_errors_per_codeword": 98,
+      "codewords": 126,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r1-s32",
+    "pairs": 3,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 21,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 28056,
+    "registered_as": null,
+    "luma_psnr_db": 33.866,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10825.7,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "23": {
+      "video_kbps": 6440.1,
+      "bit_error_rate": 1.9452225334578277e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 126,
+      "codewords_within_rs": 126
+     },
+     "28": {
+      "video_kbps": 3276.8,
+      "bit_error_rate": 0.005672268907563025,
+      "max_bit_errors_per_codeword": 26,
+      "max_byte_errors_per_codeword": 25,
+      "codewords": 126,
+      "codewords_within_rs": 109
+     },
+     "33": {
+      "video_kbps": 1303.9,
+      "bit_error_rate": 0.11380718954248366,
+      "max_bit_errors_per_codeword": 311,
+      "max_byte_errors_per_codeword": 192,
+      "codewords": 126,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r2-s24",
+    "pairs": 3,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 10,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 13360,
+    "registered_as": null,
+    "luma_psnr_db": 36.757,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5393.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "23": {
+      "video_kbps": 3575.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "28": {
+      "video_kbps": 1995.3,
+      "bit_error_rate": 0.0003349673202614379,
+      "max_bit_errors_per_codeword": 4,
+      "max_byte_errors_per_codeword": 4,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "33": {
+      "video_kbps": 1182.7,
+      "bit_error_rate": 0.005531045751633987,
+      "max_bit_errors_per_codeword": 20,
+      "max_byte_errors_per_codeword": 18,
+      "codewords": 60,
+      "codewords_within_rs": 57
+     }
+    }
+   },
+   {
+    "layout": "p3-r2-s24",
+    "pairs": 3,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 10,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 13360,
+    "registered_as": null,
+    "luma_psnr_db": 36.26,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10493.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "23": {
+      "video_kbps": 6127.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "28": {
+      "video_kbps": 3077.1,
+      "bit_error_rate": 0.003022875816993464,
+      "max_bit_errors_per_codeword": 18,
+      "max_byte_errors_per_codeword": 18,
+      "codewords": 60,
+      "codewords_within_rs": 59
+     },
+     "33": {
+      "video_kbps": 1173.8,
+      "bit_error_rate": 0.11250816993464052,
+      "max_bit_errors_per_codeword": 340,
+      "max_byte_errors_per_codeword": 198,
+      "codewords": 60,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r2-s32",
+    "pairs": 3,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 10,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 13360,
+    "registered_as": null,
+    "luma_psnr_db": 34.362,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5611.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "23": {
+      "video_kbps": 3739.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "28": {
+      "video_kbps": 2134.0,
+      "bit_error_rate": 4.0849673202614376e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "33": {
+      "video_kbps": 1251.2,
+      "bit_error_rate": 0.0022712418300653596,
+      "max_bit_errors_per_codeword": 16,
+      "max_byte_errors_per_codeword": 16,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     }
+    }
+   },
+   {
+    "layout": "p3-r2-s32",
+    "pairs": 3,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 10,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 13360,
+    "registered_as": null,
+    "luma_psnr_db": 34.072,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10776.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "23": {
+      "video_kbps": 6406.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "28": {
+      "video_kbps": 3259.3,
+      "bit_error_rate": 0.0002696078431372549,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 60,
+      "codewords_within_rs": 60
+     },
+     "33": {
+      "video_kbps": 1296.6,
+      "bit_error_rate": 0.03166666666666667,
+      "max_bit_errors_per_codeword": 113,
+      "max_byte_errors_per_codeword": 90,
+      "codewords": 60,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r3-s24",
+    "pairs": 3,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 7,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 36.548,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5414.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 3574.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 1981.8,
+      "bit_error_rate": 1.1671335200746965e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1161.1,
+      "bit_error_rate": 0.0007819794584500467,
+      "max_bit_errors_per_codeword": 6,
+      "max_byte_errors_per_codeword": 6,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     }
+    }
+   },
+   {
+    "layout": "p3-r3-s24",
+    "pairs": 3,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 7,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 36.048,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10537.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 6154.3,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 3094.0,
+      "bit_error_rate": 0.00015172735760971055,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1182.9,
+      "bit_error_rate": 0.05569561157796452,
+      "max_bit_errors_per_codeword": 200,
+      "max_byte_errors_per_codeword": 149,
+      "codewords": 42,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p3-r3-s32",
+    "pairs": 3,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 7,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 34.155,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5645.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 3758.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 2145.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1277.7,
+      "bit_error_rate": 0.00018674136321195143,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     }
+    }
+   },
+   {
+    "layout": "p3-r3-s32",
+    "pairs": 3,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 7,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 9352,
+    "registered_as": null,
+    "luma_psnr_db": 33.865,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10829.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "23": {
+      "video_kbps": 6445.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "28": {
+      "video_kbps": 3281.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 42,
+      "codewords_within_rs": 42
+     },
+     "33": {
+      "video_kbps": 1299.8,
+      "bit_error_rate": 0.009290382819794584,
+      "max_bit_errors_per_codeword": 39,
+      "max_byte_errors_per_codeword": 34,
+      "codewords": 42,
+      "codewords_within_rs": 18
+     }
+    }
+   },
+   {
+    "layout": "p4-r1-s24",
+    "pairs": 4,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 28,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 37408,
+    "registered_as": null,
+    "luma_psnr_db": 35.308,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5692.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "23": {
+      "video_kbps": 3763.5,
+      "bit_error_rate": 0.00011671335200746966,
+      "max_bit_errors_per_codeword": 2,
+      "max_byte_errors_per_codeword": 2,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "28": {
+      "video_kbps": 2109.5,
+      "bit_error_rate": 0.007685574229691876,
+      "max_bit_errors_per_codeword": 50,
+      "max_byte_errors_per_codeword": 45,
+      "codewords": 168,
+      "codewords_within_rs": 132
+     },
+     "33": {
+      "video_kbps": 1242.8,
+      "bit_error_rate": 0.04849439775910364,
+      "max_bit_errors_per_codeword": 136,
+      "max_byte_errors_per_codeword": 111,
+      "codewords": 168,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r1-s24",
+    "pairs": 4,
+    "copies": 1,
+    "strength": 24.0,
+    "lanes": 28,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 37408,
+    "registered_as": null,
+    "luma_psnr_db": 34.827,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10931.3,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "23": {
+      "video_kbps": 6402.1,
+      "bit_error_rate": 0.0002042483660130719,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "28": {
+      "video_kbps": 3176.4,
+      "bit_error_rate": 0.020696195144724556,
+      "max_bit_errors_per_codeword": 100,
+      "max_byte_errors_per_codeword": 83,
+      "codewords": 168,
+      "codewords_within_rs": 4
+     },
+     "33": {
+      "video_kbps": 1189.9,
+      "bit_error_rate": 0.2547473155929038,
+      "max_bit_errors_per_codeword": 969,
+      "max_byte_errors_per_codeword": 255,
+      "codewords": 168,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r1-s32",
+    "pairs": 4,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 28,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 37408,
+    "registered_as": null,
+    "luma_psnr_db": 32.94,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 6037.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "23": {
+      "video_kbps": 3972.7,
+      "bit_error_rate": 2.917833800186741e-06,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "28": {
+      "video_kbps": 2199.2,
+      "bit_error_rate": 0.0009599673202614379,
+      "max_bit_errors_per_codeword": 9,
+      "max_byte_errors_per_codeword": 9,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "33": {
+      "video_kbps": 1349.7,
+      "bit_error_rate": 0.02734593837535014,
+      "max_bit_errors_per_codeword": 111,
+      "max_byte_errors_per_codeword": 94,
+      "codewords": 168,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r1-s32",
+    "pairs": 4,
+    "copies": 1,
+    "strength": 32.0,
+    "lanes": 28,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 37408,
+    "registered_as": null,
+    "luma_psnr_db": 32.655,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 11199.7,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "23": {
+      "video_kbps": 6769.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 168,
+      "codewords_within_rs": 168
+     },
+     "28": {
+      "video_kbps": 3412.4,
+      "bit_error_rate": 0.003979925303454715,
+      "max_bit_errors_per_codeword": 17,
+      "max_byte_errors_per_codeword": 17,
+      "codewords": 168,
+      "codewords_within_rs": 166
+     },
+     "33": {
+      "video_kbps": 1340.4,
+      "bit_error_rate": 0.1311391223155929,
+      "max_bit_errors_per_codeword": 372,
+      "max_byte_errors_per_codeword": 209,
+      "codewords": 168,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r2-s24",
+    "pairs": 4,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 14,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 35.3,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5683.7,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 3749.2,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 2102.8,
+      "bit_error_rate": 0.00021591970121381885,
+      "max_bit_errors_per_codeword": 5,
+      "max_byte_errors_per_codeword": 5,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "33": {
+      "video_kbps": 1243.2,
+      "bit_error_rate": 0.00561391223155929,
+      "max_bit_errors_per_codeword": 22,
+      "max_byte_errors_per_codeword": 22,
+      "codewords": 84,
+      "codewords_within_rs": 80
+     }
+    }
+   },
+   {
+    "layout": "p4-r2-s24",
+    "pairs": 4,
+    "copies": 2,
+    "strength": 24.0,
+    "lanes": 14,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 34.83,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10923.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 6402.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 3180.3,
+      "bit_error_rate": 0.0019432773109243698,
+      "max_bit_errors_per_codeword": 15,
+      "max_byte_errors_per_codeword": 15,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "33": {
+      "video_kbps": 1195.2,
+      "bit_error_rate": 0.14970821661998132,
+      "max_bit_errors_per_codeword": 805,
+      "max_byte_errors_per_codeword": 254,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r2-s32",
+    "pairs": 4,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 14,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 32.939,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 6046.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 3981.1,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 2205.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "33": {
+      "video_kbps": 1343.0,
+      "bit_error_rate": 0.0021008403361344537,
+      "max_bit_errors_per_codeword": 14,
+      "max_byte_errors_per_codeword": 14,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     }
+    }
+   },
+   {
+    "layout": "p4-r2-s32",
+    "pairs": 4,
+    "copies": 2,
+    "strength": 32.0,
+    "lanes": 14,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 18704,
+    "registered_as": null,
+    "luma_psnr_db": 32.658,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 11197.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "23": {
+      "video_kbps": 6755.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "28": {
+      "video_kbps": 3401.3,
+      "bit_error_rate": 7.002801120448179e-05,
+      "max_bit_errors_per_codeword": 2,
+      "max_byte_errors_per_codeword": 2,
+      "codewords": 84,
+      "codewords_within_rs": 84
+     },
+     "33": {
+      "video_kbps": 1337.3,
+      "bit_error_rate": 0.04002100840336134,
+      "max_bit_errors_per_codeword": 150,
+      "max_byte_errors_per_codeword": 122,
+      "codewords": 84,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r3-s24",
+    "pairs": 4,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 9,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 12024,
+    "registered_as": null,
+    "luma_psnr_db": 35.458,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5668.0,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "23": {
+      "video_kbps": 3748.3,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "28": {
+      "video_kbps": 2112.0,
+      "bit_error_rate": 1.8155410312273058e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "33": {
+      "video_kbps": 1260.9,
+      "bit_error_rate": 0.0006626724763979665,
+      "max_bit_errors_per_codeword": 4,
+      "max_byte_errors_per_codeword": 4,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     }
+    }
+   },
+   {
+    "layout": "p4-r3-s24",
+    "pairs": 4,
+    "copies": 3,
+    "strength": 24.0,
+    "lanes": 9,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 12024,
+    "registered_as": null,
+    "luma_psnr_db": 34.985,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 10876.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "23": {
+      "video_kbps": 6375.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "28": {
+      "video_kbps": 3159.6,
+      "bit_error_rate": 0.00024509803921568627,
+      "max_bit_errors_per_codeword": 2,
+      "max_byte_errors_per_codeword": 2,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "33": {
+      "video_kbps": 1189.2,
+      "bit_error_rate": 0.09967320261437909,
+      "max_bit_errors_per_codeword": 678,
+      "max_byte_errors_per_codeword": 247,
+      "codewords": 54,
+      "codewords_within_rs": 0
+     }
+    }
+   },
+   {
+    "layout": "p4-r3-s32",
+    "pairs": 4,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 9,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 12024,
+    "registered_as": null,
+    "luma_psnr_db": 33.102,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 5988.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "23": {
+      "video_kbps": 3938.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "28": {
+      "video_kbps": 2182.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "33": {
+      "video_kbps": 1321.8,
+      "bit_error_rate": 0.0001906318082788671,
+      "max_bit_errors_per_codeword": 3,
+      "max_byte_errors_per_codeword": 3,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     }
+    }
+   },
+   {
+    "layout": "p4-r3-s32",
+    "pairs": 4,
+    "copies": 3,
+    "strength": 32.0,
+    "lanes": 9,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 12024,
+    "registered_as": null,
+    "luma_psnr_db": 32.814,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 11152.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "23": {
+      "video_kbps": 6719.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "28": {
+      "video_kbps": 3393.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 54,
+      "codewords_within_rs": 54
+     },
+     "33": {
+      "video_kbps": 1331.9,
+      "bit_error_rate": 0.013371459694989107,
+      "max_bit_errors_per_codeword": 60,
+      "max_byte_errors_per_codeword": 52,
+      "codewords": 54,
+      "codewords_within_rs": 21
+     }
+    }
+   },
+   {
+    "layout": "p1-r6-s32",
+    "pairs": 1,
+    "copies": 6,
+    "strength": 32.0,
+    "lanes": 1,
+    "cover": "testsrc2",
+    "nominal_payload_bits_per_second": 1336,
+    "registered_as": "dct-v1",
+    "luma_psnr_db": 39.703,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 4820.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     },
+     "23": {
+      "video_kbps": 3211.6,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     },
+     "28": {
+      "video_kbps": 1810.8,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     },
+     "33": {
+      "video_kbps": 1038.3,
+      "bit_error_rate": 8.169934640522875e-05,
+      "max_bit_errors_per_codeword": 1,
+      "max_byte_errors_per_codeword": 1,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     }
+    }
+   },
+   {
+    "layout": "p1-r6-s32",
+    "pairs": 1,
+    "copies": 6,
+    "strength": 32.0,
+    "lanes": 1,
+    "cover": "mandelbrot",
+    "nominal_payload_bits_per_second": 1336,
+    "registered_as": "dct-v1",
+    "luma_psnr_db": 39.324,
+    "windows": 6,
+    "crf": {
+     "18": {
+      "video_kbps": 9493.9,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     },
+     "23": {
+      "video_kbps": 5591.4,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     },
+     "28": {
+      "video_kbps": 2881.5,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_per_codeword": 0,
+      "max_byte_errors_per_codeword": 0,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     },
+     "33": {
+      "video_kbps": 1171.3,
+      "bit_error_rate": 0.002696078431372549,
+      "max_bit_errors_per_codeword": 14,
+      "max_byte_errors_per_codeword": 14,
+      "codewords": 6,
+      "codewords_within_rs": 6
+     }
+    }
+   }
+  ]
+ }
+}

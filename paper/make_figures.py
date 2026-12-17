@@ -413,6 +413,176 @@ def crop_numbers(res):
     return n
 
 
+E4_CHANNELS = ('writer-crf18', 'x264-crf18', 'x264-crf23', 'x264-crf28', 'x264-crf33')
+# Only this PeerTube channel has a verified re-encode; 'peertube' rows (no copy check) and
+# 'peertube-remux' rows (some stream-copied) are never used.
+E4_PEERTUBE = 'peertube-lossless-rewrap'
+
+
+def words(values):
+    v = [str(x) for x in values]
+    return v[0] if len(v) == 1 else ', '.join(v[:-1]) + ' and ' + v[-1]
+
+
+def e4_cover(name, covers):
+    c = covers[name]
+    return c['generator'].split()[-1], c['fps']
+
+
+def e4_rows(res):
+    """{(cover, fps, profile): {(channel, mode): row}} from the x264 and verified PeerTube runs."""
+    out = {}
+    for exp, channels in (('capacity-records', E4_CHANNELS), ('capacity-peertube', (E4_PEERTUBE,))):
+        if exp not in res:
+            continue
+        rec = res[exp]['records']
+        for r in rec['rows']:
+            if r['channel'] in channels:
+                cover, fps = e4_cover(r['cover'], rec['covers'])
+                out.setdefault((cover, fps, r['profile']), {})[(r['channel'], r['mode'])] = r
+    return out
+
+
+def e4_verified(row):
+    return row.get('reencoded') is True and row.get('identical_frames') == 0
+
+
+def e4_cell(rows, channel):
+    h, e = rows.get((channel, 'hybrid')), rows.get((channel, 'embedded'))
+    if h is None:
+        return NM
+    if channel == E4_PEERTUBE and not e4_verified(h):
+        return 'not verified' if h.get('identical_frames') is None else 'copied'
+    cell = f"{h['exact']}/{h['records']}"
+    return cell + (f" (e {e['exact']})" if e and e['exact'] != h['exact'] else '')
+
+
+def capacity_records_table(res):
+    rows = e4_rows(res)
+    if not rows:
+        return table(['Cover', 'Result'], [['E4 records', NM]])
+    order = {'testsrc2': 0}
+    body = []
+    for (cover, fps, prof), r in sorted(rows.items(), key=lambda kv: (order.get(kv[0][0], 1),) + kv[0]):
+        bps = next(x['payload_bits_per_second'] for x in r.values())
+        body.append([cover, str(fps), prof, f'{bps:.0f}'] +
+                    [e4_cell(r, c) for c in E4_CHANNELS + (E4_PEERTUBE,)])
+    return table(['Cover', 'fps', 'Profile', 'Payload bit/s', 'Writer', 'CRF 18', 'CRF 23',
+                  'CRF 28', 'CRF 33', 'PeerTube'], body)
+
+
+def e4_layouts(res):
+    """[(layout, profile, lanes, nominal bit/s, min PSNR, {crf: (within, codewords, worst)})]."""
+    if 'capacity-bits' not in res:
+        return []
+    by = {}
+    for r in res['capacity-bits']['bits']['rows']:
+        by.setdefault(r['layout'], []).append(r)
+    out = []
+    for layout, rs in by.items():
+        crfs = {}
+        for c in sorted({c for r in rs for c in r['crf']}, key=int):
+            cells = [r['crf'][c] for r in rs]
+            crfs[c] = (sum(x['codewords_within_rs'] for x in cells), sum(x['codewords'] for x in cells),
+                       max(x['max_byte_errors_per_codeword'] for x in cells))
+        out.append((layout, rs[0]['registered_as'] or '', rs[0]['lanes'],
+                    rs[0]['nominal_payload_bits_per_second'], min(r['luma_psnr_db'] for r in rs), crfs))
+    return out
+
+
+def capacity_layouts_table(res):
+    lay = e4_layouts(res)
+    if not lay:
+        return table(['Layout', 'Result'], [['E4 layouts', NM]])
+    crfs = list(lay[0][5])
+    body = [[name, prof, str(lanes), str(bps), f'{psnr:.1f}'] +
+            [f'{w}/{t} ({worst})' for w, t, worst in (c[k] for k in crfs)]
+            for name, prof, lanes, bps, psnr, c in lay]
+    return table(['Layout', 'Profile', 'Codewords', 'Nominal bit/s', 'Min PSNR dB'] +
+                 [f'CRF {k}' for k in crfs], body)
+
+
+def capacity_numbers(res):
+    n, shared = {}, {}
+
+    def one(key, value):
+        shared.setdefault(key, set()).add(value)
+
+    lay = e4_layouts(res)
+    if lay:
+        n['EFourLayouts'] = str(len(lay))
+        n['EFourCrfValues'] = words(list(lay[0][5]))
+        for name, prof, lanes, bps, psnr, c in lay:
+            if prof:
+                p = f'EFour{camel(prof)}'
+                n[f'{p}NominalBitsPerSecond'] = str(bps)
+                n[f'{p}MinPsnrDb'] = f'{psnr:.1f}'
+                for k, (w, t, _) in c.items():
+                    n[f'{p}WithinCrf{camel(k)}'], n[f'{p}CodewordsCrf{camel(k)}'] = str(w), str(t)
+    for exp in ('capacity-bits', 'capacity-records', 'capacity-peertube'):
+        if exp in res:
+            one('RsCorrectableBytes', res[exp]['constants']['rs_correctable_bytes'])
+            for prof, spec in res[exp]['profiles'].items():
+                one(f'{camel(prof)}Lanes', spec['lanes'])
+    rows = e4_rows(res)
+    sums, through, ident, rewrap = {}, {}, [], 0
+    for (cover, fps, prof), r in rows.items():
+        one('FpsValues', fps)
+        for (channel, mode), x in r.items():
+            one('RecordBytes', x['record_bytes'])
+            one(f'{camel(prof)}Records', x['records'])
+            one(f'{camel(prof)}PayloadBitsPerSecond', f"{x['payload_bits_per_second']:.0f}")
+            if channel == E4_PEERTUBE:
+                if mode != 'hybrid':
+                    continue
+                rewrap += 1
+                if x.get('identical_frames') is not None:
+                    ident.append(x['identical_frames'])
+                if not e4_verified(x):
+                    continue
+                key = (cover, prof, 'Peertube')
+            elif mode == 'hybrid':
+                key = (cover, prof, 'Writer' if channel.startswith('writer') else
+                       camel(channel.split('-')[-1]))
+            else:
+                key = None
+            if key:
+                e, t = sums.get(key, (0, 0))
+                sums[key] = (e + x['exact'], t + x['records'])
+            if channel.startswith('x264-'):
+                crf = int(channel.split('crf')[-1])
+                ok = through.setdefault(cover, {}).setdefault(crf, True)
+                through[cover][crf] = ok and x['exact'] == x['records']
+    for (cover, prof, k), (e, t) in sums.items():
+        stem = f'EFour{camel(cover)}{camel(prof)}{k}'
+        n[f'{stem}Exact'] = str(e)
+        n[f'{stem}{"Records" if k == "Peertube" else "Total"}'] = str(t)
+    for cover, by in through.items():
+        good = None
+        for crf in sorted(by):
+            if not by[crf]:
+                break
+            good = crf
+        if good is not None:
+            n[f'EFour{camel(cover)}AllExactThroughCrf'] = str(good)
+    if rewrap:
+        n['EFourPeertubeRewrapRows'] = str(rewrap)
+    if ident:
+        n['EFourPeertubeIdenticalFramesMax'] = str(max(ident))
+    covers = [c for exp in ('capacity-records', 'capacity-peertube') if exp in res
+              for c in res[exp]['records']['covers'].values()]
+    for c in covers:
+        one('CoverSeconds', c['seconds'])
+    for key, vals in shared.items():
+        if key == 'FpsValues':
+            n['EFourFpsValues'] = words(sorted(vals))
+            continue
+        if len(vals) > 1:
+            raise ValueError(f'E4 results disagree on {key}: {sorted(vals)}')
+        n[f'EFour{key}'] = str(vals.pop())
+    return n
+
+
 def numbers(res):
     """name -> printed value. Bytes in kB, full media in MB, times in s."""
     n = {}
@@ -482,6 +652,7 @@ def numbers(res):
                 n[f'{stem}{camel(mode)}MedianRequests'] = f'{q:g}'
     n.update(rendition_numbers(res))
     n.update(crop_numbers(res))
+    n.update(capacity_numbers(res))
     return n
 
 
@@ -493,7 +664,9 @@ def generate(results, out):
         f'\\newcommand{{\\{k}}}{{{v}}}\n' for k, v in sorted(numbers(res).items())))
     for name, fn in (('robustness', robustness_table), ('capacity', capacity_table),
                      ('platform-reads', platform_table), ('renditions', renditions_table),
-                     ('provenance', provenance_table), ('crop', crop_table)):
+                     ('provenance', provenance_table), ('crop', crop_table),
+                     ('capacity-records', capacity_records_table),
+                     ('capacity-layouts', capacity_layouts_table)):
         (out / 'tables' / f'{name}.tex').write_text(fn(res))
     if 'e1-read-scaling' in res:
         e1_figure(res['e1-read-scaling'], out / 'figures' / 'e1-bytes-vs-records.pdf')
