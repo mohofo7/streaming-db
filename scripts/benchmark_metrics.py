@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import numpy as np
 
@@ -196,7 +197,8 @@ def measured_server(root):
                 ledger.active += 1
             self.wfile = Writer()
             try:
-                super().do_GET()
+                if not self.send_range():
+                    super().do_GET()
                 self.wfile.flush()
             finally:
                 self.wfile = original
@@ -205,6 +207,26 @@ def measured_server(root):
                                           'body_bytes': self.body_bytes})
                     ledger.active -= 1
                     ledger.condition.notify_all()
+
+        def send_range(self):
+            """Single 'bytes=a-b' Range (SimpleHTTPRequestHandler ignores it); True if served."""
+            match = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))
+            path = Path(self.translate_path(self.path))
+            if not match or not path.is_file():
+                return False
+            raw = path.read_bytes()
+            start = int(match[1])
+            end = min(int(match[2] or len(raw) - 1), len(raw) - 1)
+            if start > end:
+                return False
+            body = raw[start:end + 1]
+            self.send_response(206)
+            self.send_header('Content-Range', f'bytes {start}-{end}/{len(raw)}')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('ETag', f'"{path.stat().st_mtime_ns}-{len(raw)}"')
+            self.end_headers()
+            self.wfile.write(body)
+            return True
 
         def send_response(self, code, message=None):
             self.response_status = code

@@ -59,13 +59,13 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def make_cover(source, fps, path):
+def make_cover(source, fps, path, seconds=SECONDS):
     """source: generator name or a local clip; output is a 1280x720 CFR H.264 cover."""
     if source in GENERATED:
         inputs = ['-f', 'lavfi', '-i', GENERATED[source].format(fps=fps)]
     else:
         inputs = ['-stream_loop', '-1', '-i', source]
-    run(['ffmpeg', '-v', 'error', '-y', *inputs, '-an', '-t', SECONDS,
+    run(['ffmpeg', '-v', 'error', '-y', *inputs, '-an', '-t', seconds,
          '-vf', f'scale={WIDTH}:{HEIGHT},fps={fps}', '-c:v', 'libx264', '-crf', '12',
          '-preset', 'fast', '-pix_fmt', 'yuv420p', path])
 
