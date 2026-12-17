@@ -100,4 +100,10 @@ def test_estimate_survives_a_scaler_with_another_pixel_centre(tmp_path):
     received = _platform(_frames(), 'crop=1100:620:100:60,scale=854:480:flags=bicubic', tmp_path)
     moved = [np.clip(shift(f.astype(float), (0.5, 0.5), order=3), 0, 255).astype(np.uint8)
              for f in received]
-    assert DCTCodec('dct-sync-v1').decode(moved).payload == PAYLOAD
+    codec = DCTCodec('dct-sync-v1')
+    located = codec.locate(moved)
+    truth = (480 / 620, -60 * 480 / 620 + 0.5, 854 / 1100, -100 * 854 / 1100 + 0.5)
+    errors = int(np.sum(np.unpackbits(np.frombuffer(codec.window_bits(moved, truth), np.uint8))
+                        != np.unpackbits(np.frombuffer(encode_packet(2, bytes(16), PAYLOAD),
+                                                       np.uint8))))
+    assert codec.decode(moved).payload == PAYLOAD, (located, truth, errors)
