@@ -5,7 +5,6 @@ import pytest
 from scripts import read_scaling as rs
 from scripts.provider_survival import make_cover
 from streaming_db.index import CapacityExceeded, build_snapshot
-from streaming_db.media import ReadStats
 from streaming_db.store import VideoStore
 
 needs_ffmpeg = pytest.mark.skipif(shutil.which('ffmpeg') is None, reason='ffmpeg absent')
