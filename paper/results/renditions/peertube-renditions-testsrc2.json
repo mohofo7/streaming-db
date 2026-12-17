@@ -1,0 +1,172 @@
+{
+ "schema_version": 1,
+ "platform": "PeerTube 8.3.2 (ci/peertube, PEERTUBE_LOW_RENDITIONS=true, default x264 transcoding profile)",
+ "cover": {
+  "label": "synthetic: FFmpeg testsrc2, 20 s, 1280x720, 24 fps, libx264 CRF 12",
+  "path": "/tmp/claude-0/-home-user/246f6760-b4e7-5bf9-af09-c9f2ad2466f0/scratchpad/runs/cover-testsrc2.mp4",
+  "sha256": "c19877e9d2e618df79f46198ad0302e5452a30ed5c2dafa09940bdeeeee3cee9",
+  "fps": 24,
+  "seconds": 20
+ },
+ "records": {
+  "count": 13,
+  "bytes_each": 150
+ },
+ "profiles": {
+  "dct-v1": {
+   "targets": [
+    720
+   ],
+   "asset": "75d6f2fd-5816-49b3-aa3a-b0442ad704db",
+   "upload_to_all_renditions_seconds": 15.3,
+   "marked_quality": {
+    "psnr_db": 39.233725,
+    "ssim": 0.902262
+   },
+   "renditions": [
+    {
+     "height": 360,
+     "width": 640,
+     "fps": 24,
+     "platform_kbps": 499.1,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.00125,
+      "max_bit_errors_in_a_window": 15,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 480,
+     "width": 854,
+     "fps": 24,
+     "platform_kbps": 982.4,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0003186274509803922,
+      "max_bit_errors_in_a_window": 5,
+      "windows_decoded": 20,
+      "v1_read_by_upscaling": true
+     },
+     "read": "reader refuses this rendition for this profile"
+    },
+    {
+     "height": 720,
+     "width": 1280,
+     "fps": 24,
+     "platform_kbps": 2530.1,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 17.07
+     }
+    }
+   ]
+  },
+  "dct-rend-v1": {
+   "targets": [
+    360,
+    480,
+    720
+   ],
+   "asset": "f157e282-d364-4ae9-ac21-63d852dd65a4",
+   "upload_to_all_renditions_seconds": 15.4,
+   "marked_quality": {
+    "psnr_db": 34.395456,
+    "ssim": 0.775977
+   },
+   "renditions": [
+    {
+     "height": 360,
+     "width": 640,
+     "fps": 24,
+     "platform_kbps": 596.9,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 9.33
+     }
+    },
+    {
+     "height": 480,
+     "width": 854,
+     "fps": 24,
+     "platform_kbps": 1206.5,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 11.05
+     }
+    },
+    {
+     "height": 720,
+     "width": 1280,
+     "fps": 24,
+     "platform_kbps": 2524.3,
+     "raw": {
+      "windows": 20,
+      "bits_per_window": 2040,
+      "bit_error_rate": 0.0,
+      "max_bit_errors_in_a_window": 0,
+      "windows_decoded": 20
+     },
+     "read": {
+      "records": 13,
+      "records_correct": 13,
+      "failures": {},
+      "seconds": 18.37
+     }
+    }
+   ]
+  }
+ },
+ "provenance": {
+  "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+  "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+  "git_commit": "5bb5a2d337c9c2ef47cdbdd828296c1db0394a99",
+  "git_status": "",
+  "script_sha256": {
+   "scripts/benchmark.py": "f31d17388ad2175fc835f20892a50c3199d7b249ec2d63434411778033c3abe9",
+   "scripts/benchmark_metrics.py": "14d14f178c23449d29852e043c55168d11da2799101669678f206efa2ed59a88"
+  },
+  "argv": [
+   "scripts/peertube_renditions.py",
+   "--cover",
+   "/tmp/claude-0/-home-user/246f6760-b4e7-5bf9-af09-c9f2ad2466f0/scratchpad/runs/cover-testsrc2.mp4",
+   "--cover-label",
+   "synthetic: FFmpeg testsrc2, 20 s, 1280x720, 24 fps, libx264 CRF 12",
+   "--output",
+   "/tmp/claude-0/-home-user/246f6760-b4e7-5bf9-af09-c9f2ad2466f0/scratchpad/runs/peertube-renditions-testsrc2.json"
+  ]
+ }
+}
