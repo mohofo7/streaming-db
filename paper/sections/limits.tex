@@ -1,0 +1,41 @@
+\section{Limits and ethics}\label{sec:limits}
+
+\paragraph{Proof of concept.}
+\sys is a research prototype. The on-video format may still change, there are no durability or
+concurrency guarantees, and it should not hold data that cannot be lost.
+
+\paragraph{Low capacity.}
+The measured payload rate on the synthetic cover is \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s
+(Table~\ref{tab:capacity}). The longest cover in the read-cost experiment held
+\EOneMaxRecords{} small records. This suits small catalogs, configuration or pointers to other
+data, not bulk storage.
+
+\paragraph{Geometry.}
+Cropping followed by rescaling breaks decoding, and half resolution is not supported
+(Table~\ref{tab:robustness}). A platform must therefore keep a 1280x720 rendition with the
+original timeline, and the reader refuses any other rendition rather than guess.
+
+\paragraph{Evidence still missing.}
+The read-cost and robustness results in this draft use synthetic covers only; the natural-video
+corpus run, the YouTube survival test and the Mux run are not measured yet. The timings in the
+result files are loopback measurements on a machine that was not reserved for the run and are
+not used as evidence. We have no data on whether people can see the embedded signal: the
+benchmark records pixel-level similarity between marked and unmarked encodes, which is not a
+measure of human perception, and no viewing study has been run.
+
+\paragraph{Leakage and writes.}
+Encryption covers record contents only. Keys, record sizes, the record count and the version
+history are visible to anyone with the video. Every write re-encodes the whole snapshot, so
+writes are slow and meant to be batched, and there is one writer at a time.
+
+\paragraph{Platform terms and ethics.}
+The system is meant to be used only through delivery that a platform documents for its clients:
+the manifests and media URLs a documented API or player hands out, and plain HTTP range requests
+on files the owner hosts. It does not scrape, does not use undocumented endpoints, and does not
+work around access controls or DRM. It is not a tool for hiding content from moderation or for
+evading a platform's rules: the records are encrypted so that they stay private, not so that a
+platform cannot tell that an upload carries data. Some platforms do not allow uploads whose
+purpose is to carry data, and users must check the terms of every platform they use. For
+YouTube, which offers no documented way for a third party to stream a video's bytes, our only
+use is a survival test on the owner's own uploads, downloaded through YouTube Studio; we do not
+read from YouTube streams. Users should use only video they have the rights to.

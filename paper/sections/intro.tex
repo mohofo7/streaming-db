@@ -1,0 +1,47 @@
+\section{Introduction}\label{sec:intro}
+
+Video delivery is built to serve large files to many clients in small pieces over plain HTTP.
+HTTP Live Streaming (HLS)~\cite{rfc8216} and MPEG-DASH~\cite{sodagar2011dash} split a rendition
+into short segments listed in a manifest, and a progressive MP4 file can be read with HTTP range
+requests. A client can fetch any one segment without fetching the rest of the video.
+
+This paper asks whether that delivery path can serve as the read side of a small, read-only
+database. \sys is a Python ORM that writes typed records into the pixels of a 1280x720 cover
+video, together with an index that maps primary keys to one-second windows of the video. A
+reader that holds a record's key fetches the manifest, finds the windows that hold the record,
+downloads only the segments or byte ranges that cover them, decodes those frames locally and
+recovers the record. The data owner runs no server of their own: anything that serves the video
+over HTTP, such as a static file host or a video platform with documented HLS delivery, is enough.
+Each record is sealed with AES-256-GCM before it enters the video, so the pixels carry ciphertext.
+
+The paper makes three contributions.
+\begin{itemize}
+  \item A design that combines a DCT-domain code with Reed--Solomon error correction, a
+    window-addressed index in three placements (in a sidecar file, in the video, or both), and
+    bounded windowed readers for HLS and for MP4 byte ranges, under a typed ORM with per-record
+    authenticated encryption (Section~\ref{sec:design}).
+  \item The main measurement: the cost of one cold record lookup as the dataset grows, against
+    the size of the whole rendition, for both transports and all three index placements, on
+    synthetic covers (Section~\ref{sec:reads}).
+  \item Measurements of capacity and of survival under re-encoding, including a round trip
+    through the transcoder of a self-hosted PeerTube instance, and a plain account of what fails
+    (Sections~\ref{sec:robustness} and~\ref{sec:limits}).
+\end{itemize}
+
+\paragraph{Usage model.}
+A data owner holds a cover video they have the rights to, an encryption key, and an account on a
+host whose terms allow the upload. They write a dataset offline, which re-encodes the cover with
+the records in it, and publish the result. Readers receive the dataset location and the key out
+of band. Readers only read: there are no client writes, and every new version of the dataset is
+a new video. Queries are lookups by primary key; there are no filters or joins.
+
+\paragraph{Threat model.}
+The host and anyone who can watch the video may keep it, re-encode it and inspect it. Record
+contents are protected by authenticated encryption: without the key they cannot be read, and a
+modified record fails to decrypt. Packets carry a snapshot identifier and a CRC,
+and the index holds a SHA-256 digest of each record, so data from another snapshot or a damaged
+window is rejected rather than returned.
+The system does not hide that data is present from an analyst who looks for it, and we make no
+steganographic security claim. Primary keys, record sizes, the record count and the version
+history are visible to anyone with the video. Availability is not protected: a host that deletes
+or degrades the video destroys the data.

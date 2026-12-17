@@ -1,0 +1,34 @@
+\section{Related work}\label{sec:related}
+
+\paragraph{Watermarking and steganography in the DCT domain.}
+Embedding information in transform coefficients so that it survives lossy compression is an old
+idea. Koch and Zhao encode bits in the order of pairs of mid-frequency block-DCT
+coefficients~\cite{koch1995robust}, the same kind of relation our codec writes. Cox et
+al.\ spread a watermark over perceptually significant DCT coefficients to resist compression and
+other attacks~\cite{cox1997spread}. Hartung and Girod watermark video in the raw and in the
+compressed domain~\cite{hartung1998video}. A recent survey covers video steganography~\cite{kunhoth2023video}. These works mainly aim at marks that are robust or hard to
+detect. We use a simple, unoptimised code and make no
+undetectability claim; our concern is how the embedded data is addressed and read.
+
+\paragraph{Data in video-sharing platforms.}
+Hobby projects store whole files on video platforms by turning them into frames of large,
+high-contrast pixel blocks; Infinite-Storage-Glitch, covered in the technology press, is one
+example aimed at YouTube~\cite{isg2023}. Such schemes make the video itself the file: reading means downloading
+and decoding all of it, and the video is visibly data rather than a cover. That project is presented as a
+way to use the platform as file storage, a use that can conflict with platform terms. \sys
+differs in that the data sits under ordinary cover video, the reader fetches only the windows it
+needs through documented delivery, and records are encrypted and typed.
+
+\paragraph{Steganographic and covert file systems.}
+The steganographic file system of Anderson, Needham and Shamir hides files so that their
+existence cannot be proven without a key~\cite{anderson1998stegfs}, and StegFS implements a
+related design for Linux~\cite{mcdonald2000stegfs}. SocialStegDisc builds a file system on
+images hidden in social-network posts, addressed by hashtags~\cite{bieniasz2017socialstegdisc}.
+Like these, \sys maps names to hidden storage locations, but it targets read-only lookup over
+streaming delivery rather than deniability, and it does not claim deniability.
+
+\paragraph{Streaming delivery.}
+The readers rely on HLS~\cite{rfc8216}, on MPEG-DASH~\cite{sodagar2011dash} and on HTTP range
+requests. These formats already split video into independently fetchable, time-indexed pieces;
+our index maps keys onto that time axis so that a lookup becomes a small number of ordinary
+segment or range requests.

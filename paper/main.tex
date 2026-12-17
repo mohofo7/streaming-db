@@ -1,0 +1,63 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{amsmath}
+\usepackage{xspace}
+\usepackage[numbers]{natbib}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Every measured value in the text comes from these generated macros
+% (python make_figures.py --results results --out generated). Do not type numbers by hand.
+\input{generated/numbers.tex}
+
+\newcommand{\sys}{\textsf{streaming-db}\xspace}
+\newcommand{\RepoURL}{\url{https://github.com/mohofo7/streaming-db}}
+
+% TODO owner: framing. The title and abstract are narrowed to what was measured. Broaden to
+% "ordinary video platforms" only once the YouTube and Mux results are in results/.
+\title{Reading Single Encrypted Records out of Video Pixels\\
+over Standard HLS and MP4 Range Delivery}
+
+% TODO owner: confirm author name and affiliation
+\author{MHosein}
+\date{Draft}
+
+% TODO owner: choose the arXiv license for the paper text (the code is Apache-2.0).
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We describe \sys, a proof-of-concept Python ORM that stores typed records, each sealed with
+AES-256-GCM, in the pixels of a 1280x720 video and reads single records back over ordinary
+HTTP video delivery. A discrete cosine transform (DCT) code protected by Reed--Solomon coding
+carries one packet per one-second window, and an index maps primary keys to windows. A reader
+fetches only the HLS segments or MP4 byte ranges that cover a record's windows and decodes them
+locally. On a synthetic cover holding \EOneMaxRecords{} records, a cold lookup with the
+index in a sidecar file fetched a median of \EOneHybridHlsMedianKB{}~kB over HLS, about
+\EOneHybridHlsMedianPercent\% of the rendition; with the index stored only in the video it
+fetched \EOneEmbeddedHlsMedianKB{}~kB. On a synthetic cover, records survived H.264, HEVC
+and repeated re-encoding and the transcode of a self-hosted PeerTube instance, but not
+cropping, rescaling or halving the resolution. Capacity is low, about
+\ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover, and we have no
+data on human perception of the embedded signal.
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/design}
+\input{sections/reads}
+\input{sections/robustness}
+\input{sections/limits}
+\input{sections/related}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}
