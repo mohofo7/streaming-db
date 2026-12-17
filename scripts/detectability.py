@@ -385,6 +385,24 @@ def scores(prob, y, groups, unit):
             'clip_accuracy': float(clip_acc), 'clips': len(clips)}
 
 
+def cmd_verify(args):
+    """Per PeerTube clip: did PeerTube re-encode it? Compares decoded-frame MD5 with loopback."""
+    clips = {}
+    for cover in COVERS:
+        for clip in ['clean', *(f'marked-{n}' for n in CONFIGS)]:
+            folder = args.work / cover
+            clips[f'{cover}/{clip}'] = {
+                'identical_frames': decoded_md5(folder / f'{clip}.mp4')
+                == decoded_md5(folder / f'peertube-{clip}.mp4')}
+    report = {'experiment': 'e5-peertube-reencode-check', 'provenance': provenance(),
+              'what': 'decoded-frame MD5 of each PeerTube 720p HLS clip vs its loopback clip',
+              'clips': len(clips), 'identical': sum(c['identical_frames'] for c in clips.values()),
+              'per_clip': clips}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open('x') as f:
+        f.write(json.dumps(report, indent=2) + '\n')
+
+
 def cmd_analyse(args):
     channels = ['loopback'] + (['peertube'] if args.peertube else [])
     import sklearn
@@ -482,7 +500,7 @@ def detect(clean, marked, with_cnn, epochs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('command', choices=['build', 'peertube', 'analyse'])
+    parser.add_argument('command', choices=['build', 'peertube', 'analyse', 'verify'])
     parser.add_argument('--work', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--jobs', type=int, default=4)
@@ -492,7 +510,8 @@ def main():
     parser.add_argument('--cnn-configs', nargs='*')
     args = parser.parse_args()
     args.work = args.work.resolve()
-    {'build': cmd_build, 'peertube': cmd_peertube, 'analyse': cmd_analyse}[args.command](args)
+    {'build': cmd_build, 'peertube': cmd_peertube, 'analyse': cmd_analyse,
+     'verify': cmd_verify}[args.command](args)
 
 
 if __name__ == '__main__':

@@ -75,5 +75,6 @@ Needs `pip install scikit-learn torch` on top of the dev install.
     docker compose -f ci/peertube/docker-compose.yml up -d     # wait for /api/v1/config
     PEERTUBE_URL=http://localhost:9000 PEERTUBE_USERNAME=root PEERTUBE_PASSWORD=ci-root-password \
       python scripts/detectability.py peertube --work /tmp/det
+    python scripts/detectability.py verify --work /tmp/det --output /tmp/e5-peertube-reencode-check.json
     python scripts/detectability.py analyse --work /tmp/det --peertube \
       --cnn-configs v1 kt-s16 kt-s8 kt-s4-quarter --output /tmp/e5-detectability.json
