@@ -230,6 +230,20 @@ def numbers(res):
                     n[f'EOne{camel(mode)}{camel(tr)}MaxKB'] = kb(row[2])
             for tr, rows in e1_media(e1).items():
                 n[f'EOneMedia{camel(tr)}MB'] = mb(dict(rows)[top])
+            for p in e1['points']:
+                if p['records'] == top and p.get('status') == 'passed':
+                    stem = f'EOne{camel(p["mode"])}{camel(p["transport"])}'
+                    look = p['lookups']
+                    n[f'{stem}MedianRequests'] = f"{statistics.median(x['requests'] for x in look):g}"
+                    # against this point's own media, not the per-transport median
+                    pct = 100 * statistics.median(x['bytes'] for x in look) / p['media_bytes']
+                    n[f'{stem}MedianPercent'] = f'{pct:.2f}'
+            low = min(r for rows in series.values() for r, *_ in rows)
+            n['EOneMinRecords'] = str(low)
+            n['EOneMinSlots'] = str(next(p['slots'] for p in e1['points'] if p['records'] == low))
+            counts = {len(p['lookups']) for p in e1['points'] if p.get('status') == 'passed'}
+            if len(counts) == 1:
+                n['EOneLookupsPerPoint'] = str(counts.pop())
     for exp, stem in (('e2-robustness-synthetic', 'ETwoSynthetic'),
                       ('e2-robustness-corpus', 'ETwoCorpus')):
         if exp in res:

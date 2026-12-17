@@ -164,3 +164,14 @@ def test_corpus_capacity_per_clip(results, tmp_path):
     nums = (out / 'numbers.tex').read_text()
     assert '\\newcommand{\\ETwoCorpusMeasuredBitsPerSecondMin}{450.0}' in nums
     assert '\\newcommand{\\ETwoCorpusMeasuredBitsPerSecondMax}{477.3}' in nums
+
+
+def test_e1_ratio_request_and_range_macros(results, tmp_path):
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    # top point: external hls median 110000 B of 2000000 B media, 3 requests; 2 lookups/point
+    assert '\\newcommand{\\EOneExternalHlsMedianPercent}{5.50}' in nums
+    assert '\\newcommand{\\EOneExternalHlsMedianRequests}{3}' in nums
+    assert '\\EOneHybridHls' not in nums  # failed point: no macro
+    assert '\\newcommand{\\EOneMinRecords}{21}' in nums
+    assert '\\newcommand{\\EOneMinSlots}{30}' in nums
+    assert '\\newcommand{\\EOneLookupsPerPoint}{2}' in nums
