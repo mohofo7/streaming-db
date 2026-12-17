@@ -58,6 +58,12 @@ video pixels and are read back from a stream.
 - Release workflow that builds and checks the package on every push and publishes to PyPI
   from a `v*` tag through trusted publishing.
 
+- Codec profile `dct-v2`: 7 Reed–Solomon codewords per one-second window instead of 1
+  (about 7x the record capacity), opt-in with `profile='dct-v2'` on `encode` and
+  `Dataset.create`, or `--profile` on the CLI. Readers detect the profile. `dct-v1` is
+  unchanged and stays the default. Capacity sweep `scripts/capacity_sweep.py`; results in
+  [docs/capacity.md](docs/capacity.md) (#32).
+
 ### Changed
 
 - Version 0.2.0. Package metadata now has a long description, classifiers and project URLs.
