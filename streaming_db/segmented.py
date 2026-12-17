@@ -21,7 +21,7 @@ from urllib.parse import urljoin
 import numpy as np
 
 from .codec import HEIGHT
-from .index import MAX_SLOTS
+from .index import MAX_WINDOWS
 from .media import (
     MAX_MANIFEST_BYTES,
     MAX_SEGMENT_BYTES,
@@ -29,12 +29,13 @@ from .media import (
     MediaError,
     UnsupportedRandomAccess,
     _BoundedSource,
+    luma_filter,
 )
 from .mp4 import MAX_WINDOW_BYTES, _Cursor, _fullbox
 from .packet import Packet
 
 CODECS = ('h264', 'hevc', 'vp9', 'av1')
-MAX_SEGMENTS = MAX_SLOTS * 60
+MAX_SEGMENTS = MAX_WINDOWS * 60
 MAX_PREROLL_SEGMENTS = 3
 MAX_WINDOW_FRAMES = 600
 DECODE_TIMEOUT = 60
@@ -53,8 +54,8 @@ class SegmentedSource(_BoundedSource):
     """Shared windowed reader; subclasses fill `init` and `segments` from a manifest."""
 
     def __init__(self, manifest: str | Path, raw: bytes | None = None,
-                 profile: str | None = None, rendition: int | None = None):
-        super().__init__(manifest, profile)
+                 rendition: int | None = None):
+        super().__init__(manifest)
         self._raw = raw  # the manifest body, when the caller already fetched it
         # Height of the variant/representation to read from a master playlist or MPD.
         self.rendition = HEIGHT if rendition is None else rendition
@@ -72,7 +73,7 @@ class SegmentedSource(_BoundedSource):
                 raise UnsupportedRandomAccess('Segments must form one gapless timeline')
             end = segment.start + segment.duration
         self.slots = math.floor(end + 0.001)
-        if not 1 <= self.slots <= MAX_SLOTS:
+        if not 1 <= self.slots <= MAX_WINDOWS:
             raise UnsupportedRandomAccess('Rendition duration is outside the supported profile')
 
     def _load(self):
@@ -127,7 +128,7 @@ class SegmentedSource(_BoundedSource):
                 indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
                                       dtype=int)
                 try:
-                    return self._window_packet(frames[indices])
+                    return self.codec.decode(frames[indices])
                 except ValueError as exc:
                     raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
         raise MediaError(f'Window {slot} has no decodable keyframe within the preroll budget')
@@ -158,8 +159,8 @@ class SegmentedSource(_BoundedSource):
                 raise MediaError('Cannot probe window media') from exc
             if stream['codec_name'] not in CODECS:
                 raise UnsupportedRandomAccess(f'Unsupported codec {stream["codec_name"]}')
-            planes, (grid_width, grid_height) = self._planes(stream.get('width'),
-                                                             stream.get('height'))
+            planes, (grid_width, grid_height) = luma_filter(self.codec, stream.get('width'),
+                                                            stream.get('height'))
             if not 1 <= rate <= 60 or not packets:
                 raise MediaError('Invalid window frame rate or no video packets')
             if len(packets) > MAX_WINDOW_FRAMES:

@@ -97,7 +97,7 @@ def window_errors(manifest, width, height, codec, truth, fps, upscale):
     if upscale:
         chain = 'scale=1280:720:flags=bicubic,format=gray'
     else:
-        chain = luma_filter(codec, width, height)
+        chain, _ = luma_filter(codec, width, height)
     grid_w, grid_h = codec.base
     raw = run(['ffmpeg', '-v', 'error', '-i', manifest, '-an', '-vf', chain,
                '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'])
@@ -173,7 +173,7 @@ def main(argv=None):
                 continue
             targets = [720] if profile == 'dct-v1' else heights
             snapshot = scratch / profile
-            _, layout = _encode(args.cover, records, snapshot, 'hybrid', targets)
+            _, layout = _encode(args.cover, records, snapshot, 'hybrid', renditions=targets)
             truth = {slot: encode_packet(p.kind, p.snapshot, p.payload)
                      for slot, p in layout.packets.items()}
             spec = PROFILES[profile]

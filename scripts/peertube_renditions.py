@@ -72,7 +72,7 @@ def main(argv=None):
     with tempfile.TemporaryDirectory(prefix='peertube-renditions-') as scratch:
         for profile, targets in (('dct-v1', [720]), ('dct-rend-v1', heights)):
             snapshot = Path(scratch) / profile
-            _, layout = _encode(args.cover, records, snapshot, 'hybrid', targets)
+            _, layout = _encode(args.cover, records, snapshot, 'hybrid', renditions=targets)
             truth = {slot: encode_packet(p.kind, p.snapshot, p.payload)
                      for slot, p in layout.packets.items()}
             started = time.monotonic()

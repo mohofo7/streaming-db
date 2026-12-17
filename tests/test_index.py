@@ -5,7 +5,7 @@ import math
 import pytest
 
 from streaming_db.index import (
-    BOOTSTRAP2, CHUNK_SIZE, MAX_HEIGHT, MAX_SIDECAR, MAX_SIDECAR_V2, MAX_SLOTS,
+    BOOTSTRAP2, CHUNK_SIZE, MAX_HEIGHT, MAX_RECORDS_V2, MAX_SIDECAR, MAX_SIDECAR_V2, MAX_SLOTS,
     CapacityExceeded, Directory, build_snapshot, decode_leaf, decode_root, encode_leaf,
     encode_root,
 )
@@ -164,8 +164,8 @@ def test_v2_large_values_use_at_most_25_chunks_and_preflight_capacity():
         build_snapshot({f'{i:03d}': b'x' for i in range(601)}, MAX_SLOTS, 'external')
 
 
-def test_v2_max_height_cannot_be_exceeded_within_slot_bound():
-    leaves = math.ceil(MAX_SLOTS / 2)
+def test_v2_max_height_cannot_be_exceeded_within_record_bound():
+    leaves = math.ceil(MAX_RECORDS_V2 / 2)
     height = 1
     while leaves > 1:
         leaves = math.ceil(leaves / 3)

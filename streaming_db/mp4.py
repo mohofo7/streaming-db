@@ -10,12 +10,13 @@ from urllib.parse import urlsplit
 
 import numpy as np
 
-from .index import MAX_SLOTS
+from .index import MAX_WINDOWS
 from .media import (
     SAMPLES_PER_WINDOW,
     MediaError,
     UnsupportedRandomAccess,
     _BoundedSource,
+    luma_filter,
 )
 from .packet import Packet
 
@@ -258,7 +259,7 @@ def _parse_stts(raw: bytes):
         if not count or not delta:
             raise MediaError('Invalid stts entry')
         total += count
-        if total > MAX_SLOTS * 60:
+        if total > MAX_WINDOWS * 60:
             raise UnsupportedRandomAccess('MP4 sample count exceeds budget')
         values.extend([delta] * count)
     return np.asarray(values, dtype=np.int64)
@@ -305,7 +306,7 @@ def _parse_stsz(raw: bytes):
     sample_count = cursor.u32()
     if not sample_count:
         raise MediaError('MP4 has no video samples')
-    if sample_count > MAX_SLOTS * 60:
+    if sample_count > MAX_WINDOWS * 60:
         raise UnsupportedRandomAccess('MP4 sample count exceeds budget')
     if sample_size:
         sizes = np.full(sample_count, sample_size, dtype=np.int64)
@@ -347,7 +348,7 @@ def _parse_offsets(raw: bytes, wide: bool):
 
 def _expand_tables(stbl, total_size: int):
     stts = _parse_stts(_only_child(stbl, 'stts'))
-    if len(stts) > MAX_SLOTS * 60:
+    if len(stts) > MAX_WINDOWS * 60:
         raise UnsupportedRandomAccess('MP4 sample count exceeds budget')
     ctts_raw = _only_child(stbl, 'ctts', required=False)
     ctts = _parse_ctts(ctts_raw, len(stts)) if ctts_raw is not None else np.zeros(len(stts), dtype=np.int64)
@@ -433,11 +434,11 @@ def _parse_video_track(trak: bytes, movie_timescale: int, total_size: int):
 class MP4Source(_BoundedSource):
     """Bounded random access to the supported H.264 MP4 subset."""
 
-    def __init__(self, manifest: str | Path, profile: str | None = None):
+    def __init__(self, manifest: str | Path):
         parsed = urlsplit(str(manifest))
         if parsed.scheme not in ('http', 'https'):
             raise UnsupportedRandomAccess('MP4 random access requires an HTTP(S) URL')
-        super().__init__(manifest, profile)
+        super().__init__(manifest)
         moov = None
         offset = 0
         top_boxes = 0
@@ -512,7 +513,7 @@ class MP4Source(_BoundedSource):
             raise UnsupportedRandomAccess('MP4 must contain exactly one video track')
         self._track = tracks[0]
         slots = self._track.presentation_duration // self._track.presentation_timescale
-        if not 1 <= slots <= MAX_SLOTS:
+        if not 1 <= slots <= MAX_WINDOWS:
             raise UnsupportedRandomAccess('MP4 duration is outside the supported profile')
         self.slots = int(slots)
 
@@ -543,7 +544,7 @@ class MP4Source(_BoundedSource):
         return result
 
     def _decode(self, stream: bytes, selected_positions: set[int], expected: int):
-        planes, (grid_width, grid_height) = self._planes(*self._track.size)
+        planes, (grid_width, grid_height) = luma_filter(self.codec, *self._track.size)
         with tempfile.TemporaryDirectory(prefix='video-db-mp4-') as folder:
             path = Path(folder) / 'samples.h264'
             path.write_bytes(stream)
@@ -635,6 +636,6 @@ class MP4Source(_BoundedSource):
         indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
                               dtype=int)
         try:
-            return self._window_packet(np.stack([frames[index] for index in indices]))
+            return self.codec.decode([frames[index] for index in indices])
         except ValueError as exc:
             raise MediaError(f'Window {slot} is undecodable or corrupt') from exc

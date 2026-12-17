@@ -46,8 +46,10 @@ def test_rend_codeword_survives_area_downscale_in_memory():
     marked = codec.embed(cover, codeword)
     grid = np.rint(marked.reshape(360, 2, 640, 2).mean((1, 3))).astype('uint8')
     assert codec.decode([grid]).payload == b'low renditions'
-    with pytest.raises(ValueError):
-        codec.decode([marked])  # the reader must hand it the 640x360 grid
+    assert codec.decode([marked]).payload == b'low renditions'  # 720p is averaged down
+    assert codec.planes(854, 480) == ('scale=640:360:flags=area,format=gray', (640, 360))
+    assert codec.planes(640, 360) == ('extractplanes=y', (640, 360))
+    assert codec.planes(640, 480) is None
 
 
 def test_sidecar_names_profile_and_rejects_unknown():

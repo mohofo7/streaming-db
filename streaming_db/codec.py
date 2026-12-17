@@ -49,17 +49,27 @@ class Profile:
 
 PROFILES = {
     'dct-v1': Profile('dct-v1', ((2, 3, 3, 2),), REPETITIONS, STRENGTH, 1),
-    # Four mid-frequency pairs per block, two copies: 14 codewords per one-second window.
-    'dct-v2': Profile('dct-v2', ((2, 3, 3, 2), (1, 4, 4, 1), (1, 3, 3, 1), (2, 4, 4, 2)),
-                      2, 32.0, 14),
+    # Two mid-frequency pairs per block, two copies: 7 codewords per one-second window.
+    # Picked from scripts/capacity_sweep.py: zero raw bit errors through x264 CRF 23.
+    'dct-v2': Profile('dct-v2', ((2, 3, 3, 2), (1, 4, 4, 1)), 2, 32.0, 7),
     # Rendition-robust: three low/mid pairs on a 640x360 grid, five copies, one codeword.
     # Readable from 360p, 480p and 720p renditions (paper/results/renditions-*.json).
     'dct-rend-v1': Profile('dct-rend-v1', ((1, 2, 2, 1), (2, 3, 3, 2), (1, 3, 3, 1)),
                            5, 32.0, 1, scale=2),
 }
 
-# Order readers try when no sidecar names the profile.
-DETECT_ORDER = ('dct-v1', 'dct-rend-v1')
+
+def profile_for(profile: str | None = None, renditions=None) -> str:
+    """The encode profile: `profile` if given (checked against `renditions`), else the one
+    `renditions` (target stream heights) need, else dct-v1."""
+    if profile is None:
+        return profile_for_renditions(renditions) if renditions is not None else 'dct-v1'
+    if profile not in PROFILES:
+        raise ValueError(f'Unknown codec profile {profile}')
+    unreadable = [h for h in renditions or () if not PROFILES[profile].accepts(h * 16 // 9, h)]
+    if unreadable:
+        raise ValueError(f'Profile {profile} cannot be read from {unreadable[0]}p')
+    return profile
 
 
 def profile_for_renditions(heights) -> str:
@@ -135,7 +145,22 @@ class DCTCodec:
             frame = luma + np.repeat(np.repeat(delta, scale, 0), scale, 1)
         return np.clip(np.rint(frame), 0, 255).astype(np.uint8)
 
+    def planes(self, width: int, height: int) -> tuple[str, tuple[int, int]] | None:
+        """FFmpeg -vf chain that turns a width x height rendition into luma on this profile's
+        grid, and the grid size; None when the profile cannot read that rendition."""
+        if not self.profile.accepts(width, height):
+            return None
+        grid = self.base
+        if (width, height) == grid:
+            return 'extractplanes=y', grid
+        return f'scale={grid[0]}:{grid[1]}:flags=area,format=gray', grid
+
     def scores(self, luma: np.ndarray) -> np.ndarray:
+        scale = self.profile.scale
+        if scale > 1 and luma.shape == (HEIGHT, WIDTH):
+            # A native 720p window (e.g. while detecting the profile): area-average to the grid.
+            luma = np.rint(luma.reshape(HEIGHT // scale, scale, WIDTH // scale, scale)
+                           .mean((1, 3))).astype(np.uint8)
         coeff = self._coefficients(luma)
         limit = self.profile.strength * 2
         diff = coeff[self._a] - coeff[self._b]

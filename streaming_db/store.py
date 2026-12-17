@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .codec import profile_for_renditions
+from .codec import PROFILES, profile_for
 from .index import (
     BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
@@ -15,6 +15,7 @@ from .index import (
 from .media import (
     MAX_MANIFEST_BYTES,
     HLSSource,
+    ProfiledSource,
     UnsupportedRandomAccess,
     _BoundedSource,
     cover_profile,
@@ -26,25 +27,25 @@ from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-           mode: str = 'hybrid', renditions=(720,)) -> Path:
-    """Embed `records`; `renditions` are the stream heights (e.g. 360, 480, 720) that
-    must stay readable. Anything below 720 selects the dct-rend-v1 profile."""
-    return _encode(cover, records, output, mode, renditions)[0]
+           mode: str = 'hybrid', profile: str | None = None, renditions=None) -> Path:
+    """Embed `records`. `renditions` are stream heights (e.g. 360, 480, 720) that must stay
+    readable; without `profile` they pick it (below 720 selects dct-rend-v1). Default dct-v1."""
+    return _encode(cover, records, output, mode, profile, renditions)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-            mode: str = 'hybrid', renditions=(720,)):
-    profile = profile_for_renditions(renditions)
+            mode: str = 'hybrid', profile: str | None = None, renditions=None):
+    profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     cover = Path(cover).resolve(strict=True)
-    fps, slots = cover_profile(cover)
-    layout = build_snapshot(records, slots, mode)
+    fps, windows = cover_profile(cover)
+    layout = build_snapshot(records, windows * PROFILES[profile].lanes, mode)
     layout = replace(layout, directory=replace(layout.directory, profile=profile))
     with tempfile.TemporaryDirectory(prefix='.video-db-', dir=output.parent) as scratch:
         stage = Path(scratch)
-        encode_media(cover, stage, layout.packets, fps, slots, profile=profile)
+        encode_media(cover, stage, layout.packets, fps, windows, profile=profile)
         if mode != 'embedded':
             (stage / 'index.json').write_bytes(layout.directory.to_bytes())
         output.mkdir()
@@ -66,19 +67,19 @@ def open_source(manifest: str | Path, profile: str | None = None,
     """
     path = urlsplit(str(manifest)).path
     if path.endswith('.mp4'):
-        return MP4Source(manifest, profile)
+        return ProfiledSource(MP4Source(manifest), profile)
     if path.endswith('.mpd'):
-        return DASHSource(manifest, profile=profile, rendition=rendition)
+        return ProfiledSource(DASHSource(manifest, rendition=rendition), profile)
     reader = _BoundedSource(manifest)
     raw = reader.fetch(reader.manifest, MAX_MANIFEST_BYTES)
     try:
-        source = HLSSource(manifest, raw, profile)
+        source = HLSSource(manifest, raw)
     except UnsupportedRandomAccess:
         if not raw.startswith(b'#EXTM3U'):
             raise
-        source = HLSPlaylistSource(manifest, raw, profile=profile, rendition=rendition)
+        source = HLSPlaylistSource(manifest, raw, rendition=rendition)
     source.stats = reader.stats  # keeps the single manifest request in the accounting
-    return source
+    return ProfiledSource(source, profile)
 
 
 class ExpectedIdentityMismatch(IntegrityError):
@@ -118,7 +119,7 @@ class VideoStore:
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
-                    self.source.use_profile(None)  # the media decides, not a bad sidecar
+                    self.source.set_profile(None)  # a bad sidecar must not pin the codec
             entry, snapshot, digest = self._embedded(key)
             return self._record(entry, snapshot, digest)
         finally:
@@ -139,9 +140,9 @@ class VideoStore:
                 raise IntegrityError('Cannot read sidecar') from exc
             self.stats.bytes_received += len(raw)
         directory = Directory.from_bytes(raw)
+        self.source.set_profile(directory.profile)
         if directory.slots != self.source.slots:
             raise IntegrityError('Directory and media duration disagree')
-        self.source.use_profile(directory.profile)
         self._check_expected(directory.snapshot, directory.root_digest)
         return directory
 
@@ -312,7 +313,7 @@ class VideoStore:
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
-                    self.source.use_profile(None)  # the media decides, not a bad sidecar
+                    self.source.set_profile(None)  # a bad sidecar must not pin the codec
             return self._embedded_entries()
         finally:
             self.stats.elapsed_seconds += time.monotonic() - start

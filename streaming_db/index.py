@@ -11,7 +11,10 @@ from .packet import MAX_PAYLOAD, IntegrityError, Packet, UnsupportedVersion
 MAX_RECORDS = 6
 MAX_VALUE = 4096
 MAX_KEY = 32
-MAX_SLOTS = 600
+MAX_WINDOWS = 600  # whole one-second windows per cover
+MAX_LANES = 16  # codewords per window in any codec profile
+MAX_SLOTS = MAX_WINDOWS * MAX_LANES
+MAX_RECORDS_V2 = 600
 LEAF_ENTRIES = 2
 DATA_HEADER = struct.Struct('>16s8sHH')
 CHUNK_SIZE = MAX_PAYLOAD - DATA_HEADER.size
@@ -237,10 +240,13 @@ class Directory:
                 raise IntegrityError('Invalid sidecar version')
             if version == 1 and len(raw) > MAX_SIDECAR:
                 raise IntegrityError('Sidecar is too large')
-            max_entries = MAX_RECORDS if version == 1 else MAX_SLOTS
+            max_entries = MAX_RECORDS if version == 1 else MAX_RECORDS_V2
             profile = obj['profile']
-            if (profile not in PROFILES or PROFILES[profile].lanes != 1
-                    or obj['mode'] not in MODES
+            if not isinstance(profile, str) or not profile.startswith('dct-'):
+                raise IntegrityError('Unsupported directory profile')
+            if profile not in PROFILES:
+                raise UnsupportedVersion(f'Unsupported codec profile {profile}')
+            if (obj['mode'] not in MODES
                     or not isinstance(obj['entries'], list)
                     or not 1 <= len(obj['entries']) <= max_entries):
                 raise IntegrityError('Unsupported directory profile')
@@ -265,7 +271,8 @@ class Directory:
             _validate_entries(entries, slots, 2 + len(tree.pages))
             if tree.root.digest != digest:
                 raise IntegrityError('Sidecar directory digest mismatch')
-            return cls(snapshot, slots, obj['mode'], entries, digest, version=2, profile=profile)
+            return cls(snapshot, slots, obj['mode'], entries, digest, version=2,
+                       profile=profile)
         except UnsupportedVersion:
             raise
         except IntegrityError:
@@ -362,7 +369,7 @@ def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
-        raise CapacityExceeded('Cover must contain 1..600 whole seconds')
+        raise CapacityExceeded(f'Cover must provide 1..{MAX_SLOTS} slots')
     if not 1 <= len(records) <= MAX_RECORDS:
         raise CapacityExceeded('v1 supports 1..6 records')
     for key, value in records.items():
@@ -405,8 +412,8 @@ def _build_v2_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
-        raise CapacityExceeded('Cover must contain 1..600 whole seconds')
-    if not 1 <= len(records) <= MAX_SLOTS:
+        raise CapacityExceeded(f'Cover must provide 1..{MAX_SLOTS} slots')
+    if not 1 <= len(records) <= MAX_RECORDS_V2:
         raise CapacityExceeded('V2 requires 1..600 records')
     for key, value in records.items():
         key_bytes(key)

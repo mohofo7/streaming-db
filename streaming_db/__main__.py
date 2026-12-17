@@ -7,7 +7,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from .codec import profile_for_renditions
+from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MODES
 from .store import VideoStore, encode
 
@@ -119,9 +119,12 @@ def main(argv=None) -> int:
     writer.add_argument('--records', required=True, help='JSON object of key: base64(value)')
     writer.add_argument('--output', required=True, help='New output directory; never overwritten')
     writer.add_argument('--index-mode', choices=MODES, default='hybrid')
-    writer.add_argument('--renditions', default='720',
+    writer.add_argument('--renditions',
                         help='Comma-separated stream heights that must stay readable, '
-                             'e.g. 360,480,720 (below 720 uses the dct-rend-v1 profile)')
+                             'e.g. 360,480,720; picks the profile (below 720: dct-rend-v1)')
+    writer.add_argument('--profile', choices=sorted(PROFILES),
+                        help='Codec profile (default dct-v1); dct-v2 carries 7 codewords '
+                             'per second')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -165,11 +168,13 @@ def main(argv=None) -> int:
             print(json.dumps({'key_file': args.path}))
             return 0
         if args.command == 'encode':
-            renditions = [int(h) for h in args.renditions.split(',')]
+            renditions = ([int(h) for h in args.renditions.split(',')]
+                          if args.renditions else None)
+            profile = profile_for(args.profile, renditions)
             manifest = encode(args.cover, load_records(args.records), args.output,
-                              args.index_mode, renditions)
+                              args.index_mode, profile)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode,
-                              'profile': profile_for_renditions(renditions)}))
+                              'profile': profile}))
             return 0
         store = VideoStore(args.manifest, args.sidecar, args.mode, rendition=args.rendition)
         if args.command == 'get':
