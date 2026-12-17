@@ -414,7 +414,13 @@ def test_capacity_macros(results, tmp_path):
             ('EFourMandelbrotDctVTwoPeertubeExact', '7'),
             ('EFourMandelbrotDctVTwoPeertubeRecords', '21'),
             ('EFourTestsrcTwoDctVTwoPeertubeExact', '21'),
-            ('EFourPeertubeIdenticalFramesMax', '0'), ('EFourPeertubeRewrapRows', '4')):
+            ('EFourPeertubeIdenticalFramesMax', '0'), ('EFourPeertubeRewrapRows', '4'),
+            ('EFourPeertubeCheckedRows', '4'), ('EFourPeertubeRowsWithIdenticalFrames', '0'),
+            ('EFourDctVOneCopies', '6'), ('EFourDctVTwoCopies', '2'), ('EFourFpsCount', '1'),
+            # the sweep proper, without the dct-v1 layout added for reference
+            ('EFourSweepPairsMin', '2'), ('EFourSweepPairsMax', '4'),
+            ('EFourSweepCopiesMin', '1'), ('EFourSweepCopiesMax', '2'),
+            ('EFourSweepStrengths', '24 and 32')):
         assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
 
 
@@ -430,3 +436,21 @@ def test_capacity_files_leave_other_outputs_unchanged(results, tmp_path):
     new = set((after / 'numbers.tex').read_text().splitlines())
     assert old <= new and all('EFour' in x or 'ResultsCommit' in x for x in new - old)
     assert 'capacity-bits & abcdef01' in (after / 'tables' / 'provenance.tex').read_text()
+
+
+@pytest.mark.parametrize('identical, reencoded', [(None, True), (0, False)])
+def test_capacity_rewrap_unverified_not_counted(results, tmp_path, identical, reencoded):
+    e4(results)
+    p = results / 'e4-capacity' / 'capacity-peertube.json'
+    d = json.loads(p.read_text())
+    for r in d['records']['rows']:
+        if r['channel'] == 'peertube-lossless-rewrap' and r['cover'] == 'records-testsrc2-24.mp4':
+            r['identical_frames'], r['reencoded'] = identical, reencoded
+    p.write_text(json.dumps(d))
+    out = gen(results, tmp_path)
+    table_text = (out / 'tables' / 'capacity-records.tex').read_text()
+    assert '& not verified \\\\' in table_text and 'copied' not in table_text
+    nums = (out / 'numbers.tex').read_text()
+    assert '\\EFourTestsrcTwoDctVOnePeertubeExact' not in nums
+    checked = '2' if identical is None else '4'
+    assert f'\\newcommand{{\\EFourPeertubeCheckedRows}}{{{checked}}}' in nums

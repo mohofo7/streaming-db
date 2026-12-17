@@ -452,7 +452,7 @@ def e4_cell(rows, channel):
     if h is None:
         return NM
     if channel == E4_PEERTUBE and not e4_verified(h):
-        return 'not verified' if h.get('identical_frames') is None else 'copied'
+        return 'copied' if (h.get('identical_frames') or 0) > 0 else 'not verified'
     cell = f"{h['exact']}/{h['records']}"
     return cell + (f" (e {e['exact']})" if e and e['exact'] != h['exact'] else '')
 
@@ -525,10 +525,19 @@ def capacity_numbers(res):
             one('RsCorrectableBytes', res[exp]['constants']['rs_correctable_bytes'])
             for prof, spec in res[exp]['profiles'].items():
                 one(f'{camel(prof)}Lanes', spec['lanes'])
+                one(f'{camel(prof)}Copies', spec['copies'])
+    if 'capacity-bits' in res:
+        sweep = [r for r in res['capacity-bits']['bits']['rows'] if r['registered_as'] != 'dct-v1']
+        for key in ('pairs', 'copies'):
+            vals = [r[key] for r in sweep]
+            n[f'EFourSweep{key.capitalize()}Min'] = str(min(vals))
+            n[f'EFourSweep{key.capitalize()}Max'] = str(max(vals))
+        n['EFourSweepStrengths'] = words(sorted({f"{r['strength']:g}" for r in sweep}, key=float))
     rows = e4_rows(res)
-    sums, through, ident, rewrap = {}, {}, [], 0
+    sums, through, ident, rewrap, fps_seen = {}, {}, [], 0, set()
     for (cover, fps, prof), r in rows.items():
         one('FpsValues', fps)
+        fps_seen.add(fps)
         for (channel, mode), x in r.items():
             one('RecordBytes', x['record_bytes'])
             one(f'{camel(prof)}Records', x['records'])
@@ -537,7 +546,7 @@ def capacity_numbers(res):
                 if mode != 'hybrid':
                     continue
                 rewrap += 1
-                if x.get('identical_frames') is not None:
+                if x.get('identical_frames') is not None:  # rows without a frame check stay out
                     ident.append(x['identical_frames'])
                 if not e4_verified(x):
                     continue
@@ -570,6 +579,10 @@ def capacity_numbers(res):
         n['EFourPeertubeRewrapRows'] = str(rewrap)
     if ident:
         n['EFourPeertubeIdenticalFramesMax'] = str(max(ident))
+        n['EFourPeertubeCheckedRows'] = str(len(ident))
+        n['EFourPeertubeRowsWithIdenticalFrames'] = str(sum(i > 0 for i in ident))
+    if fps_seen:
+        n['EFourFpsCount'] = str(len(fps_seen))
     covers = [c for exp in ('capacity-records', 'capacity-peertube') if exp in res
               for c in res[exp]['records']['covers'].values()]
     for c in covers:

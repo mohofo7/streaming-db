@@ -64,19 +64,23 @@ encryption is fixed by the envelope described in Section~\ref{sec:design}.
 \subsection{A denser profile}\label{sec:dense}
 
 The \texttt{dct-v1} layout spends most of its embedding budget on robustness: one codeword per
-one-second window, each bit written into six blocks. To see how much of that margin could carry
-data instead, we swept \EFourLayouts{} layouts (one to four coefficient pairs per block, one to
-three copies of each bit, two strengths, and the layout of \texttt{dct-v1}) on the two synthetic
-covers, re-encoded each with H.264 at constant rate factors \EFourCrfValues{}, and counted the
-codewords whose byte errors stayed within the \EFourRsCorrectableBytes{} bytes Reed--Solomon can
+one-second window, each bit written into \EFourDctVOneCopies{} blocks. To see how much of that
+margin could carry data instead, we swept \EFourLayouts{} layouts (\EFourSweepPairsMin{} to
+\EFourSweepPairsMax{} coefficient pairs per block, \EFourSweepCopiesMin{} to
+\EFourSweepCopiesMax{} copies of each bit, strengths \EFourSweepStrengths{}, and the layout of
+\texttt{dct-v1}) on the two synthetic covers: the FFmpeg test pattern, which is low in detail
+(large flat areas and sharp edges), and the FFmpeg Mandelbrot source, which is high in detail
+(dense fine structure). We re-encoded each with H.264 at constant
+rate factors \EFourCrfValues{} and counted the codewords whose byte errors stayed within the \EFourRsCorrectableBytes{} bytes Reed--Solomon can
 correct (Table~\ref{tab:layouts}). The layout registered as \texttt{dct-v2}, on branch
-\texttt{\CapacityBranch}, uses two coefficient pairs per block and two copies of each bit and
+\texttt{\CapacityBranch}, uses two coefficient pairs per block and \EFourDctVTwoCopies{} copies of each bit
+and
 writes \EFourDctVTwoLanes{} codewords per window instead of \EFourDctVOneLanes{}; packets,
 Reed--Solomon code and index are unchanged. Its nominal record rate is
 \EFourDctVTwoNominalBitsPerSecond{}~bit/s against \EFourDctVOneNominalBitsPerSecond{}~bit/s,
 at a minimum luma PSNR of \EFourDctVTwoMinPsnrDb{} against \EFourDctVOneMinPsnrDb{}~dB. At
-CRF~\EFourCrfTwoEight{} all \EFourDctVTwoCodewordsCrfTwoEight{} of its codewords stayed within
-reach; at CRF~\EFourCrfThreeThree{}, \EFourDctVTwoWithinCrfThreeThree{} of
+CRF~\EFourCrfTwoEight{}, \EFourDctVTwoWithinCrfTwoEight{} of \EFourDctVTwoCodewordsCrfTwoEight{} of
+its codewords stayed within reach; at CRF~\EFourCrfThreeThree{}, \EFourDctVTwoWithinCrfThreeThree{} of
 \EFourDctVTwoCodewordsCrfThreeThree{} did, against \EFourDctVOneWithinCrfThreeThree{} of
 \EFourDctVOneCodewordsCrfThreeThree{} for \texttt{dct-v1}.
 
@@ -100,16 +104,16 @@ highest frame rate both profiles lost records even after the writer's own encode
 rates), which we have not investigated.
 
 For PeerTube we use only uploads of a lossless rewrap of each snapshot, which PeerTube must
-re-encode; in all \EFourPeertubeRewrapRows{} of them the worst case had
-\EFourPeertubeIdenticalFramesMax{} rendition frames identical to the writer's. Uploads of the
+re-encode; \EFourPeertubeRowsWithIdenticalFrames{} of the \EFourPeertubeCheckedRows{} uploads
+whose rendition was compared frame by frame had any frame identical to the writer's. Uploads of the
 snapshot as written, some of which PeerTube passed through unchanged, are not used. On the
 test-pattern cover both profiles returned every record, \EFourTestsrcTwoDctVOnePeertubeExact{} of
 \EFourTestsrcTwoDctVOnePeertubeRecords{} and \EFourTestsrcTwoDctVTwoPeertubeExact{} of
-\EFourTestsrcTwoDctVTwoPeertubeRecords{} over the three frame rates. On the Mandelbrot cover
+\EFourTestsrcTwoDctVTwoPeertubeRecords{} over the \EFourFpsCount{} frame rates. On the Mandelbrot cover
 \texttt{dct-v1} returned \EFourMandelbrotDctVOnePeertubeExact{} of
 \EFourMandelbrotDctVOnePeertubeRecords{} and \texttt{dct-v2} \EFourMandelbrotDctVTwoPeertubeExact{}
 of \EFourMandelbrotDctVTwoPeertubeRecords{}. The extra capacity of \texttt{dct-v2} therefore held
-on a low-detail synthetic cover; on a high-detail one neither profile was reliable through a
+on the low-detail test-pattern cover; on the high-detail Mandelbrot cover neither profile was reliable through a
 platform re-encode, and natural video was not measured. \texttt{dct-v2} has not been combined
 with \texttt{dct-rend-v1} or \texttt{dct-sync-v1}.
 
