@@ -175,3 +175,9 @@ def test_e1_ratio_request_and_range_macros(results, tmp_path):
     assert '\\newcommand{\\EOneMinRecords}{21}' in nums
     assert '\\newcommand{\\EOneMinSlots}{30}' in nums
     assert '\\newcommand{\\EOneLookupsPerPoint}{2}' in nums
+
+
+def test_e1_points_passed_macros(results, tmp_path):
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    assert '\\newcommand{\\EOnePointsTotal}{9}' in nums
+    assert '\\newcommand{\\EOnePointsPassed}{8}' in nums

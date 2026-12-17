@@ -219,6 +219,8 @@ def numbers(res):
         n.update({f'ResultsCommit{camel(k)}': c for k, c in commits.items()})
     if 'e1-read-scaling' in res:
         e1, series = res['e1-read-scaling'], e1_series(res['e1-read-scaling'])
+        n['EOnePointsTotal'] = str(len(e1['points']))
+        n['EOnePointsPassed'] = str(sum(p.get('status') == 'passed' for p in e1['points']))
         top = max((r for rows in series.values() for r, *_ in rows), default=None)
         if top is not None:
             n['EOneMaxRecords'] = str(top)
