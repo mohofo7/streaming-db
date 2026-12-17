@@ -1,0 +1,231 @@
+{
+ "profile": "dct-sync-v1",
+ "attribution": "Local caller-supplied synthetic cover",
+ "fps": 24,
+ "seconds": 12,
+ "occupied_slots": [
+  0,
+  1
+ ],
+ "capacity": {
+  "payload_bytes": 716,
+  "nominal_data_bytes_per_window": 167,
+  "nominal_data_bits_per_second": 1336,
+  "occupied_packet_bytes": 2040,
+  "measured_payload_bits_per_second": 477.3333333333333,
+  "sidecar_bytes": 580
+ },
+ "schema_version": 1,
+ "provenance": {
+  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
+  "git_status": "",
+  "python": "3.13",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright",
+  "argv": [
+   "x"
+  ]
+ },
+ "cases": {
+  "baseline": {
+   "status": "passed",
+   "media_overhead_bytes": 959176,
+   "media_overhead_ratio": 0.15381368706662646,
+   "transport_status": "not_evaluated",
+   "transport_reason": "production VideoStore reader decodes dct-v1 only",
+   "evaluation": "offline bounded-window packet diagnostics",
+   "quality": {
+    "status": "passed",
+    "occupied": {
+     "mse": 8.40265625,
+     "ssim": 0.9268983802083334,
+     "psnr_db": 38.88663763810672,
+     "samples": 265420800,
+     "frames": 192
+    }
+   },
+   "packets": {
+    "0": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 0,
+     "raw_symbol_errors": 0,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 0.04498644400000007,
+     "geometry": {
+      "scale_y": 1.0,
+      "shift_y": 0.0,
+      "scale_x": 1.0,
+      "shift_x": 0.0,
+      "cpu_seconds": 0.04120154599999992
+     }
+    },
+    "1": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 0,
+     "raw_symbol_errors": 0,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 0.06604550499999995,
+     "geometry": {
+      "scale_y": 1.0,
+      "shift_y": 0.0,
+      "scale_x": 1.0,
+      "shift_x": 0.0,
+      "cpu_seconds": 0.0610686979999997
+     }
+    }
+   },
+   "elapsed_seconds": 22.751470873000017
+  },
+  "crf18": {
+   "status": "skipped",
+   "reason": "not selected"
+  },
+  "half-resolution": {
+   "status": "passed",
+   "passes": 1,
+   "media_overhead_bytes": 132540,
+   "media_overhead_ratio": 0.18518518518518517,
+   "transport_status": "not_evaluated",
+   "transport_reason": "production VideoStore reader decodes dct-v1 only",
+   "evaluation": "offline bounded-window packet diagnostics",
+   "quality": {
+    "status": "passed",
+    "occupied": {
+     "mse": 7.024322916666667,
+     "ssim": 0.9591837760416666,
+     "psnr_db": 39.664758924654684,
+     "samples": 66355200,
+     "frames": 192
+    }
+   },
+   "packets": {
+    "0": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 2,
+     "raw_symbol_errors": 2,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 2.207650429000001,
+     "geometry": {
+      "scale_y": 0.5006768048927746,
+      "shift_y": -0.0033975474597475216,
+      "scale_x": 0.5003703399908216,
+      "shift_x": -0.0023738857653780943,
+      "cpu_seconds": 2.2036431960000007
+     }
+    },
+    "1": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 1,
+     "raw_symbol_errors": 1,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 2.4106242359999985,
+     "geometry": {
+      "scale_y": 0.5006768048927746,
+      "shift_y": -0.002600500304750051,
+      "scale_x": 0.5003703399908216,
+      "shift_x": -0.005658746701983369,
+      "cpu_seconds": 2.4073747979999993
+     }
+    }
+   },
+   "elapsed_seconds": 22.663271500000064
+  },
+  "crop-rescale": {
+   "status": "passed",
+   "passes": 1,
+   "media_overhead_bytes": 1316564,
+   "media_overhead_ratio": 0.36875362013585383,
+   "transport_status": "not_evaluated",
+   "transport_reason": "production VideoStore reader decodes dct-v1 only",
+   "evaluation": "offline bounded-window packet diagnostics",
+   "quality": {
+    "status": "passed",
+    "occupied": {
+     "mse": 10.387552083333333,
+     "ssim": 0.930553765625,
+     "psnr_db": 37.96567146511598,
+     "samples": 265420800,
+     "frames": 192
+    }
+   },
+   "packets": {
+    "0": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 0,
+     "raw_symbol_errors": 0,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 4.592576076,
+     "geometry": {
+      "scale_y": 1.047289621439127,
+      "shift_y": -17.027958117130638,
+      "scale_x": 1.0254203880863395,
+      "shift_x": -16.26793804369443,
+      "cpu_seconds": 4.589250329000002
+     }
+    },
+    "1": {
+     "status": "passed",
+     "expected_kind": 1,
+     "raw_bit_errors": 0,
+     "raw_symbol_errors": 0,
+     "total_bits": 2040,
+     "total_symbols": 255,
+     "ecc_decoded": true,
+     "exact": true,
+     "post_ecc_bit_errors": 0,
+     "post_ecc_symbol_errors": 0,
+     "frames_decoded": 24,
+     "frames_sampled": 8,
+     "score_cpu_seconds": 4.3228938830000025,
+     "geometry": {
+      "scale_y": 1.0472890980560077,
+      "shift_y": -17.028707904986774,
+      "scale_x": 1.0254205162318677,
+      "shift_x": -16.260526576914287,
+      "cpu_seconds": 4.318830075000001
+     }
+    }
+   },
+   "elapsed_seconds": 42.99911609699984
+  }
+ }
+}

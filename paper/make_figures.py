@@ -301,6 +301,81 @@ def provenance_table(res):
     return table(['Experiment', 'Commit', 'FFmpeg'], rows)
 
 
+def crop_reports(res):
+    """E3 crop/rescale reports (one benchmark report per codec profile), dct-v1 first."""
+    return sorted((r for k, r in res.items() if k.startswith('e3-')),
+                  key=lambda r: (r['profile'] != 'dct-v1', r['profile']))
+
+
+def crop_case(case):
+    """(exact, total, raw bit errors text, raw min, raw max, pilot max s or None) of one case."""
+    pk = list(case.get('packets', {}).values())
+    raw = [p['raw_bit_errors'] for p in pk if p.get('raw_bit_errors') is not None]
+    if raw:
+        text = str(min(raw)) if min(raw) == max(raw) else f'{min(raw)}--{max(raw)}'
+    else:
+        text = 'unsupported' if any(p.get('status') == 'unsupported' for p in pk) else NM
+    cpu = [p['geometry']['cpu_seconds'] for p in pk if p.get('geometry')]
+    return (sum(p.get('exact') is True for p in pk), len(pk), text,
+            min(raw, default=None), max(raw, default=None), max(cpu, default=None))
+
+
+def crop_rows(report):
+    return [(name, c) for name, c in report['cases'].items() if c.get('status') != 'skipped']
+
+
+def crop_table(res):
+    reports = crop_reports(res)
+    rows = [] if reports else [['E3 crop and rescale', NM, '', '', '', '', '']]
+    names = list(dict.fromkeys(n for r in reports for n, _ in crop_rows(r)))
+    for name in names:
+        for r in reports:
+            case = r['cases'].get(name)
+            if case is None or case.get('status') == 'skipped':
+                rows.append([name, r['profile'], NM, '', '', '', ''])
+                continue
+            exact, total, raw, *_, cpu = crop_case(case)
+            occ = case.get('quality', {}).get('occupied')
+            rows.append([name, r['profile'], f'{exact}/{total}', raw,
+                         f"{occ['psnr_db']:.2f}" if occ else NM,
+                         f"{occ['ssim']:.3f}" if occ else '',
+                         f'{cpu:.1f}' if cpu is not None else ''])
+    return table(['Case', 'Profile', 'Windows exact', 'Raw bit errors', 'PSNR dB', 'SSIM',
+                  'Pilot s'], rows)
+
+
+def crop_numbers(res):
+    n = {}
+    for r in crop_reports(res):
+        p = f"EThree{camel(r['profile'])}"
+        n['EThreeCoverSeconds'] = str(r['seconds'])
+        base = r['cases'].get('baseline', {})
+        if base.get('quality', {}).get('occupied'):
+            n[f'{p}PsnrDb'] = f"{base['quality']['occupied']['psnr_db']:.2f}"
+            n[f'{p}Ssim'] = f"{base['quality']['occupied']['ssim']:.3f}"
+        moved = []
+        for name, case in crop_rows(r):
+            exact, total, _, lo, hi, cpu = crop_case(case)
+            c = f'{p}{camel(name)}'
+            n['EThreeWindows'] = str(total)
+            n[f'{c}Exact'] = str(exact)
+            bits = {x.get('total_bits') for x in case.get('packets', {}).values()} - {None}
+            if len(bits) == 1:
+                n['EThreeTotalBits'] = str(bits.pop())
+            if lo is not None:
+                n[f'{c}RawMin'], n[f'{c}RawMax'] = str(lo), str(hi)
+            if cpu is not None:
+                n[f'{c}PilotSeconds'] = f'{cpu:.1f}'
+                # only cases where the pilot search found a non-identity geometry
+                if any((g['scale_x'], g['scale_y'], g['shift_x'], g['shift_y']) != (1, 1, 0, 0)
+                       for x in case['packets'].values() if (g := x.get('geometry'))):
+                    moved.append(cpu)
+        if moved:
+            n[f'{p}PilotSecondsMin'] = f'{min(moved):.1f}'
+            n[f'{p}PilotSecondsMax'] = f'{max(moved):.1f}'
+    return n
+
+
 def numbers(res):
     """name -> printed value. Bytes in kB, full media in MB, times in s."""
     n = {}
@@ -369,6 +444,7 @@ def numbers(res):
                 n[f'{stem}{camel(mode)}MedianKB'] = kb(b)
                 n[f'{stem}{camel(mode)}MedianRequests'] = f'{q:g}'
     n.update(rendition_numbers(res))
+    n.update(crop_numbers(res))
     return n
 
 
@@ -380,7 +456,7 @@ def generate(results, out):
         f'\\newcommand{{\\{k}}}{{{v}}}\n' for k, v in sorted(numbers(res).items())))
     for name, fn in (('robustness', robustness_table), ('capacity', capacity_table),
                      ('platform-reads', platform_table), ('renditions', renditions_table),
-                     ('provenance', provenance_table)):
+                     ('provenance', provenance_table), ('crop', crop_table)):
         (out / 'tables' / f'{name}.tex').write_text(fn(res))
     if 'e1-read-scaling' in res:
         e1_figure(res['e1-read-scaling'], out / 'figures' / 'e1-bytes-vs-records.pdf')

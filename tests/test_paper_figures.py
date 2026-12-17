@@ -256,3 +256,50 @@ def test_provenance_table_lists_each_experiment(results, tmp_path):
     assert 'e1-read-scaling & abcdef01 & 6.1.1' in text
     assert 'peertube-renditions-mandelbrot & abcdef01 & 6.1.1-3ubuntu5' in text
     assert '\\ResultsCommit}' not in (out / 'numbers.tex').read_text()
+
+
+def test_crop_table(results, tmp_path):
+    add_optional(results)
+    text = (gen(results, tmp_path) / 'tables' / 'crop.tex').read_text()
+    assert 'baseline & dct-v1 & 2/2 & 0 & 40.49 & 0.934 &  \\\\' in text
+    assert 'baseline & dct-sync-v1 & 2/2 & 0 & 38.89 & 0.927 & 0.1 \\\\' in text
+    assert 'half-resolution & dct-v1 & 0/2 & unsupported & 41.58 & 0.974 &  \\\\' in text
+    assert 'half-resolution & dct-sync-v1 & 2/2 & 1--2 & 39.66 & 0.959 & 2.4 \\\\' in text
+    assert 'crop-rescale & dct-v1 & 0/2 & 1004--1005 & 39.21 & 0.939 &  \\\\' in text
+    assert 'crop-rescale & dct-sync-v1 & 2/2 & 0 & 37.97 & 0.931 & 4.6 \\\\' in text
+    assert 'crf18' not in text  # skipped cases are not rows
+
+
+def test_crop_missing_not_measured(results, tmp_path):
+    assert 'not measured' in (gen(results, tmp_path) / 'tables' / 'crop.tex').read_text()
+
+
+def test_crop_macros(results, tmp_path):
+    add_optional(results)
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    for name, value in (
+            ('EThreeWindows', '2'), ('EThreeTotalBits', '2040'), ('EThreeCoverSeconds', '12'),
+            ('EThreeDctVOneCropRescaleExact', '0'), ('EThreeDctSyncVOneCropRescaleExact', '2'),
+            ('EThreeDctVOneHalfResolutionExact', '0'),
+            ('EThreeDctVOneCropRescaleRawMin', '1004'), ('EThreeDctVOneCropRescaleRawMax', '1005'),
+            ('EThreeDctSyncVOneHalfResolutionRawMax', '2'),
+            ('EThreeDctVOnePsnrDb', '40.49'), ('EThreeDctSyncVOnePsnrDb', '38.89'),
+            ('EThreeDctVOneSsim', '0.934'), ('EThreeDctSyncVOneSsim', '0.927'),
+            ('EThreeDctSyncVOneCropRescalePilotSeconds', '4.6'),
+            ('EThreeDctSyncVOneBaselinePilotSeconds', '0.1'),
+            ('EThreeDctSyncVOnePilotSecondsMin', '2.4'), ('EThreeDctSyncVOnePilotSecondsMax', '4.6')):
+        assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
+
+
+def test_crop_reports_do_not_touch_e2(results, tmp_path):
+    before = gen(results, tmp_path / 'a')
+    shutil.copytree(FIX / 'optional' / 'e3-crop-rescale', results / 'e3-crop-rescale')
+    after = gen(results, tmp_path / 'b')
+    for t in ('robustness', 'capacity'):
+        assert (before / 'tables' / f'{t}.tex').read_text() == (after / 'tables' / f'{t}.tex').read_text()
+
+    def e2(out):
+        return [x for x in (out / 'numbers.tex').read_text().splitlines() if '\\ETwo' in x]
+    assert e2(before) == e2(after)
+    prov = (after / 'tables' / 'provenance.tex').read_text()
+    assert 'e3-dct-sync-v1-report & abcdef01 & 6.1.1-3ubuntu5' in prov
