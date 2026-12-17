@@ -185,15 +185,21 @@ def candidates(frames) -> list[tuple[float, float, float, float]]:
 
     ranked = sorted(((z(sy, sx, True), sy, sx) for sy, sx in pairs), reverse=True)[:PAIRS]
     _, sy, sx = max(polish(sy, sx, (0.03, 0.015, 0.0075), True) for _, sy, sx in ranked)
-    _, sy, sx = polish(sy, sx, (0.004, 0.002, 0.001, 0.0005, 0.00025), False)
-    _, ty, tx = _match(spectrum, h, w, sy, sx)
-    py, px = PERIOD * sy, PERIOD * sx
+    best, sy, sx = polish(sy, sx, (0.004, 0.002, 0.001, 0.0005, 0.00025), False)
+    # A tile at twice the true period still lines up with every other cell, and on some
+    # scalers it wins by a hair. Keep strong half-scale alternatives: the data pairs decide.
+    scales = [(sy, sx)] + [(y, x) for y, x in ((sy / 2, sx), (sy, sx / 2), (sy / 2, sx / 2))
+                           if min(y, x) >= MIN_SCALE and z(y, x, False) >= 0.5 * best]
 
     def shifts(t, period, size):
         out = [t + k * period for k in range(-int(size // period) - 1, int(size // period) + 2)]
         return sorted((x for x in out if abs(x) <= MAX_SHIFT * size + period / 2), key=abs)
-    return [(sy, y, sx, x) for y in shifts(ty, py, h) for x in shifts(tx, px, w)]
-
+    out = []
+    for sy, sx in scales:
+        _, ty, tx = _match(spectrum, h, w, sy, sx)
+        out += [(sy, y, sx, x) for y in shifts(ty, PERIOD * sy, h)
+                for x in shifts(tx, PERIOD * sx, w)]
+    return out
 
 def warp(frame: np.ndarray, geometry) -> np.ndarray:
     """Resample a received frame back onto the original 1280x720 grid (uint8).
