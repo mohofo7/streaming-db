@@ -19,44 +19,98 @@
     "psnr_db": 38.3,
     "ssim": 0.909
    },
-   "renditions": [
-    {
-     "height": 360,
-     "width": 640,
-     "fps": 24,
-     "platform_kbps": 526.1,
-     "raw": {
-      "windows": 20,
-      "bits_per_window": 2040,
-      "bit_error_rate": 0.0963,
-      "max_bit_errors_in_a_window": 0,
-      "windows_decoded": 4,
-      "v1_read_by_upscaling": true
-     },
-     "read": "reader refuses this rendition for this profile"
-    },
-    {
-     "height": 720,
-     "width": 1280,
-     "fps": 24,
-     "platform_kbps": 2484.0,
-     "raw": {
-      "windows": 20,
-      "bits_per_window": 2040,
-      "bit_error_rate": 0.0066,
-      "max_bit_errors_in_a_window": 0,
-      "windows_decoded": 15
-     },
-     "read": {
-      "records": 13,
-      "records_correct": 5,
-      "failures": {
-       "MediaError": 8
+   "uploads": {
+    "remux": {
+     "asset": "a",
+     "renditions": [
+      {
+       "height": 360,
+       "width": 640,
+       "fps": 24,
+       "platform_kbps": 526.1,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.0963,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 4,
+        "v1_read_by_upscaling": true
+       },
+       "read": "reader refuses this rendition for this profile",
+       "reencoded": true
       },
-      "seconds": 9.0
-     }
+      {
+       "height": 720,
+       "width": 1280,
+       "fps": 24,
+       "platform_kbps": 2484.0,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.0066,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 15
+       },
+       "read": {
+        "records": 13,
+        "records_correct": 5,
+        "failures": {
+         "MediaError": 8
+        },
+        "seconds": 9.0
+       },
+       "reencoded": true,
+       "identical_frames": 0,
+       "frames": 480
+      }
+     ]
+    },
+    "lossless-rewrap": {
+     "asset": "b",
+     "renditions": [
+      {
+       "height": 360,
+       "width": 640,
+       "fps": 24,
+       "platform_kbps": 528.1,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.0963,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 4,
+        "v1_read_by_upscaling": true
+       },
+       "read": "reader refuses this rendition for this profile",
+       "reencoded": true
+      },
+      {
+       "height": 720,
+       "width": 1280,
+       "fps": 24,
+       "platform_kbps": 2486.0,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.0066,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 15
+       },
+       "read": {
+        "records": 13,
+        "records_correct": 5,
+        "failures": {
+         "MediaError": 8
+        },
+        "seconds": 9.0
+       },
+       "reencoded": true,
+       "identical_frames": 0,
+       "frames": 480
+      }
+     ]
     }
-   ]
+   }
   },
   "dct-rend-v1": {
    "targets": [
@@ -68,48 +122,106 @@
     "psnr_db": 33.78,
     "ssim": 0.791
    },
-   "renditions": [
-    {
-     "height": 360,
-     "width": 640,
-     "fps": 24,
-     "platform_kbps": 736.9,
-     "raw": {
-      "windows": 20,
-      "bits_per_window": 2040,
-      "bit_error_rate": 0.001,
-      "max_bit_errors_in_a_window": 0,
-      "windows_decoded": 19
-     },
-     "read": {
-      "records": 13,
-      "records_correct": 9,
-      "failures": {
-       "MediaError": 4
+   "uploads": {
+    "remux": {
+     "asset": "a",
+     "renditions": [
+      {
+       "height": 360,
+       "width": 640,
+       "fps": 24,
+       "platform_kbps": 736.9,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.001,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 19
+       },
+       "read": {
+        "records": 13,
+        "records_correct": 9,
+        "failures": {
+         "MediaError": 4
+        },
+        "seconds": 9.0
+       },
+       "reencoded": true
       },
-      "seconds": 9.0
-     }
+      {
+       "height": 720,
+       "width": 1280,
+       "fps": 24,
+       "platform_kbps": 2549.6,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.0,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 20
+       },
+       "read": {
+        "records": 13,
+        "records_correct": 13,
+        "failures": {},
+        "seconds": 9.0
+       },
+       "reencoded": true,
+       "identical_frames": 0,
+       "frames": 480
+      }
+     ]
     },
-    {
-     "height": 720,
-     "width": 1280,
-     "fps": 24,
-     "platform_kbps": 2549.6,
-     "raw": {
-      "windows": 20,
-      "bits_per_window": 2040,
-      "bit_error_rate": 0.0,
-      "max_bit_errors_in_a_window": 0,
-      "windows_decoded": 20
-     },
-     "read": {
-      "records": 13,
-      "records_correct": 13,
-      "failures": {},
-      "seconds": 9.0
-     }
+    "lossless-rewrap": {
+     "asset": "b",
+     "renditions": [
+      {
+       "height": 360,
+       "width": 640,
+       "fps": 24,
+       "platform_kbps": 738.9,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.001,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 18
+       },
+       "read": {
+        "records": 13,
+        "records_correct": 7,
+        "failures": {
+         "MediaError": 6
+        },
+        "seconds": 9.0
+       },
+       "reencoded": true
+      },
+      {
+       "height": 720,
+       "width": 1280,
+       "fps": 24,
+       "platform_kbps": 2551.6,
+       "raw": {
+        "windows": 20,
+        "bits_per_window": 2040,
+        "bit_error_rate": 0.0,
+        "max_bit_errors_in_a_window": 0,
+        "windows_decoded": 20
+       },
+       "read": {
+        "records": 13,
+        "records_correct": 13,
+        "failures": {},
+        "seconds": 9.0
+       },
+       "reencoded": true,
+       "identical_frames": 0,
+       "frames": 480
+      }
+     ]
     }
-   ]
+   }
   }
  },
  "provenance": {

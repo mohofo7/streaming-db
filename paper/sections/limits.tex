@@ -18,7 +18,8 @@ guess. The \texttt{dct-rend-v1} profile reads 360p and 480p renditions
 (Section~\ref{sec:renditions}) at the cost of a lower PSNR of the marked video. It still needs
 the original timeline and aspect ratio and has no data below 360p; it lost records at the lowest
 ladder bitrates and read only part of the records from PeerTube's 360p rendition of the
-Mandelbrot cover. It was tested on the two synthetic covers only, and the transformations of
+Mandelbrot cover, and from its 480p rendition when the snapshot was uploaded as a lossless
+rewrap. It was tested on the two synthetic covers only, and the transformations of
 Table~\ref{tab:robustness} were not run with it. The \texttt{dct-sync-v1} profile decoded
 every window after crops, a letterbox and rescaling (Section~\ref{sec:crop}), at a lower PSNR
 and seconds of CPU per window to locate the pilot and decode. That result comes from one synthetic cover of

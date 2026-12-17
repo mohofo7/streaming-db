@@ -75,7 +75,11 @@ file; a range read also starts at the preceding sync sample.
 
 To check that the same reads work on a rendition the data owner did not produce, we uploaded a
 catalog of \PeerTubeRecords{} encrypted records on a synthetic cover to a throwaway, self-hosted
-PeerTube instance. PeerTube re-encodes uploads and serves them as HLS with fMP4 segments. The
+PeerTube instance. PeerTube serves uploads as HLS with fMP4 segments. It normally re-encodes
+an upload, but it can also pass one through unchanged, and the showcase result file does not
+record which happened; this run therefore shows the read path through PeerTube's delivery, and
+survival of its encoder counts only in the runs of Section~\ref{sec:renditions}, where the
+re-encode was verified. The
 showcase then read every record cold in each index mode from PeerTube's 1280x720 rendition.
 Table~\ref{tab:platform} gives the result. A hybrid-mode lookup fetched a median of
 \PeerTubeHybridMedianKB{}~kB in \PeerTubeHybridMedianRequests{} requests, and an embedded-mode

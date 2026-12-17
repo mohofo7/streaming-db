@@ -27,8 +27,9 @@ attribute this to the image moving and stretching relative to the eight-by-eight
 Section~\ref{sec:crop} tests a profile that realigns the grid. All H.264 rate factors, the repeated
 re-encodes, the frame-rate change and HEVC passed, as did offline decoding after VP9 and AV1.
 
-The PeerTube round trip of Section~\ref{sec:reads} is a second test of the same kind with a
-transcoder we did not configure: every record came back exact in every index mode. YouTube
+The PeerTube round trip of Section~\ref{sec:reads} came back exact in every index mode, but
+its result file does not show that PeerTube re-encoded that upload; Section~\ref{sec:renditions}
+reports PeerTube runs where the re-encode was checked. YouTube
 offers no documented way for a third party to stream a video's bytes, so for YouTube we only
 test survival: the data owner uploads test videos and downloads the transcoded files through
 YouTube Studio. That data has not been collected yet, and its row reads ``not measured''.
@@ -105,28 +106,42 @@ some or all records. At 720p, \texttt{dct-v1} needed
 
 Second, a platform: we uploaded both snapshots of each cover to a throwaway, self-hosted
 PeerTube instance set to transcode every upload to 360p, 480p and 720p at bitrates of its own
-choosing. From the test-pattern uploads \texttt{dct-rend-v1} read
-\PeertubeRenditionsTestsrcTwoDctRendVOneReadThreeSixZero{},
-\PeertubeRenditionsTestsrcTwoDctRendVOneReadFourEightZero{} and
-\PeertubeRenditionsTestsrcTwoDctRendVOneReadSevenTwoZero{} of
-\PeertubeRenditionsTestsrcTwoRecords{} records from the 360p, 480p and 720p renditions, and
-from the Mandelbrot uploads \PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero{},
-\PeertubeRenditionsMandelbrotDctRendVOneReadFourEightZero{} and
-\PeertubeRenditionsMandelbrotDctRendVOneReadSevenTwoZero{}; in the Mandelbrot 360p rendition
-\PeertubeRenditionsMandelbrotDctRendVOneWindowsThreeSixZero{} of
-\PeertubeRenditionsMandelbrotWindows{} windows decoded. The \texttt{dct-v1} reader refused the
-360p and 480p renditions, and from the 720p renditions it read
-\PeertubeRenditionsTestsrcTwoDctVOneReadSevenTwoZero{} of \PeertubeRenditionsTestsrcTwoRecords{}
-records on the test-pattern cover and \PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero{} of
-\PeertubeRenditionsMandelbrotRecords{} on the Mandelbrot cover. Natural video, YouTube and Mux
-renditions, and renditions below 360p, were not measured.
+choosing. PeerTube can pass an upload through without re-encoding it, so each snapshot was
+uploaded twice: remuxed into a new container, and as a lossless H.264 rewrap that PeerTube must
+re-encode. The 360p and 480p outputs are scaled and therefore re-encoded; we compared each 720p
+output (\PeertubeRenditionsComparedRows{} in all) frame by frame with the snapshot as written, and
+the worst case had \PeertubeRenditionsIdenticalFramesMax{} of \PeertubeRenditionsComparedFrames{}
+frames identical. From the test-pattern
+uploads \texttt{dct-rend-v1} read
+\PeertubeRenditionsTestsrcTwoRemuxDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsTestsrcTwoRemuxDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsTestsrcTwoRemuxDctRendVOneReadSevenTwoZero{} of \PeertubeRenditionsTestsrcTwoRecords{} records from the
+360p, 480p and 720p renditions of the remuxed upload and
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctRendVOneReadSevenTwoZero{} from the rewrapped one. From the
+Mandelbrot uploads it read \PeertubeRenditionsMandelbrotRemuxDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsMandelbrotRemuxDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsMandelbrotRemuxDctRendVOneReadSevenTwoZero{} (remuxed) and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadThreeSixZero{},
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadFourEightZero{} and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadSevenTwoZero{} (rewrapped) of
+\PeertubeRenditionsMandelbrotRecords{}: the two uploads of the same snapshot differ at 480p. The
+\texttt{dct-v1} reader refused the 360p and 480p renditions; from the 720p renditions it read
+\PeertubeRenditionsTestsrcTwoRemuxDctVOneReadSevenTwoZero{} and
+\PeertubeRenditionsTestsrcTwoLosslessRewrapDctVOneReadSevenTwoZero{} of \PeertubeRenditionsTestsrcTwoRecords{} records on
+the test-pattern cover and \PeertubeRenditionsMandelbrotRemuxDctVOneReadSevenTwoZero{} and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctVOneReadSevenTwoZero{} of \PeertubeRenditionsMandelbrotRecords{} on the
+Mandelbrot cover (remuxed and rewrapped upload). Natural video, YouTube and Mux renditions, and
+renditions below 360p, were not measured.
 
 \begin{table}[tp]
   \centering
   \caption{Records read from lower renditions, both covers synthetic. ``Records'' is a cold
     read of every record with the index in the video only; ``windows'' counts one-second windows
-    whose packet decodes. Ladder rows give the target bitrate; PeerTube rows the bitrate PeerTube
-    chose for the \texttt{dct-v1} and the \texttt{dct-rend-v1} upload. The \texttt{dct-v1}
+    whose packet decodes. Ladder rows give the target bitrate; PeerTube rows, one group per upload
+    kind (remuxed, lossless rewrap), the bitrate PeerTube chose for the \texttt{dct-v1} and the
+    \texttt{dct-rend-v1} upload. The \texttt{dct-v1}
     reader refuses renditions below 720p; its windows there, marked ``(up)'', were counted after
     bicubic upscaling to 1280x720.}
   \label{tab:renditions}

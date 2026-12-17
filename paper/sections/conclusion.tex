@@ -6,7 +6,8 @@ the bytes of a cold lookup stayed a small fraction of the video as the dataset g
 size the index allows, and the records survived H.264 and HEVC re-encoding and a PeerTube
 transcode of the test-pattern cover. A second codec profile read records from PeerTube's 360p
 and 480p renditions, at a lower PSNR; on the Mandelbrot cover the default profile lost records in
-PeerTube's 720p rendition and the second profile lost some in PeerTube's 360p rendition. A third profile with a pilot pattern decoded every window
+PeerTube's 720p rendition and the second profile lost some in PeerTube's 360p rendition and, for one of two uploads, its
+480p rendition. A third profile with a pilot pattern decoded every window
 of one synthetic cover offline after cropping, padding and rescaling, which break the default
 profile. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
 come. Within those limits, standard HLS and MP4 range delivery,

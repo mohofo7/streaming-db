@@ -49,12 +49,16 @@ index in a sidecar file fetched a median of \EOneHybridHlsMedianKB{}~kB over HLS
 fetched \EOneEmbeddedHlsMedianKB{}~kB. On a synthetic cover, records survived H.264, HEVC
 and repeated re-encoding and the transcode of a self-hosted PeerTube instance, but not
 cropping and rescaling with the default profile; on a second synthetic cover only
-\PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero{} of \PeertubeRenditionsMandelbrotRecords{}
-records survived PeerTube's 720p rendition. This default profile needs a 1280x720 rendition. A
-second profile that embeds on a 640x360 grid, at a lower PSNR, read every record from PeerTube's
-480p and 720p renditions of both synthetic covers, all records from the 360p rendition of one
-and \PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero{} of
-\PeertubeRenditionsMandelbrotRecords{} from that of the other. A third profile with a pilot
+\PeertubeRenditionsMandelbrotRemuxDctVOneReadSevenTwoZero{} or
+\PeertubeRenditionsMandelbrotLosslessRewrapDctVOneReadSevenTwoZero{} of
+\PeertubeRenditionsMandelbrotRecords{} records, depending on how it was uploaded, survived
+PeerTube's 720p rendition. This default profile needs a 1280x720 rendition. A second profile
+that embeds on a 640x360 grid, at a lower PSNR, read every record from PeerTube's 360p, 480p and
+720p renditions of one synthetic cover and from the 720p rendition of the other, but only
+\PeertubeRenditionsMandelbrotRemuxDctRendVOneReadThreeSixZero{} of
+\PeertubeRenditionsMandelbrotRecords{} from its 360p rendition and
+\PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadFourEightZero{} from the 480p
+rendition of one of its two uploads. A third profile with a pilot
 pattern decoded every window after cropping, padding and rescaling of one synthetic cover,
 offline. Capacity is low, about
 \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover, and we have no

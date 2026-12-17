@@ -200,7 +200,9 @@ def test_renditions_table(results, tmp_path):
     assert 'synthetic: FFmpeg testsrc2 & ladder & 360 & 250 & refused & 11/20 (up) & 4/13 & 15/20' in text
     assert '720 & 800 & 13/13 & 20/20 & 13/13 & 20/20' in text
     # PeerTube: the bitrate PeerTube chose for each profile's upload
-    assert 'PeerTube & 360 & 526 / 737 & refused & 4/20 (up) & 9/13 & 19/20' in text
+    # PeerTube: one row group per upload kind
+    assert 'PeerTube, remux & 360 & 526 / 737 & refused & 4/20 (up) & 9/13 & 19/20' in text
+    assert 'PeerTube, lossless-rewrap & 360 & 528 / 739 & refused & 4/20 (up) & 7/13 & 18/20' in text
 
 
 def test_renditions_missing_not_measured(results, tmp_path):
@@ -225,15 +227,21 @@ def test_renditions_macros(results, tmp_path):
             ('RenditionsTestsrcTwoDctRendVOneSsim', '0.78'),
             ('PeertubeRenditionsMandelbrotRecords', '13'),
             ('PeertubeRenditionsMandelbrotWindows', '20'),
-            ('PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero', '9'),
-            ('PeertubeRenditionsMandelbrotDctRendVOneWindowsThreeSixZero', '19'),
-            ('PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero', '5'),
-            ('PeertubeRenditionsMandelbrotDctVOneKbpsThreeSixZero', '526'),
-            ('PeertubeRenditionsMandelbrotDctRendVOneKbpsThreeSixZero', '737')):
+            ('PeertubeRenditionsMandelbrotRemuxDctRendVOneReadThreeSixZero', '9'),
+            ('PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneReadThreeSixZero', '7'),
+            ('PeertubeRenditionsMandelbrotRemuxDctRendVOneWindowsThreeSixZero', '19'),
+            ('PeertubeRenditionsMandelbrotLosslessRewrapDctRendVOneWindowsThreeSixZero', '18'),
+            ('PeertubeRenditionsMandelbrotRemuxDctVOneReadSevenTwoZero', '5'),
+            ('PeertubeRenditionsMandelbrotRemuxDctVOneKbpsThreeSixZero', '526'),
+            ('PeertubeRenditionsMandelbrotRemuxDctRendVOneKbpsThreeSixZero', '737'),
+            # every 720p PeerTube row compared against the writer's frames
+            ('PeertubeRenditionsIdenticalFramesMax', '0'),
+            ('PeertubeRenditionsComparedFrames', '480'),
+            ('PeertubeRenditionsComparedRows', '4')):
         assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
     # dct-v1 never reads 360p (refused), so it has no full-read bitrate there
     assert 'RenditionsTestsrcTwoDctVOneFullFromThreeSixZero' not in nums
-    assert 'PeertubeRenditionsMandelbrotDctVOneReadThreeSixZero' not in nums
+    assert 'PeertubeRenditionsMandelbrotRemuxDctVOneReadThreeSixZero' not in nums
 
 
 def test_full_read_from_needs_every_higher_point():
@@ -328,3 +336,13 @@ def test_crop_reports_must_agree_on_cover(results, tmp_path):
     p.write_text(json.dumps(d))
     with pytest.raises(ValueError, match='disagree on CoverSeconds'):
         gen(results, tmp_path)
+
+
+def test_peertube_rows_without_frame_check_counted_not_hidden(results, tmp_path):
+    add_optional(results)
+    p = results / 'renditions' / 'peertube-renditions-mandelbrot.json'
+    d = json.loads(p.read_text())
+    d['profiles']['dct-v1']['uploads']['remux']['renditions'][1]['identical_frames'] = 480
+    p.write_text(json.dumps(d))
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    assert '\\newcommand{\\PeertubeRenditionsIdenticalFramesMax}{480}' in nums

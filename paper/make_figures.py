@@ -229,26 +229,34 @@ def rendition_exps(res, prefix):
     return sorted(k for k in res if k.startswith(prefix))
 
 
+def rendition_groups(r, source):
+    """[(source label, {profile: points})]: one group for the ladder, one per PeerTube upload."""
+    if source == 'ladder':
+        return [(source, {n: r['profiles'].get(n, {}).get('renditions', []) for n in PROFILES})]
+    kinds = list(dict.fromkeys(k for n in PROFILES for k in r['profiles'].get(n, {}).get('uploads', {})))
+    return [(f'{source}, {kind}', {n: r['profiles'].get(n, {}).get('uploads', {}).get(kind, {})
+                                   .get('renditions', []) for n in PROFILES}) for kind in kinds]
+
+
 def renditions_table(res):
-    """Ladder rows per (height, target kbit/s); PeerTube rows per height with its bitrates."""
+    """Ladder rows per (height, target kbit/s); PeerTube rows per upload kind and height."""
     rows = []
     for prefix, source in (('renditions-', 'ladder'), ('peertube-renditions-', 'PeerTube')):
         exps = rendition_exps(res, prefix)
         if not exps:
             rows.append(['', source, NM] + [''] * 5)
+        key = ((lambda p: (p['height'], p['target_kbps'])) if source == 'ladder'
+               else (lambda p: (p['height'],)))
         for exp in exps:
-            r = res[exp]
-            cover = r['cover']['label'].split(',')[0]
-            key = ((lambda p: (p['height'], p['target_kbps'])) if source == 'ladder'
-                   else (lambda p: (p['height'],)))
-            pts = {name: {key(p): p for p in r['profiles'].get(name, {}).get('renditions', [])}
-                   for name in PROFILES}
-            for k in sorted(set().union(*pts.values())):
-                got = [pts[name].get(k) for name in PROFILES]
-                kbps = (str(k[1]) if source == 'ladder' else
-                        ' / '.join(f"{p['platform_kbps']:.0f}" if p else NM for p in got))
-                rows.append([cover, source, str(k[0]), kbps] +
-                            [c for p in got for c in rendition_cells(p)])
+            cover = res[exp]['cover']['label'].split(',')[0]
+            for label, groups in rendition_groups(res[exp], source):
+                pts = {name: {key(p): p for p in groups[name]} for name in PROFILES}
+                for k in sorted(set().union(*pts.values())):
+                    got = [pts[name].get(k) for name in PROFILES]
+                    kbps = (str(k[1]) if source == 'ladder' else
+                            ' / '.join(f"{p['platform_kbps']:.0f}" if p else NM for p in got))
+                    rows.append([cover, label, str(k[0]), kbps] +
+                                [c for p in got for c in rendition_cells(p)])
     return table(['Cover', 'Source', 'Height', 'kbit/s', 'dct-v1 records', 'dct-v1 windows',
                   'dct-rend-v1 records', 'dct-rend-v1 windows'], rows)
 
@@ -265,8 +273,8 @@ def full_read_from(points):
 
 
 def rendition_numbers(res):
-    n = {}
-    for exp in rendition_exps(res, 'renditions-') + rendition_exps(res, 'peertube-renditions-'):
+    n, identical, frames, compared = {}, [], set(), 0
+    for exp in rendition_exps(res, 'renditions-'):
         r, e = res[exp], camel(exp)
         n[f'{e}Records'] = str(r['records']['count'])
         n[f'{e}RecordBytes'] = str(r['records']['bytes_each'])
@@ -277,18 +285,35 @@ def rendition_numbers(res):
             n[f'{p}PsnrDb'] = f"{prof['marked_quality']['psnr_db']:.1f}"
             n[f'{p}Ssim'] = f"{prof['marked_quality']['ssim']:.2f}"
             for h in sorted({x['height'] for x in pts}):
-                at = [x for x in pts if x['height'] == h]
-                if exp.startswith('renditions-'):
-                    full = full_read_from(at)
-                    if full is not None:
-                        n[f'{p}FullFrom{camel(str(h))}'] = str(full)
-                    continue
-                x = at[0]  # PeerTube serves one rendition per height
-                n[f'{e}Windows'] = str(x['raw']['windows'])
-                n[f'{p}Windows{camel(str(h))}'] = str(x['raw']['windows_decoded'])
-                n[f'{p}Kbps{camel(str(h))}'] = f"{x['platform_kbps']:.0f}"
-                if isinstance(x['read'], dict):
-                    n[f'{p}Read{camel(str(h))}'] = str(x['read']['records_correct'])
+                full = full_read_from([x for x in pts if x['height'] == h])
+                if full is not None:
+                    n[f'{p}FullFrom{camel(str(h))}'] = str(full)
+    for exp in rendition_exps(res, 'peertube-renditions-'):
+        r, e = res[exp], camel(exp)
+        n[f'{e}Records'] = str(r['records']['count'])
+        n[f'{e}RecordBytes'] = str(r['records']['bytes_each'])
+        for name, prof in r['profiles'].items():
+            n[f'{e}{camel(name)}PsnrDb'] = f"{prof['marked_quality']['psnr_db']:.1f}"
+            n[f'{e}{camel(name)}Ssim'] = f"{prof['marked_quality']['ssim']:.2f}"
+            for kind, upload in prof['uploads'].items():
+                p = f'{e}{camel(kind)}{camel(name)}'
+                for x in upload['renditions']:  # PeerTube serves one rendition per height
+                    h = camel(str(x['height']))
+                    n[f'{e}Windows'] = str(x['raw']['windows'])
+                    n[f'{p}Windows{h}'] = str(x['raw']['windows_decoded'])
+                    n[f'{p}Kbps{h}'] = f"{x['platform_kbps']:.0f}"
+                    if isinstance(x['read'], dict):
+                        n[f'{p}Read{h}'] = str(x['read']['records_correct'])
+                    if 'identical_frames' in x:
+                        identical.append(x['identical_frames'])
+                        frames.add(x['frames'])
+                        compared += 1
+    if identical:
+        if len(frames) > 1:
+            raise ValueError(f'PeerTube rows compared different frame counts: {sorted(frames)}')
+        n['PeertubeRenditionsIdenticalFramesMax'] = str(max(identical))
+        n['PeertubeRenditionsComparedFrames'] = str(frames.pop())
+        n['PeertubeRenditionsComparedRows'] = str(compared)
     return n
 
 
