@@ -13,6 +13,12 @@ rendition measures the raw bit error rate before Reed-Solomon and reads every re
 through the rendition's HLS playlist (embedded mode: no sidecar, profile detected). dct-v1's
 reader refuses renditions below 720p; its raw numbers there come from upscaling to 1280x720
 and are labelled ``v1_read_by_upscaling``. PeerTube chooses the bitrates; they are recorded.
+
+PeerTube may stream-copy an upload it can serve as is, so each snapshot is uploaded twice:
+remuxed (``remux``) and as a lossless x264 rewrap of the same pixels (``lossless-rewrap``),
+which PeerTube must re-encode. 720p rows record how many decoded frames equal the writer's
+(``identical_frames``); ``reencoded`` is true only when none do. Lower renditions are scaled,
+so always re-encoded.
 """
 import argparse
 import json
@@ -27,13 +33,19 @@ sys.path.insert(0, str(ROOT))
 
 from scripts.benchmark import provenance  # noqa: E402
 from scripts.rendition_survival import (  # noqa: E402
-    cold_read, quality, records_for, sha256, window_errors,
+    cold_read, quality, records_for, run, sha256, window_errors,
 )
 from streaming_db.codec import PROFILES, DCTCodec  # noqa: E402
 from streaming_db.media import cover_profile  # noqa: E402
 from streaming_db.packet import encode_packet  # noqa: E402
 from streaming_db.providers.peertube import PeerTubeProvider, _hls_files  # noqa: E402
 from streaming_db.store import _encode  # noqa: E402
+
+
+def framemd5(location):
+    out = run(['ffmpeg', '-v', 'error', '-i', location, '-map', '0:v:0', '-f', 'framemd5', '-'])
+    return [line.rsplit(b',', 1)[-1].strip() for line in out.splitlines()
+            if line and not line.startswith(b'#')]
 
 
 def wait_for(provider, asset, heights, timeout=1800):
@@ -75,30 +87,46 @@ def main(argv=None):
             _, layout = _encode(args.cover, records, snapshot, 'hybrid', renditions=targets)
             truth = {slot: encode_packet(p.kind, p.snapshot, p.payload)
                      for slot, p in layout.packets.items()}
-            started = time.monotonic()
-            asset = provider.upload(snapshot)
-            files = wait_for(provider, asset, heights)
-            entry = {'targets': targets, 'asset': asset.asset_id,
-                     'upload_to_all_renditions_seconds': round(time.monotonic() - started, 1),
+            entry = {'targets': targets,
                      'marked_quality': quality(args.cover, snapshot / 'video.m3u8'),
-                     'renditions': []}
+                     'uploads': {}}
+            writer = framemd5(snapshot / 'video.m3u8')
+            lossless = Path(scratch) / f'{profile}-lossless.mp4'
+            run(['ffmpeg', '-v', 'error', '-i', snapshot / 'video.m3u8', '-an', '-c:v',
+                 'libx264', '-qp', '0', '-preset', 'ultrafast', lossless])
             spec, codec = PROFILES[profile], DCTCodec(profile)
-            for height in heights:
-                info = next(f for f in files if f.get('height') == height)
-                provider.height = height
-                url = provider.resolve(asset).url
-                width = info.get('width')
-                upscale = not spec.accepts(width, height)
-                row = {'height': height, 'width': width, 'fps': info.get('fps'),
-                       'platform_kbps': round(info['size'] * 8 / slots / 1000, 1),
-                       'raw': window_errors(url, width, height, codec, truth, fps, upscale)}
-                if upscale:
-                    row['raw']['v1_read_by_upscaling'] = True
-                    row['read'] = 'reader refuses this rendition for this profile'
-                else:
-                    row['read'] = cold_read(url, records)
-                entry['renditions'].append(row)
-                print(profile, height, json.dumps(row), flush=True)
+            for upload, path in (('remux', snapshot), ('lossless-rewrap', lossless)):
+                started = time.monotonic()
+                asset = provider.upload(path)
+                files = wait_for(provider, asset, heights)
+                rows = []
+                for height in heights:
+                    info = next(f for f in files if f.get('height') == height)
+                    provider.height = height
+                    url = provider.resolve(asset).url
+                    width = info.get('width')
+                    upscale = not spec.accepts(width, height)
+                    row = {'height': height, 'width': width, 'fps': info.get('fps'),
+                           'platform_kbps': round(info['size'] * 8 / slots / 1000, 1)}
+                    if (width, height) == (1280, 720):
+                        frames = framemd5(url)
+                        same = sum(a == b for a, b in zip(writer, frames))
+                        row.update(identical_frames=same, frames=len(frames),
+                                   reencoded=same == 0 and len(frames) > 0)
+                    else:
+                        row['reencoded'] = True  # scaled, so every frame was re-encoded
+                    row['raw'] = window_errors(url, width, height, codec, truth, fps, upscale)
+                    if upscale:
+                        row['raw']['v1_read_by_upscaling'] = True
+                        row['read'] = 'reader refuses this rendition for this profile'
+                    else:
+                        row['read'] = cold_read(url, records)
+                    rows.append(row)
+                    print(profile, upload, height, json.dumps(row), flush=True)
+                entry['uploads'][upload] = {
+                    'asset': asset.asset_id,
+                    'upload_to_all_renditions_seconds': round(time.monotonic() - started, 1),
+                    'renditions': rows}
             report['profiles'][profile] = entry
     report['provenance'] = provenance()
     args.output.parent.mkdir(parents=True, exist_ok=True)
