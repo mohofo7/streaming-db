@@ -181,3 +181,12 @@ def test_e1_points_passed_macros(results, tmp_path):
     nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
     assert '\\newcommand{\\EOnePointsTotal}{9}' in nums
     assert '\\newcommand{\\EOnePointsPassed}{8}' in nums
+
+
+def test_crf_values_macro(results, tmp_path):
+    assert '\\newcommand{\\ETwoSyntheticCrfValues}{23}' in (
+        gen(results, tmp_path) / 'numbers.tex').read_text()
+    assert mf.numbers({'e2-robustness-synthetic': {
+        'provenance': {'git_commit': 'a' * 40}, 'cases': {
+            'crf28': {}, 'crf18': {}, 'crf23x2': {}, 'crf23': {}}}})[
+        'ETwoSyntheticCrfValues'] == '18, 23 and 28'

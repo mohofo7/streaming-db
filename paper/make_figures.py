@@ -252,6 +252,13 @@ def numbers(res):
             cases = case_rows(res[exp])
             ok = sum(c.get('status') == 'passed' for c in cases.values())
             n[f'{stem}CasesTotal'], n[f'{stem}CasesPassed'] = str(len(cases)), str(ok)
+    if 'e2-robustness-synthetic' in res:
+        crfs = sorted({int(m[1]) for c in res['e2-robustness-synthetic']['cases']
+                       if (m := re.fullmatch(r'crf(\d+)', c))})
+        if crfs:
+            words = [str(c) for c in crfs]
+            n['ETwoSyntheticCrfValues'] = (words[0] if len(words) == 1 else
+                                           ', '.join(words[:-1]) + ' and ' + words[-1])
     if 'e2-robustness-synthetic' in res and 'capacity' in res['e2-robustness-synthetic']:
         cap = res['e2-robustness-synthetic']['capacity']
         n['ETwoSyntheticPayloadBytes'] = str(cap['payload_bytes'])
