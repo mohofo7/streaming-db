@@ -1,6 +1,6 @@
 # E3: crop, pad and rescale (dct-v1 vs dct-sync-v1)
 
-Raw `report.json` files from `scripts/benchmark.py`, commit 93a6b1fb (branch
+Raw `report.json` files from `scripts/benchmark.py`, commit 64899ba3 (branch
 claude/project-thread-0ys5rl, PR 30), git status empty, FFmpeg 6.1.1, synthetic cover.
 Each file has a `provenance` object. Do not edit.
 
@@ -27,5 +27,5 @@ Summary (8 occupied windows per case; exact = packet recovered after Reed-Solomo
 | letterbox (pad to 1280x800, to 720p) | 0/8 | 981-1060 | 8/8 | 0 |
 
 Cost: occupied-window PSNR 40.49 dB (dct-v1) vs 38.89 dB (dct-sync-v1), SSIM 0.934 vs 0.927
-(baseline case). Locating the pilot: 4.1-8.5 s CPU time per cold window (summed over FFT threads, 4-core sandbox); a reader
+(baseline case). Locating the pilot: 3.8-7.8 s CPU time per cold window (summed over FFT threads, 4-core sandbox); a reader
 pays it once per video and caches the geometry. Untouched windows: 0.1 s.
