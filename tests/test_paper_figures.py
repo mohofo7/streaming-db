@@ -515,3 +515,37 @@ def test_detectability_leaves_other_outputs_unchanged(results, tmp_path):
     new = set((after / 'numbers.tex').read_text().splitlines())
     assert old <= new and all('EFive' in x for x in new - old)
     assert 'e5-detectability & abcdef01' in (after / 'tables' / 'provenance.tex').read_text()
+
+
+def test_reencode_check_macros(results, tmp_path):
+    add_optional(results)
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    assert '\\newcommand{\\EFiveReencodeClips}{3}' in nums
+    assert '\\newcommand{\\EFiveReencodeIdentical}{0}' in nums
+
+
+@pytest.mark.parametrize('edit', [lambda d: d.pop('identical'), lambda d: d.pop('clips'),
+                                  lambda d: d.update(identical=1)])
+def test_reencode_check_refuses_missing_or_inconsistent(results, tmp_path, edit):
+    add_optional(results)
+    p = results / 'e5-peertube-reencode-check.json'
+    d = json.loads(p.read_text())
+    edit(d)
+    p.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match='e5-peertube-reencode-check'):
+        gen(results, tmp_path)
+
+
+def test_reencode_check_leaves_other_outputs_unchanged(results, tmp_path):
+    add_optional(results)
+    (results / 'e5-peertube-reencode-check.json').unlink()
+    before = gen(results, tmp_path / 'a')
+    shutil.copy(FIX / 'optional' / 'e5-peertube-reencode-check.json', results)
+    after = gen(results, tmp_path / 'b')
+    for t in sorted(p.name for p in (before / 'tables').iterdir()):
+        if t != 'provenance.tex':
+            assert (before / 'tables' / t).read_text() == (after / 'tables' / t).read_text(), t
+    new = set((after / 'numbers.tex').read_text().splitlines()) - set(
+        (before / 'numbers.tex').read_text().splitlines())
+    assert all('EFiveReencode' in x for x in new)
+    assert 'e5-peertube-reencode-check & abcdef01' in (after / 'tables' / 'provenance.tex').read_text()

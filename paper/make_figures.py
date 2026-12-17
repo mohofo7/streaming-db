@@ -689,6 +689,20 @@ def detectability_numbers(res):
     return n
 
 
+def reencode_check_numbers(res):
+    """Clips compared (PeerTube 720p decode vs loopback decode) and how many were identical."""
+    exp = 'e5-peertube-reencode-check'
+    if exp not in res:
+        return {}
+    r = res[exp]
+    if not all(k in r for k in ('clips', 'identical', 'per_clip')):
+        raise ValueError(f'{exp}: missing clips, identical or per_clip')
+    same = sum(c['identical_frames'] is True for c in r['per_clip'].values())
+    if r['clips'] != len(r['per_clip']) or r['identical'] != same:
+        raise ValueError(f'{exp}: clips/identical disagree with per_clip')
+    return {'EFiveReencodeClips': str(r['clips']), 'EFiveReencodeIdentical': str(r['identical'])}
+
+
 def numbers(res):
     """name -> printed value. Bytes in kB, full media in MB, times in s."""
     n = {}
@@ -760,6 +774,7 @@ def numbers(res):
     n.update(crop_numbers(res))
     n.update(capacity_numbers(res))
     n.update(detectability_numbers(res))
+    n.update(reencode_check_numbers(res))
     return n
 
 

@@ -28,14 +28,12 @@ PeerTube channel each clip is first rewrapped losslessly (re-encoded with H.264 
 zero, which keeps the decoded pixels), uploaded to the self-hosted PeerTube instance of
 Section~\ref{sec:reads}, and read from its 720p rendition. The rewrap is there because
 PeerTube can pass an upload through unchanged: for one clip uploaded directly as the writer's
-encode, the decoded frames of PeerTube's rendition were identical to the upload. The lossless
-uploads were not checked clip by clip, unlike the PeerTube runs of
-Sections~\ref{sec:dense} and~\ref{sec:renditions}; that PeerTube re-encoded them is inferred
-from the error rates. The single-frame bit error rate was higher after PeerTube than on
-loopback for \EFiveBerRaisedConfigs{} of the \EFiveConfigs{} configurations, for
-\texttt{dct-v1} \EFivePeertubeVOneFrameBer{} against \EFiveLoopbackVOneFrameBer{}, and
-\texttt{dct-v1} decoded \EFivePeertubeVOnePacketsOk{} of \EFivePeertubeVOnePackets{} packets
-against \EFiveLoopbackVOnePacketsOk{} of \EFiveLoopbackVOnePackets{} on loopback.
+encode, the decoded frames of PeerTube's rendition were identical to the upload. For the
+lossless uploads we compared the decoded frames of each PeerTube clip with those of the same
+clip on loopback: \EFiveReencodeIdentical{} of \EFiveReencodeClips{} clips were identical, so
+PeerTube re-encoded every one. The re-encode shows in the error rates too: for
+\texttt{dct-v1} the single-frame bit error rate was \EFivePeertubeVOneFrameBer{} after
+PeerTube against \EFiveLoopbackVOneFrameBer{} on loopback.
 
 Three detectors were trained on our own clean and marked clips only. A targeted detector knows
 the public block positions of \texttt{dct-v1} and thresholds the mean magnitude of the
