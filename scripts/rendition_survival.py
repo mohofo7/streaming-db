@@ -92,15 +92,14 @@ def transcode(snapshot, folder, height, kbps, fps):
     return media
 
 
-def window_errors(folder, height, codec, truth, fps, upscale):
+def window_errors(manifest, width, height, codec, truth, fps, upscale):
     """Raw bit errors per window (pre-RS) and whether each window's packet decodes."""
-    width = SIZES[height][0]
     if upscale:
         chain = 'scale=1280:720:flags=bicubic,format=gray'
     else:
         chain = luma_filter(codec, width, height)
     grid_w, grid_h = codec.base
-    raw = run(['ffmpeg', '-v', 'error', '-i', folder / 'video.m3u8', '-an', '-vf', chain,
+    raw = run(['ffmpeg', '-v', 'error', '-i', manifest, '-an', '-vf', chain,
                '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'])
     frames = np.frombuffer(raw, np.uint8).reshape(-1, grid_h, grid_w)
     rows = []
@@ -123,12 +122,13 @@ def window_errors(folder, height, codec, truth, fps, upscale):
             'windows_decoded': sum(ok for _, ok in rows)}
 
 
-def cold_read(folder, records):
+def cold_read(manifest, records):
+    """Every record through a new embedded-mode reader (no sidecar, profile detected)."""
     start = time.monotonic()
     correct, failures = 0, {}
     for key, value in records.items():
         try:
-            correct += VideoStore(folder / 'video.m3u8', mode='embedded').get(key) == value
+            correct += VideoStore(manifest, mode='embedded').get(key) == value
         except (IntegrityError, KeyError, ValueError) as exc:
             failures[type(exc).__name__] = failures.get(type(exc).__name__, 0) + 1
     return {'records': len(records), 'records_correct': correct, 'failures': failures,
@@ -192,12 +192,13 @@ def main(argv=None):
                     upscale = not spec.accepts(*SIZES[height])
                     row = {'height': height, 'size': list(SIZES[height]), 'target_kbps': kbps,
                            'measured_kbps': round(media * 8 / slots / 1000, 1),
-                           'raw': window_errors(folder, height, codec, truth, fps, upscale)}
+                           'raw': window_errors(folder / 'video.m3u8', *SIZES[height], codec,
+                                                truth, fps, upscale)}
                     if upscale:
                         row['raw']['v1_read_by_upscaling'] = True
                         row['read'] = 'reader refuses this rendition for this profile'
                     else:
-                        row['read'] = cold_read(folder, records)
+                        row['read'] = cold_read(folder / 'video.m3u8', records)
                     entry['renditions'].append(row)
                     print(profile, height, kbps, json.dumps(row), flush=True)
                     shutil.rmtree(folder)
