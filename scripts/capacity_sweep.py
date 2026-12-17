@@ -183,7 +183,8 @@ def read_all(make_store, records):
             exact += store.get(key) == value
         except (IntegrityError, KeyError, ValueError) as exc:
             errors.append(f'{key}: {type(exc).__name__}: {exc}')
-        received += store.stats.bytes_received
+        stats = store.stats if isinstance(store, VideoStore) else store._store and store._store.stats
+        received += stats.bytes_received if stats else 0
     return {'records': len(records), 'exact': exact, 'errors': errors[:5],
             'error_count': len(errors), 'bytes_received': received,
             'seconds': round(time.monotonic() - started, 2)}
@@ -206,11 +207,13 @@ def sweep_records(args, scratch):
                     'media_bytes': sum(p.stat().st_size for p in out.iterdir())}
             cases = [('writer-crf18', manifest)]
             for crf in args.crf:
-                cases.append((f'x264-crf{crf}', reencode_hls(manifest, out / f'crf{crf}', fps, crf)))
+                cases.append((f'x264-crf{crf}',
+                              reencode_hls(manifest, out / f'crf{crf}', fps, crf)))
             for label, location in cases:
                 for mode in ('hybrid', 'embedded'):
                     row = dict(base, channel=label, mode=mode)
-                    row.update(read_all(lambda m=mode, loc=location: VideoStore(loc, mode=m), records))
+                    row.update(read_all(lambda m=mode, loc=location: VideoStore(loc, mode=m),
+                                        records))
                     rows.append(row)
                     print(json.dumps({k: row[k] for k in ('profile', 'cover', 'fps', 'channel',
                                                           'mode', 'records', 'exact')}),

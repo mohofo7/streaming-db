@@ -360,8 +360,7 @@ class _LaneDecoder:
             return 'extractplanes=y', (WIDTH, HEIGHT)
         return _codec(names[0]).planes(width, height)
 
-
-DETECT_ORDER = ('dct-v1', 'dct-v2', 'dct-rend-v1')
+DETECT_ORDER = ('dct-v1', 'dct-v2', 'dct-sync-v1', 'dct-rend-v1')
 
 
 @functools.cache

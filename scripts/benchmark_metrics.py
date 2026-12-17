@@ -86,9 +86,12 @@ def sample_codeword(frames, codec=None):
         raise ValueError('Expected 1..60 bounded window frames')
     codec = codec or DCTCodec()
     indices = np.linspace(0, len(frames) - 1, min(8, len(frames)), dtype=int)
-    scores = np.zeros(2040, dtype=np.float32)
-    for index in indices:
-        scores += codec.scores(frames[index])
+    if hasattr(codec, 'window_scores'):
+        scores = codec.window_scores(frames[indices])
+    else:
+        scores = np.zeros(2040, dtype=np.float32)
+        for index in indices:
+            scores += codec.scores(frames[index])
     return np.packbits(scores > 0).tobytes(), len(indices)
 
 
