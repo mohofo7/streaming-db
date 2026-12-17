@@ -13,6 +13,13 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- Lower renditions: `encode(..., renditions=(360, 480, 720))`, `Dataset.create(renditions=)`
+  and `streaming-db encode --renditions 360,480,720` pick the new `dct-rend-v1` codec profile
+  (8x8 DCT on a 640x360 grid, same payload per window as dct-v1). Readers take the rendition
+  to read: `VideoStore(rendition=480)`, `get --rendition 480`, `PeerTubeProvider(height=480)`;
+  any 16:9 rendition at or above 360p is scaled to the profile grid. The sidecar names the
+  profile; without one it is detected from the media. dct-v1 data is unchanged. See
+  [docs/renditions.md](docs/renditions.md).
 - Record encryption: `ModelStore`, `ModelDatabase` and their `open` take a required `key`.
   A 32-byte key (`generate_key()`) seals every record with AES-256-GCM, bound to its primary
   key; `key=None` stores plaintext. New errors `InvalidKey`, `WrongKey`, `EncryptedRecord`.
