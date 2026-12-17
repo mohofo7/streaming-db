@@ -13,6 +13,13 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- Codec profile `dct-sync-v1`: dct-v1's data layout plus a pilot pattern (a 128x128 tile of
+  16-pixel ±2 luma cells, block-DC only). The reader finds the platform's crop, pad and
+  rescale from the pilot and realigns the frame to the 8x8 block grid before decoding, so
+  records survive cropping and resizing. Untouched videos decode with no extra cost, and a
+  dct-v1 reader still reads them. `encode(..., profile='dct-sync-v1')`; readers detect it.
+  `scripts/benchmark.py --codec dct-sync` and new cases `crop-asymmetric`, `crop-downscale`,
+  `letterbox`.
 - Record encryption: `ModelStore`, `ModelDatabase` and their `open` take a required `key`.
   A 32-byte key (`generate_key()`) seals every record with AES-256-GCM, bound to its primary
   key; `key=None` stores plaintext. New errors `InvalidKey`, `WrongKey`, `EncryptedRecord`.

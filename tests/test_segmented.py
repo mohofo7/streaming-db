@@ -115,7 +115,7 @@ def test_last_record_reads_only_needed_segments(renditions, name, mode):
     with serve(folder) as (url, state):
         store = VideoStore(f'{url}/{manifest}', mode=mode)
         assert store.get('z') == b'last'
-        source = store.source
+        source = store.source.inner
         assert isinstance(source, (HLSPlaylistSource, DASHSource))
         fetched = {t['path'] for t in state['transfers']} & _media_paths(folder)
         # Only segments that overlap a read window, or a few before it for keyframe preroll.
@@ -186,5 +186,5 @@ def test_unsupported_dash_is_rejected(tmp_path, text, error):
 def test_v1_one_second_ts_keeps_its_reader(renditions):
     _, snapshot = renditions
     store = VideoStore(snapshot / 'video.m3u8')
-    assert type(store.source) is HLSSource
+    assert type(store.source.inner) is HLSSource
     assert store.get('z') == b'last'

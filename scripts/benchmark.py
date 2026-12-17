@@ -21,17 +21,19 @@ from scripts.benchmark_metrics import (  # noqa: E402
     measured_server, packet_diagnostic, sample_codeword, save_json,
 )
 from scripts.corpus import validate_manifest  # noqa: E402
-from streaming_db.codec import HEIGHT, WIDTH, DCTCodec  # noqa: E402
+from streaming_db import sync  # noqa: E402
+from streaming_db.codec import HEIGHT, IDENTITY, WIDTH, DCTCodec  # noqa: E402
 from streaming_db.index import CHUNK_SIZE, MODES, build_snapshot  # noqa: E402
 from streaming_db.media import UnsupportedRandomAccess, cover_profile  # noqa: E402
-from streaming_db.packet import encode_packet  # noqa: E402
+from streaming_db.packet import IntegrityError, decode_packet, encode_packet  # noqa: E402
 from streaming_db.store import VideoStore  # noqa: E402
 
 RECORDS = {'a:first': bytes(range(128)), 'm:middle': b'rarely changing records' * 20,
            'z:last': b'last-window-data' * 8}
 PRIMARY = ('baseline', 'crf18', 'crf23')
 CASES = ('baseline', 'crf18', 'crf23', 'crf28', 'crf23x2', 'crf23x3',
-         'cfr30', 'half-resolution', 'crop-rescale', 'hevc', 'vp9', 'av1')
+         'cfr30', 'half-resolution', 'crop-rescale', 'crop-asymmetric', 'crop-downscale',
+         'letterbox', 'hevc', 'vp9', 'av1')
 NATIVE_PROFILE_REASON = 'Native 1280x720 required; no upscaling'
 MUXING_REASON = 'benchmark HLS muxing produced non-1 s segments'
 READER_REASON = 'production VideoStore reader decodes dct-v1 only'
@@ -43,8 +45,13 @@ class DCTWindowCodec:
     pix_fmt = 'gray'
     frame_shape = (HEIGHT, WIDTH)
 
-    def __init__(self):
-        self.codec = DCTCodec()
+    def __init__(self, profile=None):
+        if profile is not None:
+            self.profile = profile
+        self.codec = DCTCodec(self.profile if self.profile.startswith('dct-') else 'dct-v1')
+        # Sync profiles realign any received size; the others need native 1280x720.
+        self.any_size = self.codec.profile.sync
+        self.last_geometry = None
 
     def embed_window(self, frames, codeword):
         for frame in frames:
@@ -53,6 +60,28 @@ class DCTWindowCodec:
 
     def scores(self, frame):
         return self.codec.scores(frame)
+
+    def window_scores(self, frames):
+        """Sync profiles, like the reader: identity first, the located geometry if RS fails.
+
+        Each window starts cold (no geometry carried over), so its cost is the worst case."""
+        frames = list(frames)
+        if not self.any_size:
+            return sum(self.scores(f) for f in frames)
+        self.codec.geometry = None
+        started = time.process_time()
+        for geometry in self.codec._geometries(frames):
+            aligned = frames if geometry == IDENTITY else [sync.warp(f, geometry) for f in frames]
+            scores = sum(self.codec.scores(f) for f in aligned)
+            try:
+                decode_packet(np.packbits(scores > 0).tobytes())
+                break
+            except IntegrityError:
+                continue
+        self.last_geometry = {'scale_y': geometry[0], 'shift_y': geometry[1],
+                              'scale_x': geometry[2], 'shift_x': geometry[3],
+                              'cpu_seconds': time.process_time() - started}
+        return scores
 
 
 def _file_hash(path):
@@ -195,6 +224,12 @@ def encoder_settings(case, fps):
         filters = ['scale=640:360:flags=bicubic']
     elif case == 'crop-rescale':
         filters = ['crop=1248:688:16:16,scale=1280:720:flags=bicubic']
+    elif case == 'crop-asymmetric':
+        filters = ['crop=1200:660:50:20,scale=1280:720:flags=bicubic']
+    elif case == 'crop-downscale':
+        filters = ['crop=1100:620:100:60,scale=854:480:flags=bicubic']
+    elif case == 'letterbox':
+        filters = ['pad=1280:800:0:40,scale=1280:720:flags=bicubic']
     elif case == 'hevc':
         encoder, crf = 'libx265', '23'
         extra = ['-preset', 'fast', '-x265-params',
@@ -281,19 +316,23 @@ def diagnostics(media, layout, logs, timeout, checkpoint, codec=None):
                 ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
                  'stream=width,height', '-of', 'json', str(source)],
                 logs, f'window-{slot}-probe', timeout))['streams'][0]
-            if (metadata['width'], metadata['height']) != (WIDTH, HEIGHT):
+            shape = (metadata['height'], metadata['width'])
+            if shape != (HEIGHT, WIDTH) and not getattr(codec, 'any_size', False):
                 result.update(status='unsupported', reason=NATIVE_PROFILE_REASON)
                 continue
             raw = command(['ffmpeg', '-v', 'error', '-threads', '1', *input_args, '-an',
                            *planes, '-t', '1', '-vsync', '0', '-frames:v', '60',
                            '-threads', '1', '-f', 'rawvideo', '-pix_fmt', codec.pix_fmt,
                            'pipe:1'], logs, f'window-{slot}-decode', timeout)
-            frames = np.frombuffer(raw, np.uint8).reshape(-1, *codec.frame_shape)
+            frames = np.frombuffer(raw, np.uint8).reshape(
+                -1, *(shape if getattr(codec, 'any_size', False) else codec.frame_shape))
             start = time.process_time()
             observed, sampled = sample_codeword(frames, codec)
             result.update(packet_diagnostic(observed, expected), frames_decoded=len(frames),
                           frames_sampled=sampled,
                           score_cpu_seconds=time.process_time() - start)
+            if getattr(codec, 'last_geometry', None) is not None:
+                result['geometry'] = codec.last_geometry
         except subprocess.TimeoutExpired as exc:
             result.update(status='timed_out', error=str(exc))
         except MissingTool as exc:
@@ -494,8 +533,9 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True, help='New output directory')
     parser.add_argument('--cases', nargs='+', choices=CASES, help='Explicit subset, others skipped')
     parser.add_argument('--timeout', type=float, default=300, help='Seconds per media command')
-    parser.add_argument('--codec', choices=('dct', 'videoseal'), default='dct',
-                        help='videoseal is experimental and needs the opt-in neural install')
+    parser.add_argument('--codec', choices=('dct', 'dct-sync', 'videoseal'), default='dct',
+                        help='dct-sync adds the crop/rescale pilot (profile dct-sync-v1); '
+                             'videoseal is experimental and needs the opt-in neural install')
     parser.add_argument('--weights', type=Path, help='Pinned VideoSeal TorchScript checkpoint')
     parser.add_argument('--neural-strength', type=float, default=0.2,
                         help='VideoSeal blender scaling_w; 0.2 is the upstream default')
@@ -506,6 +546,8 @@ def main(argv=None):
         parser.error('--weights is required with, and only with, --codec videoseal')
     try:
         codec = None
+        if args.codec == 'dct-sync':
+            codec = DCTWindowCodec('dct-sync-v1')
         if args.codec == 'videoseal':
             from scripts.neural_codec import VideoSealTileCodec
             codec = VideoSealTileCodec(args.weights, strength=args.neural_strength)

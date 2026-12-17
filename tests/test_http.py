@@ -146,11 +146,11 @@ def test_stale_bootstrap_is_rejected_before_selecting_a_copy(hybrid, cover, tmp_
             reader = VideoStore(base + '/video.m3u8', mode='embedded')
             if usable_backup:
                 assert reader.get('z') == b'last'
-                assert reader.stats.segment_slots == [0, 2, 1, 2, 17]
+                assert reader.stats.segment_slots == [0, 2, 1, 17]  # window 2 decoded once
             else:
                 with pytest.raises(IntegrityError):
                     reader.get('z')
-                assert reader.stats.segment_slots == [0, 2, 1, 2]
+                assert reader.stats.segment_slots == [0, 2, 1]
             assert reader.stats.bytes_received == sum(count for _, count in transfers)
     finally:
         for slot, raw in enumerate(originals):
