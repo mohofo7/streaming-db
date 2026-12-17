@@ -21,7 +21,7 @@ ladder bitrates and read only part of the records from PeerTube's 360p rendition
 Mandelbrot cover. It was tested on the two synthetic covers only, and the transformations of
 Table~\ref{tab:robustness} were not run with it. The \texttt{dct-sync-v1} profile decoded
 every window after crops, a letterbox and rescaling (Section~\ref{sec:crop}), at a lower PSNR
-and seconds of CPU per window to find the pilot. That result comes from one synthetic cover of
+and seconds of CPU per window to locate the pilot and decode. That result comes from one synthetic cover of
 \EThreeCoverSeconds{}~s, decoded offline rather than read over HLS; the profile has not been
 through a platform transcode or the rendition ladder, and it has not been combined with
 \texttt{dct-rend-v1}.

@@ -89,7 +89,10 @@
      }
     }
    },
-   "elapsed_seconds": 22.751470873000017
+   "elapsed_seconds": 22.751470873000017,
+   "settings": {
+    "crf": "18"
+   }
   },
   "crf18": {
    "status": "skipped",
@@ -159,7 +162,10 @@
      }
     }
    },
-   "elapsed_seconds": 22.663271500000064
+   "elapsed_seconds": 22.663271500000064,
+   "settings": {
+    "crf": "23"
+   }
   },
   "crop-rescale": {
    "status": "passed",
@@ -225,7 +231,10 @@
      }
     }
    },
-   "elapsed_seconds": 42.99911609699984
+   "elapsed_seconds": 42.99911609699984,
+   "settings": {
+    "crf": "23"
+   }
   }
  }
 }

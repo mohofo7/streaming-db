@@ -143,7 +143,8 @@ repository at the commit that produced these results (Table~\ref{tab:provenance}
 \texttt{dct-v1} and adds a known pilot pattern: a pseudo-random tile of sixteen-pixel cells of
 small luma offsets, repeated over the frame. The pilot is constant inside each eight-by-eight
 block, so it changes only the block averages and never the coefficient pairs that carry data.
-The reader first tries the untransformed geometry; if Reed--Solomon decoding fails, it
+The \texttt{dct-sync-v1} decoder first tries the untransformed geometry; if Reed--Solomon
+decoding fails, it
 estimates a scale and shift per axis from the pilot, warps the frame back onto the original
 grid and decodes again.
 
@@ -164,9 +165,10 @@ errors per window before Reed--Solomon decoding.
 The cost has two parts. Luma PSNR of the occupied windows against the same encode without data
 falls from \EThreeDctVOnePsnrDb{} to \EThreeDctSyncVOnePsnrDb{}~dB in the baseline case, and SSIM
 from \EThreeDctVOneSsim{} to \EThreeDctSyncVOneSsim{}. Finding the pilot costs CPU time: in the
-transformed cases the slowest window of a case needed between \EThreeDctSyncVOnePilotSecondsMin{}
-and \EThreeDctSyncVOnePilotSecondsMax{}~s of CPU for the search, against
-\EThreeDctSyncVOneBaselinePilotSeconds{}~s for an untransformed window. The reader keeps the last
+transformed cases the slowest window of a case needed between \EThreeDctSyncVOneSyncSecondsMin{}
+and \EThreeDctSyncVOneSyncSecondsMax{}~s of CPU to locate the pilot and decode, against
+\EThreeDctSyncVOneBaselineSyncSeconds{}~s for an untransformed window, where no search runs. The
+\texttt{dct-sync-v1} decoder keeps the last
 geometry that decoded and tries it first, so the search is meant to be paid once per video; we
 did not measure that saving. \texttt{dct-sync-v1} and \texttt{dct-rend-v1} are separate profiles
 and have not been combined.
@@ -177,8 +179,10 @@ and have not been combined.
     \texttt{dct-sync-v1}. ``Windows exact'': occupied windows whose packet was recovered exactly
     after Reed--Solomon decoding, offline. ``Raw bit errors'': range over windows before
     Reed--Solomon decoding; ``unsupported'': the \texttt{dct-v1} reader refuses a frame that is
-    not 1280x720. PSNR and SSIM: occupied windows against the same encode without data. ``Pilot
-    s'': CPU seconds of the pilot search, slowest window of the case.}
+    not 1280x720. PSNR and SSIM: occupied windows against the same encode without data. ``Sync
+    s'': CPU seconds to find the geometry and decode the window (identity tried first, then the
+    pilot search), slowest window of the case. The baseline rows (an encode at CRF~\EThreeBaselineCrf{}) and the
+    rows below them (a re-encode at CRF~\EThreeCrfTwoThreeCrf{}) are untransformed controls.}
   \label{tab:crop}
   \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/crop.tex}\end{adjustbox}
 \end{table}

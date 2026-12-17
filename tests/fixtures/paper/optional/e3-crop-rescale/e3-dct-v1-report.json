@@ -73,7 +73,10 @@
      "score_cpu_seconds": 0.0864791130000011
     }
    },
-   "elapsed_seconds": 33.10227638699985
+   "elapsed_seconds": 33.10227638699985,
+   "settings": {
+    "crf": "18"
+   }
   },
   "crf18": {
    "status": "skipped",
@@ -108,7 +111,10 @@
     }
    },
    "case_reason": "outside native 1280x720 profile",
-   "elapsed_seconds": 8.552141131000099
+   "elapsed_seconds": 8.552141131000099,
+   "settings": {
+    "crf": "23"
+   }
   },
   "crop-rescale": {
    "status": "failed",
@@ -160,7 +166,10 @@
      "score_cpu_seconds": 0.0523556640000038
     }
    },
-   "elapsed_seconds": 122.63306423100016
+   "elapsed_seconds": 122.63306423100016,
+   "settings": {
+    "crf": "23"
+   }
   }
  }
 }

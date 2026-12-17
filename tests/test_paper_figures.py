@@ -285,10 +285,11 @@ def test_crop_macros(results, tmp_path):
             ('EThreeDctSyncVOneHalfResolutionRawMax', '2'),
             ('EThreeDctVOnePsnrDb', '40.49'), ('EThreeDctSyncVOnePsnrDb', '38.89'),
             ('EThreeDctVOneSsim', '0.934'), ('EThreeDctSyncVOneSsim', '0.927'),
-            ('EThreeDctSyncVOneCropRescalePilotSeconds', '4.6'),
-            ('EThreeDctSyncVOneBaselinePilotSeconds', '0.1'),
-            ('EThreeDctSyncVOnePilotSecondsMin', '2.4'), ('EThreeDctSyncVOnePilotSecondsMax', '4.6'),
+            ('EThreeDctSyncVOneCropRescaleSyncSeconds', '4.6'),
+            ('EThreeDctSyncVOneBaselineSyncSeconds', '0.1'),
+            ('EThreeDctSyncVOneSyncSecondsMin', '2.4'), ('EThreeDctSyncVOneSyncSecondsMax', '4.6'),
             # over all cases: failed windows' raw errors, and the worst raw count anywhere
+            ('EThreeBaselineCrf', '18'), ('EThreeCropRescaleCrf', '23'),
             ('EThreeDctVOneFailedRawMin', '1004'), ('EThreeDctVOneFailedRawMax', '1005'),
             ('EThreeDctSyncVOneRawMax', '2')):
         assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
@@ -306,3 +307,24 @@ def test_crop_reports_do_not_touch_e2(results, tmp_path):
     assert e2(before) == e2(after)
     prov = (after / 'tables' / 'provenance.tex').read_text()
     assert 'e3-dct-sync-v1-report & abcdef01 & 6.1.1-3ubuntu5' in prov
+
+
+def test_crop_case_missing_in_one_profile_not_measured(results, tmp_path):
+    add_optional(results)
+    p = results / 'e3-crop-rescale' / 'e3-dct-v1-report.json'
+    d = json.loads(p.read_text())
+    del d['cases']['crop-rescale']
+    p.write_text(json.dumps(d))
+    text = (gen(results, tmp_path) / 'tables' / 'crop.tex').read_text()
+    assert 'crop-rescale & dct-v1 & not measured' in text
+    assert 'crop-rescale & dct-sync-v1 & 2/2' in text
+
+
+def test_crop_reports_must_agree_on_cover(results, tmp_path):
+    add_optional(results)
+    p = results / 'e3-crop-rescale' / 'e3-dct-v1-report.json'
+    d = json.loads(p.read_text())
+    d['seconds'] = 20
+    p.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match='disagree on CoverSeconds'):
+        gen(results, tmp_path)

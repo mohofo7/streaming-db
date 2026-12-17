@@ -341,14 +341,14 @@ def crop_table(res):
                          f"{occ['ssim']:.3f}" if occ else '',
                          f'{cpu:.1f}' if cpu is not None else ''])
     return table(['Case', 'Profile', 'Windows exact', 'Raw bit errors', 'PSNR dB', 'SSIM',
-                  'Pilot s'], rows)
+                  'Sync s'], rows)
 
 
 def crop_numbers(res):
-    n = {}
+    n, shared = {}, {'CoverSeconds': set(), 'Windows': set(), 'TotalBits': set()}
     for r in crop_reports(res):
         p = f"EThree{camel(r['profile'])}"
-        n['EThreeCoverSeconds'] = str(r['seconds'])
+        shared['CoverSeconds'].add(r['seconds'])
         base = r['cases'].get('baseline', {})
         if base.get('quality', {}).get('occupied'):
             n[f'{p}PsnrDb'] = f"{base['quality']['occupied']['psnr_db']:.2f}"
@@ -357,18 +357,18 @@ def crop_numbers(res):
         for name, case in crop_rows(r):
             exact, total, _, lo, hi, cpu = crop_case(case)
             c = f'{p}{camel(name)}'
-            n['EThreeWindows'] = str(total)
+            shared['Windows'].add(total)
+            if 'crf' in case.get('settings', {}):
+                shared.setdefault(f'{camel(name)}Crf', set()).add(case['settings']['crf'])
             n[f'{c}Exact'] = str(exact)
-            bits = {x.get('total_bits') for x in case.get('packets', {}).values()} - {None}
-            if len(bits) == 1:
-                n['EThreeTotalBits'] = str(bits.pop())
+            shared['TotalBits'] |= {x.get('total_bits') for x in case.get('packets', {}).values()} - {None}
             if lo is not None:
                 n[f'{c}RawMin'], n[f'{c}RawMax'] = str(lo), str(hi)
                 raws.append(hi)
                 if exact == 0:
                     failed += [lo, hi]
             if cpu is not None:
-                n[f'{c}PilotSeconds'] = f'{cpu:.1f}'
+                n[f'{c}SyncSeconds'] = f'{cpu:.1f}'
                 # only cases where the pilot search found a non-identity geometry
                 if any((g['scale_x'], g['scale_y'], g['shift_x'], g['shift_y']) != (1, 1, 0, 0)
                        for x in case['packets'].values() if (g := x.get('geometry'))):
@@ -378,8 +378,13 @@ def crop_numbers(res):
         if failed:
             n[f'{p}FailedRawMin'], n[f'{p}FailedRawMax'] = str(min(failed)), str(max(failed))
         if moved:
-            n[f'{p}PilotSecondsMin'] = f'{min(moved):.1f}'
-            n[f'{p}PilotSecondsMax'] = f'{max(moved):.1f}'
+            n[f'{p}SyncSecondsMin'] = f'{min(moved):.1f}'
+            n[f'{p}SyncSecondsMax'] = f'{max(moved):.1f}'
+    for key, vals in shared.items():  # one value per E3 run, or the text would cite one of several
+        if len(vals) > 1:
+            raise ValueError(f'E3 reports disagree on {key}: {sorted(vals)}')
+        if vals:
+            n[f'EThree{key}'] = str(vals.pop())
     return n
 
 
