@@ -287,7 +287,10 @@ def test_crop_macros(results, tmp_path):
             ('EThreeDctVOneSsim', '0.934'), ('EThreeDctSyncVOneSsim', '0.927'),
             ('EThreeDctSyncVOneCropRescalePilotSeconds', '4.6'),
             ('EThreeDctSyncVOneBaselinePilotSeconds', '0.1'),
-            ('EThreeDctSyncVOnePilotSecondsMin', '2.4'), ('EThreeDctSyncVOnePilotSecondsMax', '4.6')):
+            ('EThreeDctSyncVOnePilotSecondsMin', '2.4'), ('EThreeDctSyncVOnePilotSecondsMax', '4.6'),
+            # over all cases: failed windows' raw errors, and the worst raw count anywhere
+            ('EThreeDctVOneFailedRawMin', '1004'), ('EThreeDctVOneFailedRawMax', '1005'),
+            ('EThreeDctSyncVOneRawMax', '2')):
         assert f'\\newcommand{{\\{name}}}{{{value}}}' in nums, name
 
 

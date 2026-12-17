@@ -23,7 +23,8 @@ Table~\ref{tab:robustness} summarises the outcomes. On the synthetic cover
 \ETwoSyntheticCasesPassed{} of \ETwoSyntheticCasesTotal{} cases passed. The failures are the geometric cases. Half resolution is outside the fixed 1280x720 geometry of the default profile
 and is not supported: the reader does not upscale. Section~\ref{sec:renditions} covers a second
 profile for lower renditions. After cropping and rescaling, decoding fails; we
-attribute this to the image moving and stretching relative to the eight-by-eight block grid. All H.264 rate factors, the repeated
+attribute this to the image moving and stretching relative to the eight-by-eight block grid.
+Section~\ref{sec:crop} tests a profile that realigns the grid. All H.264 rate factors, the repeated
 re-encodes, the frame-rate change and HEVC passed, as did offline decoding after VP9 and AV1.
 
 The PeerTube round trip of Section~\ref{sec:reads} is a second test of the same kind with a
@@ -130,4 +131,54 @@ renditions, and renditions below 360p, were not measured.
     bicubic upscaling to 1280x720.}
   \label{tab:renditions}
   \footnotesize\begin{adjustbox}{max width=\linewidth}\input{generated/tables/renditions.tex}\end{adjustbox}
+\end{table}
+
+\subsection{Crop and rescale}\label{sec:crop}
+
+Cropping, padding or rescaling moves the image against the eight-by-eight block grid, so every
+block that \texttt{dct-v1} reads mixes pixels from several of the blocks it wrote, and the
+coefficient pairs no longer carry the bits. A third profile, \texttt{dct-sync-v1}, is in the
+repository at the commit that produced these results (Table~\ref{tab:provenance}), on branch
+\texttt{\CropBranch}, which is not yet on the main line. It keeps the data layout of
+\texttt{dct-v1} and adds a known pilot pattern: a pseudo-random tile of sixteen-pixel cells of
+small luma offsets, repeated over the frame. The pilot is constant inside each eight-by-eight
+block, so it changes only the block averages and never the coefficient pairs that carry data.
+The reader first tries the untransformed geometry; if Reed--Solomon decoding fails, it
+estimates a scale and shift per axis from the pilot, warps the frame back onto the original
+grid and decodes again.
+
+We ran the robustness benchmark with both profiles on one synthetic FFmpeg test-pattern cover of
+\EThreeCoverSeconds{}~s, holding data in \EThreeWindows{} windows (Table~\ref{tab:crop}). The
+geometric cases are half resolution; a crop of the same border on every side, scaled back to
+1280x720; an asymmetric crop scaled back to 1280x720; a crop scaled down to 480p; and padding to
+a taller frame (letterbox) scaled back to 1280x720. For \texttt{dct-sync-v1} the benchmark decodes
+each window offline from the transformed file; reads over HLS were not evaluated for it, because
+the benchmark's reader on that branch reads \texttt{dct-v1} only. With \texttt{dct-v1}, none of
+the \EThreeWindows{} windows decoded in any geometric case: the reader refused half resolution and
+the downscaled crop, and after the crops and the letterbox scaled back to 1280x720 between
+\EThreeDctVOneFailedRawMin{} and \EThreeDctVOneFailedRawMax{} of the \EThreeTotalBits{}
+raw bits of a window were wrong. With \texttt{dct-sync-v1}, all \EThreeWindows{} windows
+decoded exactly in every case, with at most \EThreeDctSyncVOneRawMax{} raw bit
+errors per window before Reed--Solomon decoding.
+
+The cost has two parts. Luma PSNR of the occupied windows against the same encode without data
+falls from \EThreeDctVOnePsnrDb{} to \EThreeDctSyncVOnePsnrDb{}~dB in the baseline case, and SSIM
+from \EThreeDctVOneSsim{} to \EThreeDctSyncVOneSsim{}. Finding the pilot costs CPU time: in the
+transformed cases the slowest window of a case needed between \EThreeDctSyncVOnePilotSecondsMin{}
+and \EThreeDctSyncVOnePilotSecondsMax{}~s of CPU for the search, against
+\EThreeDctSyncVOneBaselinePilotSeconds{}~s for an untransformed window. The reader keeps the last
+geometry that decoded and tries it first, so the search is meant to be paid once per video; we
+did not measure that saving. \texttt{dct-sync-v1} and \texttt{dct-rend-v1} are separate profiles
+and have not been combined.
+
+\begin{table}[t]
+  \centering
+  \caption{Crop, pad and rescale on one synthetic cover, \texttt{dct-v1} against
+    \texttt{dct-sync-v1}. ``Windows exact'': occupied windows whose packet was recovered exactly
+    after Reed--Solomon decoding, offline. ``Raw bit errors'': range over windows before
+    Reed--Solomon decoding; ``unsupported'': the \texttt{dct-v1} reader refuses a frame that is
+    not 1280x720. PSNR and SSIM: occupied windows against the same encode without data. ``Pilot
+    s'': CPU seconds of the pilot search, slowest window of the case.}
+  \label{tab:crop}
+  \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/crop.tex}\end{adjustbox}
 \end{table}

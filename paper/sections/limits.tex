@@ -11,15 +11,20 @@ The measured payload rate on the synthetic cover is \ETwoSyntheticMeasuredBitsPe
 data, not bulk storage.
 
 \paragraph{Geometry.}
-Cropping followed by rescaling breaks decoding (Table~\ref{tab:robustness}). With the default
-profile, \texttt{dct-v1}, half resolution is not supported: a platform must keep a 1280x720
+With the default profile, \texttt{dct-v1}, cropping followed by rescaling breaks decoding
+(Tables~\ref{tab:robustness} and~\ref{tab:crop}), and half resolution is not supported: a platform must keep a 1280x720
 rendition with the original timeline, and the reader refuses any other rendition rather than
 guess. The \texttt{dct-rend-v1} profile reads 360p and 480p renditions
 (Section~\ref{sec:renditions}) at the cost of a lower PSNR of the marked video. It still needs
 the original timeline and aspect ratio and has no data below 360p; it lost records at the lowest
 ladder bitrates and read only part of the records from PeerTube's 360p rendition of the
 Mandelbrot cover. It was tested on the two synthetic covers only, and the transformations of
-Table~\ref{tab:robustness} were not run with it.
+Table~\ref{tab:robustness} were not run with it. The \texttt{dct-sync-v1} profile decoded
+every window after crops, a letterbox and rescaling (Section~\ref{sec:crop}), at a lower PSNR
+and seconds of CPU per window to find the pilot. That result comes from one synthetic cover of
+\EThreeCoverSeconds{}~s, decoded offline rather than read over HLS; the profile has not been
+through a platform transcode or the rendition ladder, and it has not been combined with
+\texttt{dct-rend-v1}.
 
 \paragraph{Evidence still missing.}
 The read-cost, robustness and rendition results in this draft use synthetic covers only; the

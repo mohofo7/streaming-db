@@ -6,8 +6,9 @@ the bytes of a cold lookup stayed a small fraction of the video as the dataset g
 size the index allows, and the records survived H.264 and HEVC re-encoding and a PeerTube
 transcode of the test-pattern cover. A second codec profile read records from PeerTube's 360p
 and 480p renditions, at a lower PSNR; on the Mandelbrot cover the default profile lost records in
-PeerTube's 720p rendition and the second profile lost some in PeerTube's 360p rendition. Capacity is
-low, cropping breaks decoding, and the natural-video, YouTube and Mux measurements are still to
+PeerTube's 720p rendition and the second profile lost some in PeerTube's 360p rendition. A third profile with a pilot pattern decoded every window
+of one synthetic cover offline after cropping, padding and rescaling, which break the default
+profile. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
 come. Within those limits, standard HLS and MP4 range delivery,
 including the transcoded output of one self-hosted platform, served as the read path of a small
 read-only database.
@@ -18,9 +19,9 @@ The code, the experiment scripts, the result files and this paper's source are p
 committed result files by one command (\texttt{make -C paper}). The results were produced at
 the commits listed in Table~\ref{tab:provenance}; each result file records its commit, a clean
 working tree, and the Python and FFmpeg versions and command line used. The commits of the
-rendition results are on branch \texttt{\RenditionsBranch}, the others on branch
-\texttt{\PaperBranch}.
-% TODO before submission: merge PR 31 with a merge commit or tag these commits
+rendition results are on branch \texttt{\RenditionsBranch}, those of the crop and rescale
+results on branch \texttt{\CropBranch}, the others on branch \texttt{\PaperBranch}.
+% TODO before submission: merge PRs 30 and 31 with merge commits or tag these commits
 
 \begin{table}[t]
   \centering

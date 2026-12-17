@@ -353,7 +353,7 @@ def crop_numbers(res):
         if base.get('quality', {}).get('occupied'):
             n[f'{p}PsnrDb'] = f"{base['quality']['occupied']['psnr_db']:.2f}"
             n[f'{p}Ssim'] = f"{base['quality']['occupied']['ssim']:.3f}"
-        moved = []
+        moved, failed, raws = [], [], []
         for name, case in crop_rows(r):
             exact, total, _, lo, hi, cpu = crop_case(case)
             c = f'{p}{camel(name)}'
@@ -364,12 +364,19 @@ def crop_numbers(res):
                 n['EThreeTotalBits'] = str(bits.pop())
             if lo is not None:
                 n[f'{c}RawMin'], n[f'{c}RawMax'] = str(lo), str(hi)
+                raws.append(hi)
+                if exact == 0:
+                    failed += [lo, hi]
             if cpu is not None:
                 n[f'{c}PilotSeconds'] = f'{cpu:.1f}'
                 # only cases where the pilot search found a non-identity geometry
                 if any((g['scale_x'], g['scale_y'], g['shift_x'], g['shift_y']) != (1, 1, 0, 0)
                        for x in case['packets'].values() if (g := x.get('geometry'))):
                     moved.append(cpu)
+        if raws:
+            n[f'{p}RawMax'] = str(max(raws))
+        if failed:
+            n[f'{p}FailedRawMin'], n[f'{p}FailedRawMax'] = str(min(failed)), str(max(failed))
         if moved:
             n[f'{p}PilotSecondsMin'] = f'{min(moved):.1f}'
             n[f'{p}PilotSecondsMax'] = f'{max(moved):.1f}'

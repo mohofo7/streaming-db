@@ -17,8 +17,9 @@
 \input{generated/numbers.tex}
 
 \newcommand{\sys}{\textsf{streaming-db}\xspace}
-% Branches holding the result commits (until PR 31 is merged); names, not measurements.
+% Branches holding the result commits (until PRs 30 and 31 are merged); names, not measurements.
 \newcommand{\RenditionsBranch}{claude/project-thread-5247lf}
+\newcommand{\CropBranch}{claude/project-thread-0ys5rl}
 \newcommand{\PaperBranch}{claude/project-thread-p56iyr}
 \newcommand{\RepoURL}{\url{https://github.com/mohofo7/streaming-db}}
 
@@ -47,13 +48,15 @@ index in a sidecar file fetched a median of \EOneHybridHlsMedianKB{}~kB over HLS
 \EOneHybridHlsMedianPercent\% of the rendition; with the index stored only in the video it
 fetched \EOneEmbeddedHlsMedianKB{}~kB. On a synthetic cover, records survived H.264, HEVC
 and repeated re-encoding and the transcode of a self-hosted PeerTube instance, but not
-cropping and rescaling; on a second synthetic cover only
+cropping and rescaling with the default profile; on a second synthetic cover only
 \PeertubeRenditionsMandelbrotDctVOneReadSevenTwoZero{} of \PeertubeRenditionsMandelbrotRecords{}
 records survived PeerTube's 720p rendition. This default profile needs a 1280x720 rendition. A
 second profile that embeds on a 640x360 grid, at a lower PSNR, read every record from PeerTube's
 480p and 720p renditions of both synthetic covers, all records from the 360p rendition of one
 and \PeertubeRenditionsMandelbrotDctRendVOneReadThreeSixZero{} of
-\PeertubeRenditionsMandelbrotRecords{} from that of the other. Capacity is low, about
+\PeertubeRenditionsMandelbrotRecords{} from that of the other. A third profile with a pilot
+pattern decoded every window after cropping, padding and rescaling of one synthetic cover,
+offline. Capacity is low, about
 \ETwoSyntheticMeasuredBitsPerSecond{}~bit/s of payload on the synthetic cover, and we have no
 data on human perception of the embedded signal.
 \end{abstract}
