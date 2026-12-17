@@ -1,0 +1,604 @@
+{
+  "experiment": "e5-peertube-reencode-check",
+  "provenance": {
+    "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+    "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "git_commit": "78bd67044ef4a62aa7b630350298fb19f8da8776",
+    "git_status": "",
+    "script_sha256": {
+      "scripts/benchmark.py": "f31d17388ad2175fc835f20892a50c3199d7b249ec2d63434411778033c3abe9",
+      "scripts/benchmark_metrics.py": "14d14f178c23449d29852e043c55168d11da2799101669678f206efa2ed59a88"
+    },
+    "argv": [
+      "scripts/detectability.py",
+      "verify",
+      "--work",
+      "/home/user/det",
+      "--output",
+      "/home/user/runs/e5-peertube-reencode-check.json"
+    ]
+  },
+  "what": "decoded-frame MD5 of each PeerTube 720p HLS clip vs its loopback clip",
+  "clips": 192,
+  "identical": 0,
+  "per_clip": {
+    "testsrc2/clean": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-v1": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-keyed": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "testsrc2/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/clean": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "testsrc2-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "mandelbrot/clean": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-v1": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-keyed": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "mandelbrot/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/clean": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "mandelbrot-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "life/clean": {
+      "identical_frames": false
+    },
+    "life/marked-v1": {
+      "identical_frames": false
+    },
+    "life/marked-keyed": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "life/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "life-noise/clean": {
+      "identical_frames": false
+    },
+    "life-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "life-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "life-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "cellauto/clean": {
+      "identical_frames": false
+    },
+    "cellauto/marked-v1": {
+      "identical_frames": false
+    },
+    "cellauto/marked-keyed": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "cellauto/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "cellauto-noise/clean": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "cellauto-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "gradients/clean": {
+      "identical_frames": false
+    },
+    "gradients/marked-v1": {
+      "identical_frames": false
+    },
+    "gradients/marked-keyed": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "gradients/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "gradients-noise/clean": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "gradients-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "sierpinski/clean": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-v1": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-keyed": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "sierpinski/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/clean": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "sierpinski-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "zoneplate/clean": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-v1": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-keyed": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "zoneplate/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/clean": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "smptehdbars-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/clean": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-v1": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-keyed": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "colorspectrum-noise/marked-kt-s4-eighth": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/clean": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-v1": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-keyed": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s32": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s16": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s8": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s8-a05": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s8-half": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s16-half": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s8-quarter": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s4-quarter": {
+      "identical_frames": false
+    },
+    "rgbtestsrc-blur/marked-kt-s4-eighth": {
+      "identical_frames": false
+    }
+  }
+}

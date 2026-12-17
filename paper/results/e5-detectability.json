@@ -1,0 +1,1025 @@
+{
+  "experiment": "e5-detectability",
+  "provenance": {
+    "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+    "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers\nbuilt with gcc 13 (Ubuntu 13.2.0-23ubuntu3)\nconfiguration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared\nlibavutil      58. 29.100 / 58. 29.100\nlibavcodec     60. 31.102 / 60. 31.102\nlibavformat    60. 16.100 / 60. 16.100\nlibavdevice    60.  3.100 / 60.  3.100\nlibavfilter     9. 12.100 /  9. 12.100\nlibswscale      7.  5.100 /  7.  5.100\nlibswresample   4. 12.100 /  4. 12.100\nlibpostproc    57.  3.100 / 57.  3.100",
+    "git_commit": "c13f66b10f187aec893171a275493fd556031451",
+    "git_status": "",
+    "script_sha256": {
+      "scripts/benchmark.py": "f31d17388ad2175fc835f20892a50c3199d7b249ec2d63434411778033c3abe9",
+      "scripts/benchmark_metrics.py": "14d14f178c23449d29852e043c55168d11da2799101669678f206efa2ed59a88"
+    },
+    "argv": [
+      "scripts/detectability.py",
+      "analyse",
+      "--work",
+      "/home/user/det",
+      "--jobs",
+      "4",
+      "--peertube",
+      "--cnn-configs",
+      "v1",
+      "kt-s16",
+      "kt-s8",
+      "kt-s4-quarter",
+      "--output",
+      "/home/user/runs/e5-detectability.json"
+    ],
+    "libraries": {
+      "numpy": "2.5.5",
+      "scikit-learn": "1.10.0",
+      "torch": "2.15.0+cu132"
+    }
+  },
+  "cover": "synthetic: 16 FFmpeg lavfi sources, 1280x720, 24 fps, 8 s each (labelled synthetic, not natural video)",
+  "covers": {
+    "testsrc2": "testsrc2=s=1280x720:r=24",
+    "testsrc2-noise": "testsrc2=s=1280x720:r=24,gblur=1,noise=alls=8:allf=t",
+    "mandelbrot": "mandelbrot=s=1280x720:r=24",
+    "mandelbrot-noise": "mandelbrot=s=1280x720:r=24,noise=alls=6:allf=t",
+    "life": "life=s=320x180:r=24:mold=10:ratio=0.3:death_color=#202060:life_color=#e0c040,scale=1280:720",
+    "life-noise": "life=s=640x360:r=24:mold=20:ratio=0.5,scale=1280:720,noise=alls=10:allf=t",
+    "cellauto": "cellauto=s=640x360:r=24:rule=110,scale=1280:720,gblur=1.5",
+    "cellauto-noise": "cellauto=s=320x180:r=24:rule=30,scale=1280:720,gblur=2,noise=alls=8:allf=t",
+    "gradients": "gradients=s=1280x720:r=24:speed=0.02",
+    "gradients-noise": "gradients=s=1280x720:r=24:speed=0.03:n=5,noise=alls=5:allf=t",
+    "sierpinski": "sierpinski=s=1280x720:r=24",
+    "sierpinski-noise": "sierpinski=s=1280x720:r=24:type=triangle,gblur=1,noise=alls=7:allf=t",
+    "zoneplate": "zoneplate=s=1280x720:r=24:kt2=8:kx2=40:ky2=40",
+    "smptehdbars-noise": "smptehdbars=s=1280x720:r=24,noise=alls=10:allf=t",
+    "colorspectrum-noise": "colorspectrum=s=1280x720:r=24:type=all,scroll=h=0.002,noise=alls=6:allf=t",
+    "rgbtestsrc-blur": "rgbtestsrc=s=1280x720:r=24,gblur=3,noise=alls=4:allf=t"
+  },
+  "configs": {
+    "v1": {
+      "keyed": false
+    },
+    "keyed": {
+      "keyed": true
+    },
+    "kt-s32": {
+      "texture": true,
+      "keyed": true
+    },
+    "kt-s16": {
+      "texture": true,
+      "strength": 16,
+      "keyed": true
+    },
+    "kt-s8": {
+      "texture": true,
+      "strength": 8,
+      "keyed": true
+    },
+    "kt-s8-a05": {
+      "texture": true,
+      "strength": 8,
+      "compensation": 0.5,
+      "keyed": true
+    },
+    "kt-s8-half": {
+      "texture": true,
+      "strength": 8,
+      "bits_per_frame": 1020,
+      "keyed": true
+    },
+    "kt-s16-half": {
+      "texture": true,
+      "strength": 16,
+      "bits_per_frame": 1020,
+      "keyed": true
+    },
+    "kt-s8-quarter": {
+      "texture": true,
+      "strength": 8,
+      "bits_per_frame": 510,
+      "keyed": true
+    },
+    "kt-s4-quarter": {
+      "texture": true,
+      "strength": 4,
+      "bits_per_frame": 510,
+      "keyed": true
+    },
+    "kt-s4-eighth": {
+      "texture": true,
+      "strength": 4,
+      "bits_per_frame": 255,
+      "keyed": true
+    }
+  },
+  "protocol": {
+    "sample_every_frames": 6,
+    "folds": 4,
+    "split": "grouped by cover (clean and marked of a cover together)",
+    "crop": 128,
+    "crops_per_frame": 6,
+    "cnn_epochs": 8,
+    "decoder": "mean of 24 frame scores per one-second slot",
+    "peertube": "clip rewrapped with x264 -qp 0 (lossless), uploaded to ci/peertube v8.3.2, its 720p HLS rendition read"
+  },
+  "max_payload_bytes_per_packet": 195,
+  "channels": {
+    "loopback": {
+      "v1": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 195.0,
+        "packets": 128,
+        "packets_ok": 128,
+        "packet_success": 1.0,
+        "slot_ber_mean": 0.0,
+        "slot_ber_max": 0.0,
+        "frame_ber_mean": 0.001482396343954248,
+        "embed_psnr_db_mean": 38.018129797835144,
+        "embed_psnr_db_min": 31.972785359815134,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.9833984375,
+            "p_e": 0.0078125,
+            "auc": 0.9991111755371094,
+            "clip_accuracy": 1.0,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8427734375,
+            "p_e": 0.10546875,
+            "auc": 0.9101905822753906,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8994140625,
+            "p_e": 0.0859375,
+            "auc": 0.9592208862304688,
+            "clip_accuracy": 0.90625,
+            "clips": 32,
+            "crop_accuracy": 0.89208984375
+          }
+        }
+      },
+      "keyed": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 195.0,
+        "packets": 128,
+        "packets_ok": 128,
+        "packet_success": 1.0,
+        "slot_ber_mean": 0.0,
+        "slot_ber_max": 0.0,
+        "frame_ber_mean": 0.001373729830473856,
+        "embed_psnr_db_mean": 38.01988862999663,
+        "embed_psnr_db_min": 31.981778673685405,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.978515625,
+            "p_e": 0.0107421875,
+            "auc": 0.9983863830566406,
+            "clip_accuracy": 1.0,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8564453125,
+            "p_e": 0.1259765625,
+            "auc": 0.8641624450683594,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s32": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 195.0,
+        "packets": 128,
+        "packets_ok": 128,
+        "packet_success": 1.0,
+        "slot_ber_mean": 0.0,
+        "slot_ber_max": 0.0,
+        "frame_ber_mean": 0.0014396318423202615,
+        "embed_psnr_db_mean": 36.314185383509226,
+        "embed_psnr_db_min": 30.70925038179244,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8974609375,
+            "p_e": 0.08984375,
+            "auc": 0.9603691101074219,
+            "clip_accuracy": 0.90625,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8720703125,
+            "p_e": 0.126953125,
+            "auc": 0.8780364990234375,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s16": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 195.0,
+        "packets": 128,
+        "packets_ok": 128,
+        "packet_success": 1.0,
+        "slot_ber_mean": 0.0,
+        "slot_ber_max": 0.0,
+        "frame_ber_mean": 0.03671651603349674,
+        "embed_psnr_db_mean": 40.876517271655665,
+        "embed_psnr_db_min": 32.47116575135004,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.865234375,
+            "p_e": 0.1240234375,
+            "auc": 0.9438552856445312,
+            "clip_accuracy": 0.84375,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.78515625,
+            "p_e": 0.1865234375,
+            "auc": 0.7466812133789062,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8173828125,
+            "p_e": 0.169921875,
+            "auc": 0.869903564453125,
+            "clip_accuracy": 0.84375,
+            "clips": 32,
+            "crop_accuracy": 0.79833984375
+          }
+        }
+      },
+      "kt-s8": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 172.1484375,
+        "packets": 128,
+        "packets_ok": 113,
+        "packet_success": 0.8828125,
+        "slot_ber_mean": 0.0021254595588235292,
+        "slot_ber_max": 0.017279411764705883,
+        "frame_ber_mean": 0.09324049606821896,
+        "embed_psnr_db_mean": 44.713344223880746,
+        "embed_psnr_db_min": 33.3998075231539,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.828125,
+            "p_e": 0.16015625,
+            "auc": 0.8886833190917969,
+            "clip_accuracy": 0.875,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.568359375,
+            "p_e": 0.3564453125,
+            "auc": 0.6121597290039062,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.728515625,
+            "p_e": 0.2607421875,
+            "auc": 0.7161216735839844,
+            "clip_accuracy": 0.75,
+            "clips": 32,
+            "crop_accuracy": 0.68359375
+          }
+        }
+      },
+      "kt-s8-a05": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 79.21875,
+        "packets": 128,
+        "packets_ok": 52,
+        "packet_success": 0.40625,
+        "slot_ber_mean": 0.09955575980392156,
+        "slot_ber_max": 0.3486519607843137,
+        "frame_ber_mean": 0.29177389705882356,
+        "embed_psnr_db_mean": 50.44715590010165,
+        "embed_psnr_db_min": 39.16022113021666,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.630859375,
+            "p_e": 0.3388671875,
+            "auc": 0.6822319030761719,
+            "clip_accuracy": 0.65625,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5126953125,
+            "p_e": 0.4560546875,
+            "auc": 0.4955024719238281,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s8-half": {
+        "blocks_modified_per_frame": 6120,
+        "blocks_modified_fraction": 0.425,
+        "payload_bytes_per_slot": 97.5,
+        "goodput_bytes_per_slot": 85.3125,
+        "packets": 64,
+        "packets_ok": 56,
+        "packet_success": 0.875,
+        "slot_ber_mean": 0.0037071078431372547,
+        "slot_ber_max": 0.030147058823529412,
+        "frame_ber_mean": 0.10488057853349672,
+        "embed_psnr_db_mean": 47.70784754364501,
+        "embed_psnr_db_min": 36.351925350308775,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7470703125,
+            "p_e": 0.240234375,
+            "auc": 0.7951011657714844,
+            "clip_accuracy": 0.78125,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5712890625,
+            "p_e": 0.388671875,
+            "auc": 0.5633888244628906,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s16-half": {
+        "blocks_modified_per_frame": 6120,
+        "blocks_modified_fraction": 0.425,
+        "payload_bytes_per_slot": 97.5,
+        "goodput_bytes_per_slot": 97.5,
+        "packets": 64,
+        "packets_ok": 64,
+        "packet_success": 1.0,
+        "slot_ber_mean": 0.0,
+        "slot_ber_max": 0.0,
+        "frame_ber_mean": 0.04818633833741831,
+        "embed_psnr_db_mean": 43.87824393080102,
+        "embed_psnr_db_min": 35.44071971572898,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8623046875,
+            "p_e": 0.1318359375,
+            "auc": 0.9007797241210938,
+            "clip_accuracy": 0.84375,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.6875,
+            "p_e": 0.2802734375,
+            "auc": 0.6941452026367188,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s8-quarter": {
+        "blocks_modified_per_frame": 3060,
+        "blocks_modified_fraction": 0.2125,
+        "payload_bytes_per_slot": 48.75,
+        "goodput_bytes_per_slot": 41.1328125,
+        "packets": 32,
+        "packets_ok": 27,
+        "packet_success": 0.84375,
+        "slot_ber_mean": 0.0049938725490196074,
+        "slot_ber_max": 0.04632352941176471,
+        "frame_ber_mean": 0.11528224571078433,
+        "embed_psnr_db_mean": 50.72953213279691,
+        "embed_psnr_db_min": 39.3248147500388,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.654296875,
+            "p_e": 0.326171875,
+            "auc": 0.6925392150878906,
+            "clip_accuracy": 0.625,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5,
+            "p_e": 0.4326171875,
+            "auc": 0.5319328308105469,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s4-quarter": {
+        "blocks_modified_per_frame": 3060,
+        "blocks_modified_fraction": 0.2125,
+        "payload_bytes_per_slot": 48.75,
+        "goodput_bytes_per_slot": 25.8984375,
+        "packets": 32,
+        "packets_ok": 17,
+        "packet_success": 0.53125,
+        "slot_ber_mean": 0.04627757352941176,
+        "slot_ber_max": 0.3112745098039216,
+        "frame_ber_mean": 0.22304113051470587,
+        "embed_psnr_db_mean": 53.591399654019995,
+        "embed_psnr_db_min": 39.82516498375604,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5244140625,
+            "p_e": 0.4306640625,
+            "auc": 0.5705375671386719,
+            "clip_accuracy": 0.5,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.501953125,
+            "p_e": 0.4833984375,
+            "auc": 0.49147796630859375,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.505859375,
+            "p_e": 0.4833984375,
+            "auc": 0.5057449340820312,
+            "clip_accuracy": 0.5,
+            "clips": 32,
+            "crop_accuracy": 0.5021158854166666
+          }
+        }
+      },
+      "kt-s4-eighth": {
+        "blocks_modified_per_frame": 1530,
+        "blocks_modified_fraction": 0.10625,
+        "payload_bytes_per_slot": 24.375,
+        "goodput_bytes_per_slot": 12.1875,
+        "packets": 16,
+        "packets_ok": 8,
+        "packet_success": 0.5,
+        "slot_ber_mean": 0.04745710784313725,
+        "slot_ber_max": 0.3137254901960784,
+        "frame_ber_mean": 0.2280343647875817,
+        "embed_psnr_db_mean": 56.5995929723312,
+        "embed_psnr_db_min": 42.769917567476725,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5029296875,
+            "p_e": 0.46484375,
+            "auc": 0.5272331237792969,
+            "clip_accuracy": 0.5,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5,
+            "p_e": 0.4853515625,
+            "auc": 0.4930381774902344,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      }
+    },
+    "peertube": {
+      "v1": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 135.5859375,
+        "packets": 128,
+        "packets_ok": 89,
+        "packet_success": 0.6953125,
+        "slot_ber_mean": 0.04850643382352941,
+        "slot_ber_max": 0.29736519607843137,
+        "frame_ber_mean": 0.17008463541666666,
+        "embed_psnr_db_mean": 38.018129797835144,
+        "embed_psnr_db_min": 31.972785359815134,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8076171875,
+            "p_e": 0.154296875,
+            "auc": 0.9198036193847656,
+            "clip_accuracy": 0.8125,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.78125,
+            "p_e": 0.193359375,
+            "auc": 0.8421592712402344,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.876953125,
+            "p_e": 0.107421875,
+            "auc": 0.9389419555664062,
+            "clip_accuracy": 0.90625,
+            "clips": 32,
+            "crop_accuracy": 0.8479817708333334
+          }
+        }
+      },
+      "keyed": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 135.5859375,
+        "packets": 128,
+        "packets_ok": 89,
+        "packet_success": 0.6953125,
+        "slot_ber_mean": 0.052535232843137256,
+        "slot_ber_max": 0.31035539215686275,
+        "frame_ber_mean": 0.17317772160947714,
+        "embed_psnr_db_mean": 38.01988862999663,
+        "embed_psnr_db_min": 31.981778673685405,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.8203125,
+            "p_e": 0.1552734375,
+            "auc": 0.9279975891113281,
+            "clip_accuracy": 0.84375,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7470703125,
+            "p_e": 0.2041015625,
+            "auc": 0.8162994384765625,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s32": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 147.7734375,
+        "packets": 128,
+        "packets_ok": 97,
+        "packet_success": 0.7578125,
+        "slot_ber_mean": 0.03727405024509804,
+        "slot_ber_max": 0.28229166666666666,
+        "frame_ber_mean": 0.16280525556576797,
+        "embed_psnr_db_mean": 36.314185383509226,
+        "embed_psnr_db_min": 30.70925038179244,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7509765625,
+            "p_e": 0.23828125,
+            "auc": 0.8272686004638672,
+            "clip_accuracy": 0.75,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7958984375,
+            "p_e": 0.17578125,
+            "auc": 0.8312873840332031,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s16": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 89.8828125,
+        "packets": 128,
+        "packets_ok": 59,
+        "packet_success": 0.4609375,
+        "slot_ber_mean": 0.09103477328431372,
+        "slot_ber_max": 0.31384803921568627,
+        "frame_ber_mean": 0.23660880693423203,
+        "embed_psnr_db_mean": 40.876517271655665,
+        "embed_psnr_db_min": 32.47116575135004,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7509765625,
+            "p_e": 0.181640625,
+            "auc": 0.8685455322265625,
+            "clip_accuracy": 0.78125,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.689453125,
+            "p_e": 0.2880859375,
+            "auc": 0.6957359313964844,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7626953125,
+            "p_e": 0.2333984375,
+            "auc": 0.7875518798828125,
+            "clip_accuracy": 0.78125,
+            "clips": 32,
+            "crop_accuracy": 0.7340494791666666
+          }
+        }
+      },
+      "kt-s8": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 10.6640625,
+        "packets": 128,
+        "packets_ok": 7,
+        "packet_success": 0.0546875,
+        "slot_ber_mean": 0.21328124999999998,
+        "slot_ber_max": 0.41715686274509806,
+        "frame_ber_mean": 0.37930565129697713,
+        "embed_psnr_db_mean": 44.713344223880746,
+        "embed_psnr_db_min": 33.3998075231539,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.578125,
+            "p_e": 0.3818359375,
+            "auc": 0.6542587280273438,
+            "clip_accuracy": 0.5625,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5361328125,
+            "p_e": 0.4072265625,
+            "auc": 0.5393867492675781,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.58203125,
+            "p_e": 0.4111328125,
+            "auc": 0.5878696441650391,
+            "clip_accuracy": 0.5625,
+            "clips": 32,
+            "crop_accuracy": 0.56640625
+          }
+        }
+      },
+      "kt-s8-a05": {
+        "blocks_modified_per_frame": 12240,
+        "blocks_modified_fraction": 0.85,
+        "payload_bytes_per_slot": 195.0,
+        "goodput_bytes_per_slot": 0.0,
+        "packets": 128,
+        "packets_ok": 0,
+        "packet_success": 0.0,
+        "slot_ber_mean": 0.3822265625,
+        "slot_ber_max": 0.4825980392156863,
+        "frame_ber_mean": 0.4636155471303105,
+        "embed_psnr_db_mean": 50.44715590010165,
+        "embed_psnr_db_min": 39.16022113021666,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.525390625,
+            "p_e": 0.4736328125,
+            "auc": 0.5138626098632812,
+            "clip_accuracy": 0.5,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.509765625,
+            "p_e": 0.4716796875,
+            "auc": 0.4998321533203125,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s8-half": {
+        "blocks_modified_per_frame": 6120,
+        "blocks_modified_fraction": 0.425,
+        "payload_bytes_per_slot": 97.5,
+        "goodput_bytes_per_slot": 4.5703125,
+        "packets": 64,
+        "packets_ok": 3,
+        "packet_success": 0.046875,
+        "slot_ber_mean": 0.2117264093137255,
+        "slot_ber_max": 0.41299019607843135,
+        "frame_ber_mean": 0.38535954095179736,
+        "embed_psnr_db_mean": 47.70784754364501,
+        "embed_psnr_db_min": 36.351925350308775,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5302734375,
+            "p_e": 0.4013671875,
+            "auc": 0.6042251586914062,
+            "clip_accuracy": 0.5,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.544921875,
+            "p_e": 0.4248046875,
+            "auc": 0.5263328552246094,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s16-half": {
+        "blocks_modified_per_frame": 6120,
+        "blocks_modified_fraction": 0.425,
+        "payload_bytes_per_slot": 97.5,
+        "goodput_bytes_per_slot": 31.9921875,
+        "packets": 64,
+        "packets_ok": 21,
+        "packet_success": 0.328125,
+        "slot_ber_mean": 0.0833563112745098,
+        "slot_ber_max": 0.3099264705882353,
+        "frame_ber_mean": 0.24585280075571897,
+        "embed_psnr_db_mean": 43.87824393080102,
+        "embed_psnr_db_min": 35.44071971572898,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.7431640625,
+            "p_e": 0.2548828125,
+            "auc": 0.8278007507324219,
+            "clip_accuracy": 0.75,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.6220703125,
+            "p_e": 0.3427734375,
+            "auc": 0.6289939880371094,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s8-quarter": {
+        "blocks_modified_per_frame": 3060,
+        "blocks_modified_fraction": 0.2125,
+        "payload_bytes_per_slot": 48.75,
+        "goodput_bytes_per_slot": 0.0,
+        "packets": 32,
+        "packets_ok": 0,
+        "packet_success": 0.0,
+        "slot_ber_mean": 0.21773897058823527,
+        "slot_ber_max": 0.42598039215686273,
+        "frame_ber_mean": 0.3962865093954248,
+        "embed_psnr_db_mean": 50.72953213279691,
+        "embed_psnr_db_min": 39.3248147500388,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5166015625,
+            "p_e": 0.423828125,
+            "auc": 0.5571784973144531,
+            "clip_accuracy": 0.5,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5166015625,
+            "p_e": 0.453125,
+            "auc": 0.5164833068847656,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      },
+      "kt-s4-quarter": {
+        "blocks_modified_per_frame": 3060,
+        "blocks_modified_fraction": 0.2125,
+        "payload_bytes_per_slot": 48.75,
+        "goodput_bytes_per_slot": 0.0,
+        "packets": 32,
+        "packets_ok": 0,
+        "packet_success": 0.0,
+        "slot_ber_mean": 0.35326286764705883,
+        "slot_ber_max": 0.48651960784313725,
+        "frame_ber_mean": 0.4518727022058824,
+        "embed_psnr_db_mean": 53.591399654019995,
+        "embed_psnr_db_min": 39.82516498375604,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5146484375,
+            "p_e": 0.4794921875,
+            "auc": 0.5049476623535156,
+            "clip_accuracy": 0.5,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.498046875,
+            "p_e": 0.4892578125,
+            "auc": 0.4980964660644531,
+            "clip_accuracy": null,
+            "clips": 32
+          },
+          "cnn": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.501953125,
+            "p_e": 0.4921875,
+            "auc": 0.5004386901855469,
+            "clip_accuracy": 0.5,
+            "clips": 32,
+            "crop_accuracy": 0.5009765625
+          }
+        }
+      },
+      "kt-s4-eighth": {
+        "blocks_modified_per_frame": 1530,
+        "blocks_modified_fraction": 0.10625,
+        "payload_bytes_per_slot": 24.375,
+        "goodput_bytes_per_slot": 0.0,
+        "packets": 16,
+        "packets_ok": 0,
+        "packet_success": 0.0,
+        "slot_ber_mean": 0.3449448529411765,
+        "slot_ber_max": 0.49117647058823527,
+        "frame_ber_mean": 0.4507455065359477,
+        "embed_psnr_db_mean": 56.5995929723312,
+        "embed_psnr_db_min": 42.769917567476725,
+        "frames_per_clip": [
+          192
+        ],
+        "detection": {
+          "features": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.5078125,
+            "p_e": 0.482421875,
+            "auc": 0.5055046081542969,
+            "clip_accuracy": 0.53125,
+            "clips": 32
+          },
+          "targeted": {
+            "unit": "frame",
+            "n": 1024,
+            "accuracy": 0.498046875,
+            "p_e": 0.48828125,
+            "auc": 0.5002975463867188,
+            "clip_accuracy": null,
+            "clips": 32
+          }
+        }
+      }
+    }
+  },
+  "peertube_direct_upload_is_stream_copy": true
+}
