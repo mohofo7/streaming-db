@@ -91,7 +91,9 @@ Each cover (20 s) is filled with as many 1000-byte random records as the hybrid 
 allows, encoded by the writer, then re-encoded by x264 to 1 s HLS, or uploaded to a
 throwaway PeerTube v8.3.2 (`ci/peertube`, which re-encodes with its default x264 profile).
 Every record is read cold with `VideoStore` (`ProviderStore` for PeerTube) and compared
-byte for byte. Cells are exact records / records, hybrid mode; embedded mode is the same
+byte for byte. PeerTube really re-encodes these uploads (checked separately on an 8 s `testsrc2`
+`dct-v2` snapshot uploaded the same way: its 720p rendition is 1313 kb/s from PeerTube's own
+libx264 (Lavc61) against a 4485 kb/s upload, and 0 of 48 decoded frames are identical). Cells are exact records / records, hybrid mode; embedded mode is the same
 unless shown.
 
 |---|---|---|---|---|---|---|---|---|---|
