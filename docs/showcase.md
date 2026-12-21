@@ -53,8 +53,12 @@ PEERTUBE_URL=http://localhost:9000 PEERTUBE_USERNAME=root PEERTUBE_PASSWORD=ci-r
 
 The `End-to-end (PeerTube)` workflow (`.github/workflows/e2e.yml`) does the same on every
 push and pull request: it runs the showcase at 24, 30 and 60 fps, checks every record reads
-back exactly in all three index modes, and checks that the stream was re-encoded (keyframe
-spacing differs from the snapshot's). The compose file is test-only: fixed passwords, no
+back exactly in all three index modes, and checks that the stream was re-encoded: no decoded
+frame of PeerTube's rendition is identical to the snapshot's. The job uploads a lossless
+re-encode of the snapshot (`--lossless-upload`, x264 at quantiser 0, same pixels). A plain remux
+is not enough: PeerTube stream-copies an upload that passes its quick-transcode check, and on
+2026-12-17 it served the 30 and 60 fps showcase snapshots back unchanged (600 of 600 frames
+identical at 30 fps) while it did re-encode the 24 fps one. The compose file is test-only: fixed passwords, no
 SMTP, signup off.
 
 Other open-source options were not chosen: MediaMTX, nginx-rtmp and Owncast are live-stream
@@ -103,8 +107,10 @@ Mismatched sidecar: `external` failed with `IntegrityError: Record identity mism
 ### PeerTube (self-hosted, real transcode)
 
 Run 2026-12-16 in the cloud sandbox (Python 3.13, FFmpeg 6.1.1) against PeerTube v8.3.2 in
-Docker (`ci/peertube/docker-compose.yml`), synthetic `testsrc2` cover. PeerTube re-encoded
-each upload with its default x264 profile into one 720p HLS rendition (fragmented MP4 with
+Docker (`ci/peertube/docker-compose.yml`), synthetic `testsrc2` cover, plain remux upload.
+Caveat found later (2026-12-17): with a remux upload PeerTube stream-copied the 30 and 60 fps
+snapshots, so only the 24 fps rows below went through its encoder; CI now forces and checks
+the re-encode (see above). At 24 fps PeerTube re-encoded the upload with its default x264 profile into one 720p HLS rendition (fragmented MP4 with
 byte ranges). Measured with `--probe` at 24 fps: H.264 High, 1280×720, about 2.7 Mbit/s,
 keyframes every 2 s (the snapshot has one per second). Upload plus transcode took about 5 s.
 

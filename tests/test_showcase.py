@@ -1,3 +1,4 @@
+import json
 import importlib.util
 from pathlib import Path
 
@@ -13,3 +14,5 @@ def test_showcase_reads_every_product_through_mock_provider(tmp_path):
         assert all(r['exact'] and r['bytes'] < result['snapshot_bytes_local'] for r in rows)
     assert result['sidecar_mismatch']['external']['error']
     assert result['sidecar_mismatch']['hybrid']['exact']
+    assert result['provenance']['git_commit'] and 'git_status' in result['provenance']
+    assert json.loads((tmp_path / 'r.json').read_text())['provenance']['argv']
