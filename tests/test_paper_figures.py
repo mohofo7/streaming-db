@@ -37,7 +37,8 @@ def test_numbers_macros_only(results, tmp_path):
     assert lines
     for line in lines:
         assert re.match(r'^\\newcommand\{\\[A-Za-z]+\}\{[^{}]*\}$', line), line
-    assert '\\newcommand{\\ResultsCommit}{abcdef01}' in text
+    # the Mux fixture's sidecar commit differs, so commits are per experiment
+    assert '\\newcommand{\\ResultsCommitEOneReadScaling}{abcdef01}' in text
     assert '\\newcommand{\\EOneMaxRecords}{44}' in text
 
 
@@ -122,7 +123,7 @@ def edit_corpus(results, fn):
 def test_corpus_clip_provenance_used(results, tmp_path):
     add_optional(results)
     text = (gen(results, tmp_path) / 'numbers.tex').read_text()
-    assert '\\newcommand{\\ResultsCommit}{abcdef01}' in text
+    assert '\\newcommand{\\ResultsCommitETwoRobustnessCorpus}{abcdef01}' in text
 
 
 def test_corpus_dirty_clip_refused(results, tmp_path):
@@ -547,5 +548,76 @@ def test_reencode_check_leaves_other_outputs_unchanged(results, tmp_path):
             assert (before / 'tables' / t).read_text() == (after / 'tables' / t).read_text(), t
     new = set((after / 'numbers.tex').read_text().splitlines()) - set(
         (before / 'numbers.tex').read_text().splitlines())
-    assert all('EFiveReencode' in x for x in new)
+    assert all('EFiveReencode' in x or 'ResultsCommit' in x for x in new)
     assert 'e5-peertube-reencode-check & abcdef01' in (after / 'tables' / 'provenance.tex').read_text()
+
+
+def test_mux_sidecar_provenance_used(results, tmp_path):
+    add_optional(results)
+    out = gen(results, tmp_path)
+    prov = (out / 'tables' / 'provenance.tex').read_text()
+    assert 'mux-showcase & e7512f4 & 6.1.1 & not recorded' in prov
+    assert 'e1-read-scaling & abcdef01 & 6.1.1 & clean' in prov
+    assert 'mux-run' not in prov  # the excluded negative control is not a result
+    assert 'Mux (synthetic cover) & embedded & 3/3' in (
+        out / 'tables' / 'platform-reads.tex').read_text()
+
+
+def test_sidecar_ignored_when_file_has_provenance(results, tmp_path):
+    add_optional(results)
+    p = results / 'mux' / 'mux-run2.json'
+    d = json.loads(p.read_text())
+    d['provenance'] = {'git_commit': 'f' * 40, 'git_status': ' M x', 'ffmpeg': 'ffmpeg 6.1.1'}
+    p.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match='git_status'):
+        gen(results, tmp_path)
+
+
+def test_file_missing_from_sidecar_refused(results, tmp_path):
+    add_optional(results)
+    shutil.copy(results / 'mux' / 'mux-run2.json', results / 'mux' / 'mux-run3.json')
+    with pytest.raises(ValueError, match='mux-run3'):
+        gen(results, tmp_path)
+
+
+def test_sidecar_needs_commit(results, tmp_path):
+    add_optional(results)
+    p = results / 'mux' / 'provenance.json'
+    d = json.loads(p.read_text())
+    del d['files']['mux-run2.json']['git_commit']
+    p.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match='git_commit'):
+        gen(results, tmp_path)
+
+
+def test_mux_macros(results, tmp_path):
+    add_optional(results)
+    nums = (gen(results, tmp_path) / 'numbers.tex').read_text()
+    for k, v in [('MuxExactAll', '9'), ('MuxReadsAll', '9'), ('MuxReadsPerMode', '3'),
+                 ('MuxEmbeddedExact', '3'), ('MuxHybridMinKB', '1.0'), ('MuxHybridMaxKB', '3.0'),
+                 ('MuxExternalMinPercent', '10'), ('MuxExternalMaxPercent', '30'),
+                 ('MuxEmbeddedMinSeconds', '1.00'), ('MuxEmbeddedMaxSeconds', '3.00'),
+                 ('MuxRequests', '4'), ('MuxKeyframeIntervalMin', '4.92'),
+                 ('MuxKeyframeIntervalMax', '5.00'), ('MuxBitrateMbps', '2.60'), ('MuxFps', '24')]:
+        assert f'\\newcommand{{\\{k}}}{{{v}}}' in nums, k
+
+
+def test_mux_macros_refuse_missing_probe(results, tmp_path):
+    add_optional(results)
+    p = results / 'mux' / 'mux-run2.json'
+    d = json.loads(p.read_text())
+    del d['rendition']['probe']
+    p.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match='mux-showcase'):
+        gen(results, tmp_path)
+
+
+def test_mux_leaves_other_tables_unchanged(results, tmp_path):
+    add_optional(results)
+    shutil.rmtree(results / 'mux')
+    before = gen(results, tmp_path / 'a')
+    shutil.copytree(FIX / 'optional' / 'mux', results / 'mux')
+    after = gen(results, tmp_path / 'b')
+    for t in sorted(p.name for p in (before / 'tables').iterdir()):
+        if t not in ('provenance.tex', 'platform-reads.tex'):
+            assert (before / 'tables' / t).read_text() == (after / 'tables' / t).read_text(), t

@@ -12,10 +12,17 @@ commit `0a03ce1e` (git status empty). Files from `paper/run_owner.sh` use FFmpeg
 | `peertube-showcase.json` | Showcase: product catalog uploaded to a throwaway PeerTube v8.3.2 (`ci/peertube/docker-compose.yml`), re-encoded by PeerTube, read back cold in each index mode. | Synthetic (the showcase's generated 20 s cover) |
 | `e5-detectability.json` | E5: detectability trade-off. Steganalysis (targeted, DCT-histogram + SPAM-686 features with logistic regression, small CNN; grouped 4-fold by cover) on `dct-v1` and an experimental, off-by-default adaptive embedding (11 configs), with packets, goodput and PSNR, on loopback x264 and the self-hosted PeerTube (lossless rewrap, re-encoded). Commit `c13f66b1`, branch `claude/project-thread-xl2g0p` (PR 33); `scripts/detectability.py analyse`, see `docs/detectability.md` there. | Synthetic (16 FFmpeg lavfi sources, 8 s, 1280x720, 24 fps) |
 | `e5-peertube-reencode-check.json` | E5 companion: decoded-frame MD5 of each PeerTube 720p HLS clip of the detectability study against the same clip on loopback (192 clips, 0 identical), so every PeerTube clip was re-encoded. Commit `78bd6704`, branch `claude/project-thread-xl2g0p` (PR 33). | Synthetic (the E5 covers) |
+| `mux/mux-2026-12-21-run2.json` | Showcase on Mux (free plan, default quality): catalog uploaded, re-encoded by Mux (keyframes every 4.92-5.0 s against 1 s in the upload; no frame-hash check), read back cold from the live stream in each index mode, 18/18 exact. Commit `e7512f4` (PR 36), `examples/showcase/run.py --provider mux --probe`. | Synthetic (the showcase's generated 20 s `testsrc2` cover, 24 fps) |
 
 Not in this sandbox, produced by `paper/run_owner.sh` on the owner's machine:
-`e2-robustness-corpus/` (licensed natural corpus, not synthetic), `youtube-survival.json`,
-`mux-showcase.json` (the Mux cover is synthetic). Until they land the paper says "not measured".
+`e2-robustness-corpus/` (licensed natural corpus, not synthetic), `youtube-survival.json`.
+Until they land the paper says "not measured".
+
+Owner-run on the owner's Windows PC, without a `provenance` object (the showcase predates it):
+`mux/` (see `mux/README.md`). `mux/provenance.json` is written by us from the run notes, not by
+the script: run 2 is experiment `mux-showcase` at commit `e7512f4`, Python 3.12.10, FFmpeg
+6.1.1, git status not recorded; run 1 is excluded (every read failed on a reader bug fixed
+before run 2). `make_figures.py` uses such a sidecar only for files that carry no provenance.
 
 ## Commands
 

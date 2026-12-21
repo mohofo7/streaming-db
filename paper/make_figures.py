@@ -54,16 +54,42 @@ def clip_provenance(report, path):
     return provs[0]
 
 
+def sidecar_provenance(path):
+    """Entry of a directory-level provenance.json for a result file written without provenance.
+
+    Written by hand from the run notes (owner runs that predate the provenance block). The git
+    status was not recorded, so it is None ("not recorded"), never "" (clean).
+    """
+    side = path.parent / 'provenance.json'
+    entry = json.loads(side.read_text())['files'].get(path.name) if side.exists() else None
+    if entry is None:
+        raise ValueError(f'{path}: missing provenance (git_commit)')
+    if 'excluded' in entry:
+        return entry
+    if not entry.get('git_commit'):
+        raise ValueError(f'{side}: missing git_commit for {path.name}')
+    common = {k: v for k, v in json.loads(side.read_text()).items() if k != 'files'}
+    return {**common, **entry, 'git_status': None}
+
+
 def load_results(results):
     """{experiment id: parsed report}; ValueError on dirty/missing provenance or duplicate id."""
     found = {}
     for path in sorted(Path(results).rglob('*.json')):
+        if path.name == 'provenance.json':
+            continue
         data = json.loads(path.read_text())
         name = data.get('experiment') or (path.parent.name if path.name == 'report.json'
                                           else path.stem)
         if 'provenance' not in data and 'clips' in data:
             data['provenance'] = clip_provenance(data, path)
-        check_provenance(data.get('provenance'), path)
+        if 'provenance' in data:
+            check_provenance(data['provenance'], path)
+        else:
+            side = sidecar_provenance(path)
+            if 'excluded' in side:
+                continue
+            name, data['provenance'] = side.get('experiment', name), side
         if name in found:
             raise ValueError(f'two result files for experiment {name!r}: {path}')
         found[name] = data
@@ -322,8 +348,9 @@ def provenance_table(res):
     rows = []
     for exp, r in sorted(res.items()):
         m = re.match(r'ffmpeg(?: version)? (\S+)', r['provenance'].get('ffmpeg') or '')
-        rows.append([exp, r['provenance']['git_commit'][:8], m[1] if m else 'not recorded'])
-    return table(['Experiment', 'Commit', 'FFmpeg'], rows)
+        status = 'clean' if r['provenance']['git_status'] == '' else 'not recorded'
+        rows.append([exp, r['provenance']['git_commit'][:8], m[1] if m else 'not recorded', status])
+    return table(['Experiment', 'Commit', 'FFmpeg', 'Git status'], rows)
 
 
 def crop_reports(res):
@@ -703,6 +730,38 @@ def reencode_check_numbers(res):
     return {'EFiveReencodeClips': str(r['clips']), 'EFiveReencodeIdentical': str(r['identical'])}
 
 
+def mux_numbers(res):
+    """Exact counts, per-mode bytes / share of the snapshot / time ranges, and the probe facts."""
+    exp = 'mux-showcase'
+    if exp not in res:
+        return {}
+    r = res[exp]
+    probe = r.get('rendition', {}).get('probe')
+    if not probe or 'snapshot_bytes_local' not in r:
+        raise ValueError(f'{exp}: missing rendition probe or snapshot_bytes_local')
+    reads = r['reads']
+    n = {'MuxExactAll': str(sum(x['exact'] is True for v in reads.values() for x in v)),
+         'MuxReadsAll': str(sum(len(v) for v in reads.values())),
+         'MuxKeyframeIntervalMin': f"{probe['keyframe_interval_s']['min']:.2f}",
+         'MuxKeyframeIntervalMax': f"{probe['keyframe_interval_s']['max']:.2f}",
+         'MuxBitrateMbps': f"{int(probe['bit_rate']) / 1e6:.2f}",
+         'MuxFps': probe['r_frame_rate'].removesuffix('/1'),
+         'MuxSnapshotMB': mb(r['snapshot_bytes_local'])}
+    per_mode = {len(v) for v in reads.values()}
+    requests = {x['requests'] for v in reads.values() for x in v}
+    if len(per_mode) != 1 or len(requests) != 1:
+        raise ValueError(f'{exp}: modes differ in read count or requests per read')
+    n['MuxReadsPerMode'], n['MuxRequests'] = str(per_mode.pop()), str(requests.pop())
+    for mode, v in reads.items():
+        m, b, s = camel(mode), [x['bytes'] for x in v], [x['seconds'] for x in v]
+        n[f'Mux{m}Exact'] = str(sum(x['exact'] is True for x in v))
+        n[f'Mux{m}MinKB'], n[f'Mux{m}MaxKB'] = kb(min(b)), kb(max(b))
+        n[f'Mux{m}MinPercent'], n[f'Mux{m}MaxPercent'] = (
+            f'{100 * x / r["snapshot_bytes_local"]:.0f}' for x in (min(b), max(b)))
+        n[f'Mux{m}MinSeconds'], n[f'Mux{m}MaxSeconds'] = f'{min(s):.2f}', f'{max(s):.2f}'
+    return n
+
+
 def numbers(res):
     """name -> printed value. Bytes in kB, full media in MB, times in s."""
     n = {}
@@ -775,6 +834,7 @@ def numbers(res):
     n.update(capacity_numbers(res))
     n.update(detectability_numbers(res))
     n.update(reencode_check_numbers(res))
+    n.update(mux_numbers(res))
     return n
 
 

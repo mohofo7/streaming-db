@@ -14,9 +14,9 @@ profile. A denser profile stored \EFourDctVTwoPayloadBitsPerSecond{} against
 CRF~\EFourTestsrcTwoAllExactThroughCrf{} and through a verified PeerTube re-encode, but not reliably on a
 high-detail one. Standard steganalysis detects the default embedding easily; lowering detectability cost goodput
 on loopback, and after a PeerTube re-encode the configurations near chance decoded at most
-\EFivePeertubeNearChancePacketPercentMax\% of their packets. Capacity is low, and the natural-video, YouTube and Mux measurements are still to
+\EFivePeertubeNearChancePacketPercentMax\% of their packets. Capacity is low, and the natural-video and YouTube measurements are still to
 come. Within those limits, standard HLS and MP4 range delivery,
-including the transcoded output of one self-hosted platform, served as the read path of a small
+including the transcoded output of a self-hosted PeerTube instance and of Mux, served as the read path of a small
 read-only database.
 
 \paragraph{Artifact availability.}
@@ -24,7 +24,8 @@ The code, the experiment scripts, the result files and this paper's source are p
 \RepoURL{} under the Apache-2.0 license. Every measured value in the paper is generated from the
 committed result files by one command (\texttt{make -C paper}). The results were produced at
 the commits listed in Table~\ref{tab:provenance}; each result file records its commit, a clean
-working tree, and the Python and FFmpeg versions and command line used. The commits of the
+working tree, and the Python and FFmpeg versions and command line used, except the Mux run,
+whose commit and versions come from the run notes and whose git status was not recorded. The commits of the
 rendition results are on branch \texttt{\RenditionsBranch}, those of the crop and rescale
 results on branch \texttt{\CropBranch}, those of the capacity results on branch
 \texttt{\CapacityBranch}, those of the detectability results on branch \texttt{\DetectBranch},
@@ -33,7 +34,7 @@ the others on branch \texttt{\PaperBranch}.
 
 \begin{table}[t]
   \centering
-  \caption{Commit and FFmpeg version that produced each result file.}
+  \caption{Commit, FFmpeg version and git status that produced each result file. ``Not recorded'': taken from the run notes, not written by the script.}
   \label{tab:provenance}
   \small\input{generated/tables/provenance.tex}
 \end{table}

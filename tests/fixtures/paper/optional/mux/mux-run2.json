@@ -3,15 +3,6 @@
  "cover": "testsrc2 (synthetic)",
  "records": 3,
  "upload_seconds": 2.0,
- "provenance": {
-  "git_commit": "abcdef0123456789abcdef0123456789abcdef01",
-  "git_status": "",
-  "python": "3.13",
-  "ffmpeg": "ffmpeg 6.1.1",
-  "argv": [
-   "x"
-  ]
- },
  "reads": {
   "embedded": [
    {
@@ -91,5 +82,22 @@
     "requests": 4
    }
   ]
+ },
+ "snapshot_bytes_local": 10000,
+ "rendition": {
+  "id": "x:24",
+  "media": "hls",
+  "probe": {
+   "codec_name": "h264",
+   "width": 1280,
+   "height": 720,
+   "r_frame_rate": "24/1",
+   "bit_rate": "2599589",
+   "keyframe_interval_s": {
+    "min": 4.916667,
+    "max": 5.000000000000002
+   },
+   "keyframe_every_second": false
+  }
  }
 }

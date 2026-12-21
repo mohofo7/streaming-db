@@ -26,7 +26,7 @@
 \newcommand{\RepoURL}{\url{https://github.com/mohofo7/streaming-db}}
 
 % TODO owner: framing. The title and abstract are narrowed to what was measured. Broaden to
-% "ordinary video platforms" only once the YouTube and Mux results are in results/.
+% "ordinary video platforms" only once the YouTube result is in results/ too (Mux is in).
 \title{Reading Single Encrypted Records out of Video Pixels\\
 over Standard HLS and MP4 Range Delivery}
 
@@ -49,7 +49,8 @@ locally. On a synthetic cover holding \EOneMaxRecords{} records, a cold lookup w
 index in a sidecar file fetched a median of \EOneHybridHlsMedianKB{}~kB over HLS, about
 \EOneHybridHlsMedianPercent\% of the rendition; with the index stored only in the video it
 fetched \EOneEmbeddedHlsMedianKB{}~kB. On a synthetic cover, records survived H.264, HEVC
-and repeated re-encoding and the transcode of a self-hosted PeerTube instance, but not
+and repeated re-encoding and the transcodes of a self-hosted PeerTube instance and of the
+commercial platform Mux, but not
 cropping and rescaling with the default profile; on a second synthetic cover only
 \PeertubeRenditionsMandelbrotRemuxDctVOneReadSevenTwoZero{} or
 \PeertubeRenditionsMandelbrotLosslessRewrapDctVOneReadSevenTwoZero{} of

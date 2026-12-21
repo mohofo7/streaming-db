@@ -1,0 +1,15 @@
+{
+ "note": "provenance recorded in run notes, not by the script",
+ "python": "3.12.10",
+ "ffmpeg": "ffmpeg 6.1.1",
+ "platform": "owner's Windows PC",
+ "files": {
+  "mux-run2.json": {
+   "experiment": "mux-showcase",
+   "git_commit": "e7512f4"
+  },
+  "mux-run1.json": {
+   "excluded": "negative control: every read failed on a reader host-allowlist bug, fixed before run 2"
+  }
+ }
+}

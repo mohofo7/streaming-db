@@ -13,7 +13,7 @@ downloads only the segments or byte ranges that cover them, decodes those frames
 recovers the record. The data owner runs no server of their own: a host
 that serves the video over HTTP can be enough, provided it keeps a 1280x720 rendition (or, with a second codec
 profile, a 360p or 480p one at sufficient bitrate on our synthetic covers) and the original timeline, as a static file host or a video platform with documented HLS delivery may.
-We tested a static HTTP server and one self-hosted PeerTube instance.
+We tested a static HTTP server, one self-hosted PeerTube instance and, with one synthetic cover, the commercial platform Mux.
 Each record is sealed with AES-256-GCM before it enters the video, so the pixels carry ciphertext.
 
 The paper makes four contributions.

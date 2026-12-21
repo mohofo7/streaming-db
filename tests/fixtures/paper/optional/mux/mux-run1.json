@@ -1,0 +1,103 @@
+{
+ "provider": "mux",
+ "cover": "testsrc2 (synthetic)",
+ "records": 3,
+ "upload_seconds": 2.0,
+ "reads": {
+  "embedded": [
+   {
+    "sku": "s0",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 1.0,
+    "bytes": null,
+    "requests": null
+   },
+   {
+    "sku": "s1",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 2.0,
+    "bytes": null,
+    "requests": null
+   },
+   {
+    "sku": "s2",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 3.0,
+    "bytes": null,
+    "requests": null
+   }
+  ],
+  "external": [
+   {
+    "sku": "s0",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 1.0,
+    "bytes": null,
+    "requests": null
+   },
+   {
+    "sku": "s1",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 2.0,
+    "bytes": null,
+    "requests": null
+   },
+   {
+    "sku": "s2",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 3.0,
+    "bytes": null,
+    "requests": null
+   }
+  ],
+  "hybrid": [
+   {
+    "sku": "s0",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 1.0,
+    "bytes": null,
+    "requests": null
+   },
+   {
+    "sku": "s1",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 2.0,
+    "bytes": null,
+    "requests": null
+   },
+   {
+    "sku": "s2",
+    "exact": false,
+    "error": "MediaError: Cross-origin playlist resources are not supported",
+    "seconds": 3.0,
+    "bytes": null,
+    "requests": null
+   }
+  ]
+ },
+ "snapshot_bytes_local": 10000,
+ "rendition": {
+  "id": "x:24",
+  "media": "hls",
+  "probe": {
+   "codec_name": "h264",
+   "width": 1280,
+   "height": 720,
+   "r_frame_rate": "24/1",
+   "bit_rate": "2599589",
+   "keyframe_interval_s": {
+    "min": 4.916667,
+    "max": 5.000000000000002
+   },
+   "keyframe_every_second": false
+  }
+ }
+}

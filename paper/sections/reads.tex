@@ -84,14 +84,33 @@ showcase then read every record cold in each index mode from PeerTube's 1280x720
 Table~\ref{tab:platform} gives the result. A hybrid-mode lookup fetched a median of
 \PeerTubeHybridMedianKB{}~kB in \PeerTubeHybridMedianRequests{} requests, and an embedded-mode
 lookup \PeerTubeEmbeddedMedianKB{}~kB. The times in the table come from a single run against a
-local container and, like the loopback times, are not used as evidence. The same run on Mux, a
-commercial platform with documented HLS delivery, has not been done yet, and its row reads
-``not measured''.
+local container and, like the loopback times, are not used as evidence.
+
+We ran the same showcase once on Mux, a commercial platform with documented HLS delivery, from
+the data owner's home computer: \MuxRecords{} records on the same kind of synthetic
+\MuxFps{}~fps test-pattern cover (a snapshot of \MuxSnapshotMB{}~MB), uploaded to a free
+account at the default video quality. Mux re-encoded the upload. We ran no frame-hash check on
+it; the evidence is the probe of the 1280x720 rendition, which places keyframes
+\MuxKeyframeIntervalMin{} to \MuxKeyframeIntervalMax{}~s apart (at about
+\MuxBitrateMbps{}~Mbit/s), whereas the uploaded snapshot has a keyframe at the start of every
+one-second window, so the rendition cannot be a stream copy. All \MuxExactAll{} of
+\MuxReadsAll{} cold reads, \MuxReadsPerMode{} per index mode, returned the exact record from
+the live stream, each in \MuxRequests{} requests. A hybrid lookup fetched \MuxHybridMinKB{} to
+\MuxHybridMaxKB{}~kB, about \MuxHybridMaxPercent\% of the snapshot, and an embedded lookup
+\MuxEmbeddedMinKB{} to \MuxEmbeddedMaxKB{}~kB, \MuxEmbeddedMinPercent\% to
+\MuxEmbeddedMaxPercent\%. Reads took \MuxHybridMinSeconds{} to \MuxHybridMaxSeconds{}~s in
+hybrid mode and \MuxEmbeddedMinSeconds{} to \MuxEmbeddedMaxSeconds{}~s in embedded mode. These
+times include transfer over the owner's home connection, so they are not a speed comparison
+with the PeerTube times, which were measured against a local container. An earlier Mux run on
+the same computer read no record because of a reader bug (the reader refused Mux's separate CDN
+hosts), which was fixed before this run; that run is not counted. The Mux run covers one
+synthetic \MuxFps{}~fps cover and Mux's 1280x720 rendition only.
 
 \begin{table}[t]
   \centering
-  \caption{Cold lookups of every record from a platform rendition, per index mode. The PeerTube
-    cover is synthetic. Rows marked ``not measured'' have no result file yet.}
+  \caption{Cold lookups of every record from a platform rendition, per index mode. Both covers
+    are synthetic. The Mux times include transfer over the data owner's home connection and are
+    not comparable with the PeerTube times, measured against a local container.}
   \label{tab:platform}
   \small\begin{adjustbox}{max width=\linewidth}\input{generated/tables/platform-reads.tex}\end{adjustbox}
 \end{table}
