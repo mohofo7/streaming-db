@@ -58,7 +58,7 @@ PROFILES = {
     # reader still decodes an untouched dct-sync-v1 video.
     'dct-sync-v1': Profile('dct-sync-v1', ((2, 3, 3, 2),), REPETITIONS, STRENGTH, 1, sync=True),
     # Rendition-robust: three low/mid pairs on a 640x360 grid, five copies, one codeword.
-    # Readable from 360p, 480p and 720p renditions (paper/results/renditions/).
+    # Readable from 360p, 480p and 720p renditions (docs/renditions.md).
     'dct-rend-v1': Profile('dct-rend-v1', ((1, 2, 2, 1), (2, 3, 3, 2), (1, 3, 3, 1)),
                            5, 32.0, 1, scale=2),
 }

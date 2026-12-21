@@ -1,8 +1,8 @@
 # Detectability trade-off study (experimental)
 
 How visible is the hidden data to standard steganalysis, and what does each step of lower
-detectability cost in robustness and capacity? This is a measurement study for the paper
-(experiment E5), not a feature: the adaptive embedding is **off by default** and nothing in
+detectability cost in robustness and capacity? This is a measurement study, not a
+feature: the adaptive embedding is **off by default** and nothing in
 the store, the writer or the readers uses it.
 
 Scope, as agreed with the project owner:
@@ -64,7 +64,7 @@ and adds one knob at a time:
 | `kt-s4-eighth` | yes | yes | 4 | 1 | 255 |
 
 Fewer bits per frame means a packet spans 2, 4 or 8 one-second slots: that is the capacity
-cost. The results are in `paper/results/e5-detectability.json`.
+cost. `analyse` writes the results as `detectability.json`.
 
 ## Reproduce
 
@@ -75,6 +75,6 @@ Needs `pip install scikit-learn torch` on top of the dev install.
     docker compose -f ci/peertube/docker-compose.yml up -d     # wait for /api/v1/config
     PEERTUBE_URL=http://localhost:9000 PEERTUBE_USERNAME=root PEERTUBE_PASSWORD=ci-root-password \
       python scripts/detectability.py peertube --work /tmp/det
-    python scripts/detectability.py verify --work /tmp/det --output /tmp/e5-peertube-reencode-check.json
+    python scripts/detectability.py verify --work /tmp/det --output /tmp/peertube-reencode-check.json
     python scripts/detectability.py analyse --work /tmp/det --peertube \
-      --cnn-configs v1 kt-s16 kt-s8 kt-s4-quarter --output /tmp/e5-detectability.json
+      --cnn-configs v1 kt-s16 kt-s8 kt-s4-quarter --output /tmp/detectability.json

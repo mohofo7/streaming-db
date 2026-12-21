@@ -38,8 +38,7 @@ covers below, luma PSNR of the marked snapshot against the cover drops from 39.2
 
 ## Measured
 
-Synthetic covers only (FFmpeg `testsrc2` and `mandelbrot`, 20 s, 1280x720, 24 fps); raw data
-and commands in [paper/results/renditions/](../paper/results/renditions/). Each snapshot holds
+Synthetic covers only (FFmpeg `testsrc2` and `mandelbrot`, 20 s, 1280x720, 24 fps). Each snapshot holds
 13 records of 150 bytes. "Records" is a cold read of every record with no sidecar.
 
 Platform-like ladder (bicubic scale, libx264 at a capped bitrate), mandelbrot, records read:
