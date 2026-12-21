@@ -41,6 +41,9 @@ class MuxProvider:
                  clock: Callable[[], float] = time.time):
         self.video_quality = video_quality  # None: the account default
         self.api, self.stream = api.rstrip('/'), stream.rstrip('/')
+        # Measured 2026-12-21: rendition playlists and fMP4 segments come from
+        # manifest-*/chunk-*.edgemv.mux.com, not stream.mux.com. Only Mux's own domain.
+        self.cdn_hosts = ('.mux.com',)
         self.poll_seconds, self.timeout = poll_seconds, timeout
         self.sleep, self.clock = sleep, clock
 
@@ -118,4 +121,5 @@ class MuxProvider:
         # A re-ingest gets a new track ID, so a pinned reader notices it.
         rendition_id = f'{video["id"]}:{video.get("max_frame_rate")}'
         url = f'{self.stream}/{playback}.m3u8?max_resolution=720p'
-        return Rendition(asset.asset_id, rendition_id, url, 'hls', self.clock() + RESOLVE_TTL)
+        return Rendition(asset.asset_id, rendition_id, url, 'hls', self.clock() + RESOLVE_TTL,
+                         hosts=self.cdn_hosts)

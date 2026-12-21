@@ -56,9 +56,18 @@ def luma_filter(codec, width: int, height: int) -> tuple[str, tuple[int, int]]:
     return planes
 
 
+def _host_allowed(host: str | None, hosts: tuple[str, ...]) -> bool:
+    return bool(host) and any(host == h or (h.startswith('.') and host.endswith(h))
+                              for h in hosts)
+
+
 class _BoundedSource:
-    def __init__(self, manifest: str | Path):
+    def __init__(self, manifest: str | Path, hosts: tuple[str, ...] = ()):
+        """``hosts``: extra HTTPS hosts (exact, or ``.suffix``) a platform serves playlists and
+        segments from, e.g. a CDN; default ports only. Everything else must share the
+        manifest's origin."""
         self.manifest = str(manifest)
+        self.hosts = tuple(hosts)
         parsed = urlsplit(self.manifest)
         self.remote = parsed.scheme in ('http', 'https')
         if parsed.scheme and not self.remote:
@@ -75,15 +84,22 @@ class _BoundedSource:
     def begin_read(self):
         self._request_base = len(self.stats.requests)
 
+    def _check_origin(self, location: str):
+        original, target = urlsplit(self.manifest), urlsplit(location)
+        if (original.scheme, original.netloc) == (target.scheme, target.netloc):
+            return
+        if (target.scheme == 'https' and target.netloc == target.hostname
+                and _host_allowed(target.hostname, self.hosts)):
+            return
+        raise MediaError('Cross-origin playlist resources are not supported')
+
     def fetch(self, location: str, limit: int) -> bytes:
         if len(self.stats.requests) - self._request_base >= 64:
             raise MediaError('Per-lookup request budget exceeded')
         self.stats.requests.append(urlsplit(location).path if self.remote else Path(location).name)
         try:
             if self.remote:
-                original, target = urlsplit(self.manifest), urlsplit(location)
-                if (original.scheme, original.netloc) != (target.scheme, target.netloc):
-                    raise MediaError('Cross-origin playlist resources are not supported')
+                self._check_origin(location)
                 opener = build_opener(_NoRedirect())
                 with opener.open(location, timeout=10) as response:
                     if response.status != 200:
@@ -115,9 +131,7 @@ class _BoundedSource:
             raise MediaError('Per-lookup request budget exceeded')
         if not self.remote:
             return self._local_range(location, start, end)
-        original, target = urlsplit(self.manifest), urlsplit(location)
-        if (original.scheme, original.netloc) != (target.scheme, target.netloc):
-            raise MediaError('Cross-origin playlist resources are not supported')
+        self._check_origin(location)
         path = urlsplit(location).path or '/'
         self.stats.requests.append(f'{path} bytes={start}-{end}')
         request = Request(location, headers={
@@ -287,7 +301,7 @@ class HLSSource(_BoundedSource):
                 result = subprocess.run([
                     'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
                     '-protocol_whitelist', 'file,pipe', '-i', str(path), '-an',
-                    '-vf', planes, '-t', '1', '-vsync', '0',
+                    '-vf', planes, '-t', '1', '-fps_mode', 'passthrough',
                     '-frames:v', '60', '-threads', '1',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], capture_output=True, check=True, timeout=20)

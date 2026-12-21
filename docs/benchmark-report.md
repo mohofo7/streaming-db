@@ -27,7 +27,7 @@ FFprobe command. Exit code 0 only when the primary target is met.
 
 All transforms re-encode both the clean cover and the marked baseline with the
 same settings, so quality compares transformed clean against transformed marked.
-Each encode renumbers input frames (`setpts=N/(fps*TB)`, `-vsync passthrough`)
+Each encode renumbers input frames (`setpts=N/(fps*TB)`, `-fps_mode passthrough`)
 so clean and marked outputs keep identical frame counts.
 
 | Case | Settings (exact argv is in `logs/<case>/*.json`) | Container |

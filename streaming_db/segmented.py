@@ -54,8 +54,8 @@ class SegmentedSource(_BoundedSource):
     """Shared windowed reader; subclasses fill `init` and `segments` from a manifest."""
 
     def __init__(self, manifest: str | Path, raw: bytes | None = None,
-                 rendition: int | None = None):
-        super().__init__(manifest)
+                 rendition: int | None = None, hosts: tuple[str, ...] = ()):
+        super().__init__(manifest, hosts)
         self._raw = raw  # the manifest body, when the caller already fetched it
         # Height of the variant/representation to read from a master playlist or MPD.
         self.rendition = HEIGHT if rendition is None else rendition
@@ -177,7 +177,7 @@ class SegmentedSource(_BoundedSource):
                 result = subprocess.run([
                     'ffmpeg', *FFMPEG_LIMITS, '-threads', '1', '-copyts', *container, '-i', str(path),
                     '-an', '-vf', f"select='gte(t,{low:.6f})*lt(t,{high:.6f})',{planes}",
-                    '-vsync', '0', '-frames:v', str(expected), '-threads', '1',
+                    '-fps_mode', 'passthrough', '-frames:v', str(expected), '-threads', '1',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], capture_output=True, check=True, timeout=DECODE_TIMEOUT)
             except (subprocess.SubprocessError, OSError) as exc:

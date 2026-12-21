@@ -126,13 +126,22 @@ measure decoding, not transfer.
 
 ### Mux
 
-Not run yet. It needs a Mux account (free plan), an API token with Video read/write, network
-access to Mux, and approval to upload. Things only the real run can answer:
+**Run 1, 2026-12-21** on the user's Windows PC (Python 3.12.10, FFmpeg 6.1.1), free plan,
+default video quality, synthetic `testsrc2` cover at 24 fps, snapshot 11,484,403 bytes.
+Upload plus processing took 4.2 s. Measured with `--probe`:
 
-- whether Mux's 720p rendition is exactly 1280×720 and keeps the `dct-v1` signal;
-- the segment container, codec and keyframe spacing (`--probe`);
-- whether Mux serves rendition playlists and segments from the same host as
-  `stream.mux.com` without redirects. The bounded reader rejects cross-origin resources and
-  redirects; if Mux needs either, the reader must allow the provider's hosts explicitly.
+- master playlist on `stream.mux.com` lists 1280×720 (`avc1.640020`), 854×480 and 480×270;
+- each rendition playlist is on `manifest-oci-us-ashburn-1-vop1.edgemv.mux.com` with signed,
+  expiring query values; segments are fMP4 (`.m4s` with an init map) on
+  `chunk-oci-us-ashburn-1-vop1.edgemv.mux.com`;
+- H.264 High, 1280×720, yuv420p, 24 fps, about 2.58 Mbit/s, 20.08 s;
+- keyframes at 0.1, 5.02, 10.02, 15.02 and 20.02 s: four 5 s segments and one of 0.083 s.
 
-Failures will be recorded here as measured, not worked around.
+Reads: 0/6 in every mode. Every read, and both mismatched-sidecar checks, stopped with
+`MediaError: Cross-origin playlist resources are not supported` before any segment was
+fetched, because the reader only accepted the manifest's own origin.
+
+Change after run 1: a `Rendition` can name the provider's own CDN hosts (`hosts`), and
+`MuxProvider` names `.mux.com`. Only HTTPS on the default port is accepted for those hosts;
+every other origin and every redirect is still rejected. Whether `dct-v1` survives Mux's
+transcode is not known yet: run 2 will show it.

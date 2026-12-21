@@ -149,6 +149,7 @@ def test_upload_resolve_and_read_every_mode(mux, fake, snapshot):
     rendition = mux.resolve(asset)
     assert rendition.url == f'{fake.base}/pb1.m3u8?max_resolution=720p'
     assert (rendition.media, rendition.rendition_id) == ('hls', 'tr1:4')
+    assert rendition.hosts == ('.mux.com',)
     sidecar = snapshot / 'index.json'
     for mode, side in (('embedded', None), ('external', sidecar), ('hybrid', sidecar)):
         store = ProviderStore(mux, asset, mode=mode, sidecar=side)
