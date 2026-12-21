@@ -61,6 +61,8 @@ class Rendition:
 
     ``url`` is the HLS manifest, MP4 file or dataset ``catalog.json``. Any token must
     sit in the URL path, because relative segment URLs drop the query string.
+    ``hosts`` names the provider's own CDN hosts (exact, or ``.suffix``) that the
+    manifest may point playlists and segments at; the reader rejects any other origin.
     """
     asset_id: str
     rendition_id: str
@@ -68,6 +70,7 @@ class Rendition:
     media: str
     expires_at: float
     seekable: bool = True
+    hosts: tuple[str, ...] = ()
 
 
 class Provider(Protocol):
@@ -146,7 +149,7 @@ class ProviderStore:
         self.rendition_id = rendition.rendition_id
         try:
             store = VideoStore(rendition.url, sidecar=self.sidecar, mode=self.mode,
-                               expected=self.expected)
+                               expected=self.expected, hosts=rendition.hosts)
         except IntegrityError as exc:
             raise (_translate(exc) or exc) from exc
         self.rendition, self._store = rendition, store

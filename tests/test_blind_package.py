@@ -68,7 +68,7 @@ def _decode(path, start_frame=None, frames=None):
     if start_frame is not None:
         vf.append(f'trim=start_frame={start_frame}:end_frame={start_frame + frames}')
     return subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-map', '0:v:0',
-                           '-vf', ','.join(vf), '-vsync', 'passthrough', '-f', 'rawvideo',
+                           '-vf', ','.join(vf), '-fps_mode', 'passthrough', '-f', 'rawvideo',
                            '-pix_fmt', 'yuv420p', 'pipe:1'],
                           check=True, capture_output=True, timeout=60).stdout
 

@@ -126,13 +126,44 @@ measure decoding, not transfer.
 
 ### Mux
 
-Not run yet. It needs a Mux account (free plan), an API token with Video read/write, network
-access to Mux, and approval to upload. Things only the real run can answer:
+**Run 1, 2026-12-21** on the user's Windows PC (Python 3.12.10, FFmpeg 6.1.1), free plan,
+default video quality, synthetic `testsrc2` cover at 24 fps, snapshot 11,484,403 bytes.
+Upload plus processing took 4.2 s. Measured with `--probe`:
 
-- whether Mux's 720p rendition is exactly 1280×720 and keeps the `dct-v1` signal;
-- the segment container, codec and keyframe spacing (`--probe`);
-- whether Mux serves rendition playlists and segments from the same host as
-  `stream.mux.com` without redirects. The bounded reader rejects cross-origin resources and
-  redirects; if Mux needs either, the reader must allow the provider's hosts explicitly.
+- master playlist on `stream.mux.com` lists 1280×720 (`avc1.640020`), 854×480 and 480×270;
+- each rendition playlist is on `manifest-oci-us-ashburn-1-vop1.edgemv.mux.com` with signed,
+  expiring query values; segments are fMP4 (`.m4s` with an init map) on
+  `chunk-oci-us-ashburn-1-vop1.edgemv.mux.com`;
+- H.264 High, 1280×720, yuv420p, 24 fps, about 2.58 Mbit/s, 20.08 s;
+- keyframes at 0.1, 5.02, 10.02, 15.02 and 20.02 s: four 5 s segments and one of 0.083 s.
 
-Failures will be recorded here as measured, not worked around.
+Reads: 0/6 in every mode. Every read, and both mismatched-sidecar checks, stopped with
+`MediaError: Cross-origin playlist resources are not supported` before any segment was
+fetched, because the reader only accepted the manifest's own origin.
+
+Change after run 1: a `Rendition` can name the provider's own CDN hosts (`hosts`), and
+`MuxProvider` names `.mux.com`. Only HTTPS on the default port is accepted for those hosts;
+every other origin and every redirect is still rejected.
+
+**Run 2, 2026-12-21 19:25 UTC**, same PC and settings, commit `e7512f4`, a fresh upload
+(each run uses a new AES-256-GCM key). Snapshot 11,480,831 bytes; upload plus processing
+6.0 s. Probe: H.264 High, 1280×720, yuv420p, 24 fps, about 2.60 Mbit/s, keyframes every
+4.92–5.0 s, fMP4 segments on `chunk-*.edgemv.mux.com`, the same as run 1.
+
+| Mode | Exact | Bytes per cold read | Requests | Time |
+| --- | --- | --- | --- | --- |
+| embedded | 6/6 | 3,260,378–3,276,976 | 4 | 3.33–5.41 s |
+| external (local sidecar) | 6/6 | 1,633,994–1,650,634 | 4 | 1.75–2.00 s |
+| hybrid (local sidecar) | 6/6 | 1,633,994–1,650,619 | 4 | 1.78–2.11 s |
+
+Every record survived Mux's transcode and was read back exactly from the live stream,
+fetching about 14–29% of the snapshot's size per cold read. Requests: the master playlist
+on `stream.mux.com`, then the fMP4 init segment and one data segment (two for `embedded`,
+which reads the index window first) from Mux's CDN; `external`/`hybrid` also read the local
+sidecar. Times include transfer over the user's home connection.
+
+Mismatched sidecar: `external` failed with `IntegrityError: Record identity mismatch`
+(1,629,721 bytes, 4 requests); `hybrid` fell back to the embedded index and returned the
+exact record (3,277,288 bytes, 5 requests, 4.09 s).
+
+Raw results: `paper/results/mux/mux-2026-12-21-run1.json` and `mux-2026-12-21-run2.json`.

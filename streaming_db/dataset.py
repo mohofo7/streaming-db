@@ -329,7 +329,7 @@ class Dataset:
                 catalog_url = urljoin(base, 'catalog.json')
             catalog = _read_catalog(catalog_url)
             return cls(base, catalog, remote_base=base)
-        if parsed.scheme:
+        if len(parsed.scheme) > 1:  # one letter: a Windows drive
             raise CatalogError('Dataset path must be local or HTTP(S)')
         folder = Path(location).absolute()
         if not folder.is_dir():

@@ -58,7 +58,8 @@ Media:
 
 ## Bounds
 
-- Same origin as the manifest for every playlist, segment and range; no redirects.
+- Same origin as the manifest for every playlist, segment and range, except HTTPS hosts the
+  provider names in `Rendition.hosts` (Mux: `.mux.com`); no redirects.
 - Manifest ≤ 128 KiB, segment ≤ 8 MiB, one window's segments ≤ 16 MiB, ≤ 600 packets probed per
   window, ≤ 64 requests per lookup, 60 s decode timeout.
 - Byte ranges must come back as a single HTTP 206 with a matching `Content-Range` and a stable
