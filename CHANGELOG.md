@@ -13,6 +13,9 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- `PeerTubeProvider(lossless_upload=True)` and `as_mp4(..., lossless=True)` upload a lossless
+  re-encode, so PeerTube cannot stream-copy it. The PeerTube CI job uses it and checks that no
+  served frame is identical to the snapshot (`examples/showcase/run.py --probe --lossless-upload`).
 - Lower renditions: `encode(..., renditions=(360, 480, 720))`, `Dataset.create(renditions=)`
   and `streaming-db encode --renditions 360,480,720` pick the new `dct-rend-v1` codec profile
   (8x8 DCT on a 640x360 grid, same payload per window as dct-v1). Readers take the rendition

@@ -1,7 +1,9 @@
 """PeerTube adapter: upload a snapshot to a (self-hosted) instance, read its HLS rendition.
 
 PeerTube is open source (AGPL) and runs in Docker, so CI can stand up a real platform
-that re-encodes every upload with its own x264 profile and serves HLS (fMP4, byte ranges).
+that re-encodes uploads with its own x264 profile and serves HLS (fMP4, byte ranges). It
+stream-copies an upload that passes its quick-transcode check; ``lossless_upload=True`` forces
+its encoder.
 Uses only the documented REST API (``/api/v1``). Credentials come from
 ``$PEERTUBE_USERNAME`` / ``$PEERTUBE_PASSWORD`` on every upload and never appear in a
 message. Reads use public videos, so ``resolve`` needs no credentials.
@@ -31,7 +33,8 @@ class PeerTubeProvider:
 
     def __init__(self, url: str | None = None, poll_seconds: float = 2.0,
                  timeout: float = 900.0, sleep: Callable[[float], None] = time.sleep,
-                 clock: Callable[[], float] = time.time, height: int = 720):
+                 clock: Callable[[], float] = time.time, height: int = 720,
+                 lossless_upload: bool = False):
         url = url or os.environ.get(URL_ENV)
         if not url:
             raise ProviderError(f'Pass url= or set ${URL_ENV}')
@@ -39,6 +42,9 @@ class PeerTubeProvider:
         self.poll_seconds, self.timeout = poll_seconds, timeout
         self.sleep, self.clock = sleep, clock
         self.height = height  # rendition to resolve; below 720 needs dct-rend-v1 data
+        # PeerTube stream-copies an upload its quick-transcode check accepts; a lossless
+        # upload never passes that check, so the served rendition is PeerTube's own encode.
+        self.lossless_upload = lossless_upload
 
     def _call(self, method: str, path: str, data: bytes | None = None,
               headers: dict | None = None, auth_step: bool = False) -> dict:
@@ -72,7 +78,7 @@ class PeerTubeProvider:
         as a public video, then wait until PeerTube has transcoded and published it."""
         auth = {'Authorization': f'Bearer {self._token()}'}
         channel = self._call('GET', '/api/v1/users/me', headers=auth)['videoChannels'][0]['id']
-        with as_mp4(path) as video:
+        with as_mp4(path, lossless=self.lossless_upload) as video:
             boundary = secrets.token_hex(16)
             fields = {'channelId': str(channel), 'name': f'streaming-db {video.stem}',
                       'privacy': '1'}  # 1 = public
