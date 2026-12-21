@@ -32,9 +32,8 @@ Readers older than this change cannot read `dct-v2` videos.
 ## Measurements
 
 All numbers are from `scripts/capacity_sweep.py` at commit `2514d5c` (clean tree), FFmpeg
-6.1.1, run 2026-12-17 in the cloud sandbox (PeerTube re-run: commit `3d61045`). Raw JSON:
-`capacity-bits.json`, `capacity-records.json`, `capacity-peertube.json` (handed to the
-paper; see `paper/results/` once added).
+6.1.1, run 2026-12-17 in the cloud sandbox (PeerTube re-run: commit `3d61045`). The sweep
+writes `capacity-bits.json`, `capacity-records.json` and `capacity-peertube.json`.
 **All covers are synthetic** (FFmpeg `testsrc2` and `mandelbrot`, 1280x720). The licensed
 natural corpus was not reachable from the sandbox.
 

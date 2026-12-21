@@ -1,11 +1,11 @@
-"""Detectability trade-off study (paper experiment E5).
+"""Detectability trade-off study (experimental).
 
 Can standard steganalysis tell marked frames from clean ones, and what does each step of
 lower detectability cost in robustness and capacity?
 
     python scripts/detectability.py build    --work /tmp/det       # covers, clean + marked MP4s
     python scripts/detectability.py peertube --work /tmp/det       # optional: PeerTube re-encode
-    python scripts/detectability.py analyse  --work /tmp/det --output e5-detectability.json
+    python scripts/detectability.py analyse  --work /tmp/det --output detectability.json
 
 Covers are synthetic FFmpeg sources (labelled synthetic). Clean and marked clips of one cover
 go through the identical x264 encode (CRF 18, as ``encode_media``), so a detector cannot
@@ -394,7 +394,7 @@ def cmd_verify(args):
             clips[f'{cover}/{clip}'] = {
                 'identical_frames': decoded_md5(folder / f'{clip}.mp4')
                 == decoded_md5(folder / f'peertube-{clip}.mp4')}
-    report = {'experiment': 'e5-peertube-reencode-check', 'provenance': provenance(),
+    report = {'experiment': 'peertube-reencode-check', 'provenance': provenance(),
               'what': 'decoded-frame MD5 of each PeerTube 720p HLS clip vs its loopback clip',
               'clips': len(clips), 'identical': sum(c['identical_frames'] for c in clips.values()),
               'per_clip': clips}
@@ -409,7 +409,7 @@ def cmd_analyse(args):
     import torch
     libraries = {'numpy': np.__version__, 'scikit-learn': sklearn.__version__,
                  'torch': torch.__version__}
-    report = {'experiment': 'e5-detectability', 'provenance': provenance() | {'libraries': libraries},
+    report = {'experiment': 'detectability', 'provenance': provenance() | {'libraries': libraries},
               'cover': f'synthetic: {len(COVERS)} FFmpeg lavfi sources, 1280x720, {FPS} fps, '
                        f'{SECONDS} s each (labelled synthetic, not natural video)',
               'covers': COVERS, 'configs': {k: {kk: vv for kk, vv in v.items() if kk != 'key'}

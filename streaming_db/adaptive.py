@@ -1,7 +1,7 @@
 """EXPERIMENTAL low-detectability embedding, off by default.
 
 Nothing in the store, the media writer or the readers uses this module: it exists for the
-detectability trade-off study (``scripts/detectability.py``, paper section "Limits").
+detectability trade-off study (``scripts/detectability.py``, ``docs/detectability.md``).
 Evaluated only on loopback x264 and a self-hosted PeerTube; never tuned against any
 third-party platform. It is not a codec version and has no on-disk signalling yet.
 
