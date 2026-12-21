@@ -154,7 +154,7 @@ def _cut(source, target, start, frames, fps, profile, logs, label, timeout):
     command(['ffmpeg', '-v', 'error', '-nostdin', '-threads', '1', '-protocol_whitelist',
              'file', '-i', str(source), '-map', '0:v:0', '-an', '-sn', '-dn',
              '-map_metadata', '-1', '-map_chapters', '-1', '-vf', window,
-             '-vsync', 'passthrough', '-c:v', 'ffv1', '-level', '3', '-g', '1',
+             '-fps_mode', 'passthrough', '-c:v', 'ffv1', '-level', '3', '-g', '1',
              '-threads', '1', '-pix_fmt', profile['pix_fmt'], '-fflags', '+bitexact',
              '-f', 'matroska', str(target)], logs, label, timeout)
     try:

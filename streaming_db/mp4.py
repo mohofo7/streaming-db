@@ -552,7 +552,7 @@ class MP4Source(_BoundedSource):
                 process = subprocess.Popen([
                     'ffmpeg', '-v', 'error', '-max_alloc', '67108864', '-threads', '1',
                     '-protocol_whitelist', 'file,pipe', '-f', 'h264', '-i', str(path),
-                    '-an', '-vf', planes, '-vsync', '0',
+                    '-an', '-vf', planes, '-fps_mode', 'passthrough',
                     '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
                 ], stdout=subprocess.PIPE, stderr=stderr)
                 frame_bytes = grid_width * grid_height

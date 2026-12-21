@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from streaming_db.media import HLSSource, MediaError, UnsupportedRandomAccess
+from streaming_db.media import HLSSource, MediaError, UnsupportedRandomAccess, _BoundedSource
 from streaming_db.segmented import DASHSource, HLSPlaylistSource
 from streaming_db.store import VideoStore, encode
 from tests.test_mp4 import serve
@@ -188,3 +188,34 @@ def test_v1_one_second_ts_keeps_its_reader(renditions):
     store = VideoStore(snapshot / 'video.m3u8')
     assert type(store.source.inner) is HLSSource
     assert store.get('z') == b'last'
+
+
+@pytest.mark.parametrize('location, ok', [
+    ('https://stream.mux.com/b.m3u8', True),  # same origin
+    ('https://manifest-oci-us-ashburn-1-vop1.edgemv.mux.com/r.m3u8?sig=x', True),
+    ('https://chunk-oci-us-ashburn-1-vop1.edgemv.mux.com/0.m4s', True),
+    ('http://chunk.edgemv.mux.com/0.m4s', False),  # plain HTTP
+    ('https://chunk.edgemv.mux.com:8443/0.m4s', False),  # non-default port
+    ('https://evilmux.com/0.m4s', False),
+    ('https://mux.com.evil.example/0.m4s', False),
+    ('https://user@chunk.mux.com/0.m4s', False),
+])
+def test_provider_hosts_extend_origin_only_for_https(location, ok):
+    source = _BoundedSource('https://stream.mux.com/a.m3u8', hosts=('.mux.com',))
+    if ok:
+        source._check_origin(location)
+    else:
+        with pytest.raises(MediaError, match='Cross-origin'):
+            source._check_origin(location)
+
+
+def test_other_hosts_rejected_without_provider_hosts():
+    with pytest.raises(MediaError, match='Cross-origin'):
+        _BoundedSource('https://stream.mux.com/a.m3u8')._check_origin(
+            'https://chunk.edgemv.mux.com/0.m4s')
+
+
+def test_windows_drive_path_is_local_not_a_url():
+    assert not _BoundedSource('C:\\data\\video.m3u8').remote
+    with pytest.raises(UnsupportedRandomAccess):
+        _BoundedSource('ftp://host/video.m3u8')

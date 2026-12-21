@@ -121,7 +121,7 @@ def media_info(path):
 
 def window_diagnostics(path, video, fps_out):
     raw = run(['ffmpeg', '-v', 'error', '-i', path, '-an', '-vf', 'extractplanes=y',
-               '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'])
+               '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'])
     frames = np.frombuffer(raw, np.uint8).reshape(-1, HEIGHT, WIDTH)
     results = {}
     for slot, p in video['packets'].items():
@@ -205,7 +205,7 @@ def first_window_bits(path):
     """Codeword sampled from second 0, or None if the file is not a decodable 720p video."""
     try:
         raw = run(['ffmpeg', '-v', 'error', '-i', path, '-an', '-t', '1', '-vf', 'extractplanes=y',
-                   '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'], timeout=120)
+                   '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'], timeout=120)
         frames = np.frombuffer(raw, np.uint8).reshape(-1, HEIGHT, WIDTH)
         return np.unpackbits(np.frombuffer(sample_codeword(frames[:60])[0], np.uint8))
     except (subprocess.SubprocessError, ValueError):

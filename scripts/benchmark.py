@@ -4,12 +4,16 @@ import argparse
 import hashlib
 import json
 import platform
-import resource
 import subprocess
 import sys
 import time
 from dataclasses import asdict, replace
 from pathlib import Path
+
+try:
+    import resource  # Unix only; peak RSS is left out elsewhere
+except ImportError:
+    resource = None
 
 import numpy as np
 
@@ -255,7 +259,7 @@ def encode_output(source_args, output, settings, logs, label, timeout, input_fps
             '-protocol_whitelist', 'file,pipe,crypto,data', *source_args, '-map', '0:v:0',
             '-an', '-c:v', settings['encoder'], '-crf', settings['crf'], '-threads', '2',
             '-g', str(settings['fps']), *settings['extra'], '-pix_fmt', 'yuv420p',
-            '-vsync', 'passthrough', '-vf', ','.join(filters)]
+            '-fps_mode', 'passthrough', '-vf', ','.join(filters)]
     if settings['container'] == 'hls':
         media = output / 'video.m3u8'
         argv += ['-f', 'hls', '-hls_time', '1', '-hls_playlist_type', 'vod',
@@ -321,7 +325,7 @@ def diagnostics(media, layout, logs, timeout, checkpoint, codec=None):
                 result.update(status='unsupported', reason=NATIVE_PROFILE_REASON)
                 continue
             raw = command(['ffmpeg', '-v', 'error', '-threads', '1', *input_args, '-an',
-                           *planes, '-t', '1', '-vsync', '0', '-frames:v', '60',
+                           *planes, '-t', '1', '-fps_mode', 'passthrough', '-frames:v', '60',
                            '-threads', '1', '-f', 'rawvideo', '-pix_fmt', codec.pix_fmt,
                            'pipe:1'], logs, f'window-{slot}-decode', timeout)
             frames = np.frombuffer(raw, np.uint8).reshape(
@@ -450,7 +454,8 @@ def run(cover, output, cases=None, timeout=300, attribution='Local caller-suppli
                 result['packets'] = value
                 save_json(report_path, report)
             diagnostics(marked, layout, logs, timeout, checkpoint, codec)
-            report['peak_rss_kib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            if resource:
+                report['peak_rss_kib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             if all(p.get('reason') == NATIVE_PROFILE_REASON for p in result['packets'].values()):
                 result['case_reason'] = 'outside native 1280x720 profile'
             statuses = [p['status'] for p in result['packets'].values()]

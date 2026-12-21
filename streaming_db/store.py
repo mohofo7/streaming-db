@@ -59,17 +59,18 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
 
 
 def open_source(manifest: str | Path, profile: str | None = None,
-                rendition: int | None = None):
+                rendition: int | None = None, hosts: tuple[str, ...] = ()):
     """Pick the transport by manifest kind; v1 one-second TS HLS keeps its exact reader.
 
     `rendition` is the height to pick from a master playlist or MPD (default 720);
-    `profile` fixes the codec profile, None detects it from the first decodable window.
+    `profile` fixes the codec profile, None detects it from the first decodable window;
+    `hosts` are extra HTTPS hosts a platform serves playlists and segments from.
     """
     path = urlsplit(str(manifest)).path
     if path.endswith('.mp4'):
         return ProfiledSource(MP4Source(manifest), profile)
     if path.endswith('.mpd'):
-        return ProfiledSource(DASHSource(manifest, rendition=rendition), profile)
+        return ProfiledSource(DASHSource(manifest, rendition=rendition, hosts=hosts), profile)
     reader = _BoundedSource(manifest)
     raw = reader.fetch(reader.manifest, MAX_MANIFEST_BYTES)
     try:
@@ -77,7 +78,7 @@ def open_source(manifest: str | Path, profile: str | None = None,
     except UnsupportedRandomAccess:
         if not raw.startswith(b'#EXTM3U'):
             raise
-        source = HLSPlaylistSource(manifest, raw, rendition=rendition)
+        source = HLSPlaylistSource(manifest, raw, rendition=rendition, hosts=hosts)
     source.stats = reader.stats  # keeps the single manifest request in the accounting
     return ProfiledSource(source, profile)
 
@@ -89,10 +90,11 @@ class ExpectedIdentityMismatch(IntegrityError):
 class VideoStore:
     def __init__(self, manifest: str | Path, sidecar: str | Path | None = None,
                  mode: str = 'hybrid', expected: tuple[bytes, bytes] | None = None,
-                 rendition: int | None = None, profile: str | None = None):
+                 rendition: int | None = None, profile: str | None = None,
+                 hosts: tuple[str, ...] = ()):
         if mode not in MODES:
             raise ValueError('Unknown read mode')
-        self.source = open_source(manifest, profile, rendition)
+        self.source = open_source(manifest, profile, rendition, hosts)
         self.sidecar, self.mode = sidecar, mode
         self.expected = expected
 

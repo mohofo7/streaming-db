@@ -100,7 +100,7 @@ def window_errors(manifest, width, height, codec, truth, fps, upscale):
         chain, _ = luma_filter(codec, width, height)
     grid_w, grid_h = codec.base
     raw = run(['ffmpeg', '-v', 'error', '-i', manifest, '-an', '-vf', chain,
-               '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'])
+               '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'])
     frames = np.frombuffer(raw, np.uint8).reshape(-1, grid_h, grid_w)
     rows = []
     for slot, codeword in truth.items():
