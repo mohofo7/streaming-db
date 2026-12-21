@@ -166,5 +166,4 @@ Mismatched sidecar: `external` failed with `IntegrityError: Record identity mism
 (1,629,721 bytes, 4 requests); `hybrid` fell back to the embedded index and returned the
 exact record (3,277,288 bytes, 5 requests, 4.09 s).
 
-Raw results: `results/mux-2026-12-21.json` (run 1) and `results/mux-2026-12-21-run2.json`
-(run 2) on the machine that ran them; not committed.
+Raw results: `paper/results/mux/mux-2026-12-21-run1.json` and `mux-2026-12-21-run2.json`.
