@@ -170,11 +170,12 @@ More: [benchmark report](https://github.com/mohofo7/streaming-db/blob/main/docs/
 
 ## Releasing
 
-The repository has no license file yet, so the code is not licensed for reuse and the
-first PyPI release waits until one is chosen.
-
 Bump `version` in `pyproject.toml`, move the `CHANGELOG.md` entry out of "unreleased", and
 push a tag `vX.Y.Z`. The `Release` workflow builds, checks the tag against the version,
 runs the quick start from the wheel and publishes to PyPI through
 [trusted publishing](https://docs.pypi.org/trusted-publishers/) (PyPI publisher: this
 repository, workflow `release.yml`, environment `pypi`).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

@@ -6,7 +6,7 @@ or the on-video format.
 
 ## [0.2.0] - unreleased
 
-Not published yet: the project has no license, and the release waits until one is chosen.
+Licensed under Apache-2.0. Not published to PyPI yet.
 
 First release meant for PyPI. streaming-db is now a typed Python ORM whose records live in
 video pixels and are read back from a stream.
