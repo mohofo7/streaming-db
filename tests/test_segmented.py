@@ -213,3 +213,9 @@ def test_other_hosts_rejected_without_provider_hosts():
     with pytest.raises(MediaError, match='Cross-origin'):
         _BoundedSource('https://stream.mux.com/a.m3u8')._check_origin(
             'https://chunk.edgemv.mux.com/0.m4s')
+
+
+def test_windows_drive_path_is_local_not_a_url():
+    assert not _BoundedSource('C:\\data\\video.m3u8').remote
+    with pytest.raises(UnsupportedRandomAccess):
+        _BoundedSource('ftp://host/video.m3u8')

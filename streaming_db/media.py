@@ -70,7 +70,8 @@ class _BoundedSource:
         self.hosts = tuple(hosts)
         parsed = urlsplit(self.manifest)
         self.remote = parsed.scheme in ('http', 'https')
-        if parsed.scheme and not self.remote:
+        # A one-letter scheme is a Windows drive (C:\...), not a URL.
+        if len(parsed.scheme) > 1 and not self.remote:
             raise UnsupportedRandomAccess('Only local paths or HTTP(S) HLS VOD are supported')
         if self.remote and (not parsed.hostname or parsed.username or parsed.password):
             raise MediaError('Invalid manifest URL')
