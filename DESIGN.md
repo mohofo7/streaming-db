@@ -14,7 +14,7 @@ colors:
 typography:
   display:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
-    fontSize: "clamp(3.5rem, 8.4vw, 8.5rem)"
+    fontSize: "clamp(3.5rem, 5.4vw, 5rem)"
     fontWeight: 800
     lineHeight: 0.86
     letterSpacing: "-0.04em"
@@ -127,7 +127,7 @@ The world refuses the dark neon "hacker matrix" page that steganography demos us
 
 **Key Characteristics:**
 - Paper, ink and one ultramarine field; no second accent.
-- 12-column asymmetric grid, 5/7 split in the hero, 7/5 in section heads and the cost grid.
+- 12-column asymmetric grid, 5/7 split in the hero and the cost grid, 7/5 in section heads.
 - Archivo at weight 800 (hero) and 700 (sections) with negative tracking for headlines; JetBrains Mono only for machine material.
 - The 8px block lattice drawn at 1:1 over the ultramarine field behind the videos.
 - 2px rules for every division; zero radius, zero shadow.
@@ -149,7 +149,7 @@ A three-color poster palette: paper, ink, and a saturated ultramarine used as a 
 - **Fault Tint** (#ffd1d1): the failed-verdict text on the field; the only error color.
 
 ### Named Rules
-**The One Field Rule.** Ultramarine is a field, never a sprinkle: it fills whole grid regions or marks the data-carrying side of a comparison. A button, link or border tinted ultramarine on paper as decoration is off-system.
+**The One Field Rule.** Ultramarine is a field, never a sprinkle: it fills whole grid regions or marks the data-carrying side of a comparison. A button, link or border tinted ultramarine on paper as decoration is off-system. The one exception is the bar's main action after the hero.
 
 **The Inversion Rule.** States invert rather than tint: on the field, selected becomes white with ultramarine text; on ink, hover becomes paper with ink text. No opacity fades, no lighter-shade hovers.
 
@@ -159,7 +159,7 @@ A three-color poster palette: paper, ink, and a saturated ultramarine used as a 
 **Mono Font:** JetBrains Mono (self-hosted), falling back to ui-monospace and Menlo, always with tabular numerals.
 
 ### Hierarchy
-- **Display** (800, clamp(3.5rem, 8.4vw, 8.5rem), line-height 0.86, -0.04em, word-spacing 0.12em): the hero headline only; 3rem below 600px.
+- **Display** (800, clamp(3.5rem, 5.4vw, 5rem), line-height 0.86, -0.04em, word-spacing 0.12em): the hero headline only; 3rem below 600px.
 - **Headline** (700, clamp(2.5rem, 6vw, 5.5rem), 0.92, -0.04em, word-spacing 0.12em): one per section, followed by a 48px gap.
 - **Title** (600, clamp(1.25rem, 2.2vw, 1.75rem), -0.02em): the action bar; picker keys run the same idea at 600 up to 2rem.
 - **Body** (400, 18px, 1.5): running text; the lede steps up to 1.25rem at a 34ch measure, captions and notes step down to 0.875–0.9375rem.
@@ -172,7 +172,7 @@ A three-color poster palette: paper, ink, and a saturated ultramarine used as a 
 
 ## Layout
 
-A 12-column CSS grid (`repeat(12, 1fr)`) with hard asymmetric splits: hero copy 1/6 against compare 6/13; Read head 1/8 against intro 8/13; cost delta 1/8 against figures and whole-frame 8/13; HTTP reads 1/5 against table 5/13. Sections run full-bleed with 32px side padding and 96px vertical padding (Read ends at 80px), each closed by a 2px ink rule. The sticky bar is paper with a 2px bottom rule.
+A 12-column CSS grid (`repeat(12, 1fr)`) with hard asymmetric splits: hero copy 1/6 against compare 6/13; Read head 1/8 against intro 8/13; cost images 1/6 against the figures and HTTP reads 6/13. Content stops at 1200px (`--page`) while fields run full-bleed; sections have at least 32px side padding (`--gutter`) and 96px vertical padding (Read ends at 80px), each closed by a 2px ink rule. The sticky bar is paper with a 2px bottom rule. Its last link, "Read a record", is the main action: plain over the hero, a filled ultramarine button once the hero has scrolled past.
 
 Breakpoints: at 960px every split collapses to one column, the picker and pipeline go to two columns, steps stack with their own rules, and section padding drops to 64px by 24px. At 600px the pipeline goes to one column, the display size fixes at 3rem, and the bar keeps only its last link.
 

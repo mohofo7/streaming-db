@@ -154,3 +154,8 @@ drawBits(new Float32Array(2040));
 new IntersectionObserver((entries, obs) => {
   if (entries.some((e) => e.isIntersecting)) { obs.disconnect(); if (!busy) document.querySelector('.pick')?.click(); }
 }, { threshold: 0.35 }).observe($('read'));
+
+// The header's main action turns into a filled button once the hero has scrolled past.
+const bar = document.querySelector('.bar');
+new IntersectionObserver(([e]) => bar.toggleAttribute('data-past', !e.isIntersecting), { rootMargin: '-66px 0px 0px 0px' })
+  .observe(document.querySelector('.hero'));
