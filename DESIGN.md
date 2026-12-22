@@ -15,19 +15,19 @@ typography:
   display:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(3.5rem, 8.4vw, 8.5rem)"
-    fontWeight: 900
+    fontWeight: 800
     lineHeight: 0.86
     letterSpacing: "-0.04em"
   headline:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(2.5rem, 6vw, 5.5rem)"
-    fontWeight: 900
+    fontWeight: 700
     lineHeight: 0.92
     letterSpacing: "-0.04em"
   title:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(1.25rem, 2.2vw, 1.75rem)"
-    fontWeight: 800
+    fontWeight: 600
     lineHeight: 1.1
     letterSpacing: "-0.02em"
   body:
@@ -39,13 +39,13 @@ typography:
   label:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: "0.8125rem"
-    fontWeight: 800
+    fontWeight: 500
     lineHeight: 1.5
     letterSpacing: "0.06em"
   figure:
     fontFamily: "JetBrains Mono, ui-monospace, Menlo, monospace"
     fontSize: "clamp(1.25rem, 2.2vw, 2rem)"
-    fontWeight: 700
+    fontWeight: 500
     lineHeight: 1.1
     letterSpacing: "0em"
     fontFeature: "tnum"
@@ -128,7 +128,7 @@ The world refuses the dark neon "hacker matrix" page that steganography demos us
 **Key Characteristics:**
 - Paper, ink and one ultramarine field; no second accent.
 - 12-column asymmetric grid, 5/7 split in the hero, 7/5 in section heads and the cost grid.
-- Archivo at weight 900 with negative tracking for headlines; JetBrains Mono only for machine material.
+- Archivo at weight 800 (hero) and 700 (sections) with negative tracking for headlines; JetBrains Mono only for machine material.
 - The 8px block lattice drawn at 1:1 over the ultramarine field behind the videos.
 - 2px rules for every division; zero radius, zero shadow.
 
@@ -155,16 +155,16 @@ A three-color poster palette: paper, ink, and a saturated ultramarine used as a 
 
 ## Typography
 
-**Display and Body Font:** Archivo (variable 100–900, self-hosted woff2), falling back to Helvetica Neue and Arial. A neutral grotesk set at the extremes: 900 for headlines, 400 for running text, 800 for labels.
+**Display and Body Font:** Archivo (variable 100–900, self-hosted woff2), falling back to Helvetica Neue and Arial. A neutral grotesk whose weight falls with size: 800 for the hero, 700 for section headlines, 600 for titles and inline bold, 500 for labels and nav, 400 for running text.
 **Mono Font:** JetBrains Mono (self-hosted), falling back to ui-monospace and Menlo, always with tabular numerals.
 
 ### Hierarchy
-- **Display** (900, clamp(3.5rem, 8.4vw, 8.5rem), line-height 0.86, -0.04em, word-spacing 0.12em): the hero headline only; 3rem below 600px.
-- **Headline** (900, clamp(2.5rem, 6vw, 5.5rem), 0.92, -0.04em, word-spacing 0.12em): one per section, followed by a 48px gap.
-- **Title** (800, clamp(1.25rem, 2.2vw, 1.75rem), -0.02em): the action bar; picker keys run the same idea at 900 up to 2rem.
+- **Display** (800, clamp(3.5rem, 8.4vw, 8.5rem), line-height 0.86, -0.04em, word-spacing 0.12em): the hero headline only; 3rem below 600px.
+- **Headline** (700, clamp(2.5rem, 6vw, 5.5rem), 0.92, -0.04em, word-spacing 0.12em): one per section, followed by a 48px gap.
+- **Title** (600, clamp(1.25rem, 2.2vw, 1.75rem), -0.02em): the action bar; picker keys run the same idea at 600 up to 2rem.
 - **Body** (400, 18px, 1.5): running text; the lede steps up to 1.25rem at a 34ch measure, captions and notes step down to 0.875–0.9375rem.
-- **Label** (800, 0.8125rem, uppercase, 0.06em): video tags, table heads, live-measure terms; pipeline step headings use the same style at 0.875rem.
-- **Figure** (mono 700, clamp(1.25rem, 2.2vw, 2rem), 1.1): measured numbers in the cost table and the live strip (up to 2.5rem there).
+- **Label** (500, 0.8125rem, uppercase, 0.06em): video tags, table heads, live-measure terms; pipeline step headings use the same style at 0.875rem.
+- **Figure** (mono 500, clamp(1.25rem, 2.2vw, 2rem), 1.1): measured numbers in the cost table and the live strip (up to 2.5rem there).
 - **Mono** (400, 0.6875–0.9375rem): hex dumps, record headers, record sizes, timecode, shell commands.
 
 ### Named Rules
@@ -196,13 +196,13 @@ Every surface is an unrounded rectangle. Borders are 2px solid (ink on paper, wh
 A full-width ink slab that ends the compare figure: title type left, a 24px down-arrow mask right, 24px padding (16px below 600px). Hover inverts to paper with ink text over 0.4s on the house ease.
 
 ### Play Button
-A small white rectangle on the field with ultramarine 700 text, 8px by 16px padding, min-width 88px, label toggling Pause/Play with `aria-pressed`. Hover goes to paper.
+A small white rectangle on the field with ultramarine 600 text, 8px by 16px padding, min-width 88px, label toggling Pause/Play with `aria-pressed`. Hover goes to paper.
 
 ### Wipe Compare (signature)
 Two stacked videos on an ink stage; the data video is clipped by `clip-path: inset(0 0 0 var(--pos))`. A 3px white handle carries a 40×56px white grip with ultramarine chevrons. Corner tags label each side: ink tag for Original, white tag with ultramarine text for With data. A transparent range input covers the stage for pointer and keyboard; on focus it shows a 3px white inset outline.
 
 ### Record Picker
-A four-column radio group between 2px white rules, cells divided by 2px white verticals. Each cell stacks the key (Archivo 900) over its size and seconds in On-Ultra Dim mono. Hover: deep ultramarine. Checked: white tile, ultramarine text. Disabled shows a progress cursor while a read runs.
+A four-column radio group between 2px white rules, cells divided by 2px white verticals. Each cell stacks the key (Archivo 600) over its size and seconds in On-Ultra Dim mono. Hover: deep ultramarine. Checked: white tile, ultramarine text. Disabled shows a progress cursor while a read runs.
 
 ### Decode Pipeline
 Four unequal columns (1.3 / 1 / 1.1 / 1.2fr) of ultramarine cells with 2px white gaps. Each step has a label heading, pixelated canvases on deep ultramarine, and a dim note. The active step shifts to deep ultramarine over 0.5s. Repaired hex bytes invert to white with ultramarine text; parity bytes get a dim underline.
