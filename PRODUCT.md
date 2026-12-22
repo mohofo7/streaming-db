@@ -24,7 +24,7 @@ The data is in the picture itself: no subtitles, metadata, QR frames or side cha
 
 - Proof of concept, not a production database. Imperceptibility is a goal, not a guarantee: luma SSIM drops measurably.
 - v1 profile: 1280×720, integer fps, one packet (255-byte RS codeword) per second of video.
-- Real YouTube and Mux runs are not done yet; never imply they are.
+- The YouTube survival test is not done yet; never imply it is. Mux has one real run (2026-12-21, synthetic cover, 24 fps): 18/18 reads exact (docs/showcase.md).
 
 ## Evidence on Hand
 
