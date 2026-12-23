@@ -8,6 +8,8 @@ or the on-video format.
 
 ### Added
 
+- YouTube survival results (`docs/youtube-results.md`): all 5 test videos that YouTube Studio
+  returned at 720p decoded exactly with `dct-v1`. A sixth came back at 360p only and is untested.
 - Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.
   `showcase/build_mux.py` builds and uploads that video.
 - Detailed covers: `encode(..., robust=True)`, `Dataset.create(robust=True)` and

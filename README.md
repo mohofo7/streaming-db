@@ -126,9 +126,12 @@ Only measured numbers are listed here. Each links to the run that produced it.
 - **Overhead.** On a *Big Buck Bunny* excerpt, marked media was about 24% larger than the same
   clip encoded without data. ([docs/key-value.md](https://github.com/mohofo7/streaming-db/blob/main/docs/key-value.md#initial-measurement-not-a-service-guarantee))
 
-**YouTube: pending.** The survival kit is ready ([docs/youtube-results.md](https://github.com/mohofo7/streaming-db/blob/main/docs/youtube-results.md)),
-and results will be added after the test videos are uploaded and downloaded from YouTube
-Studio. YouTube offers no permitted way to stream a video's bytes to a third-party reader,
+**YouTube: data survives the Studio download.** Five generated test videos uploaded to YouTube
+and downloaded back from YouTube Studio (1280×720 H.264, about 3.1 Mb/s) all decoded exactly:
+every window and every record, in external and embedded reads, with at most 2 raw bit errors
+per 2,040-bit window. A 60 fps upload came back at 30 fps and still decoded. A sixth video
+came back at 360p only and is untested. ([docs/youtube-results.md](https://github.com/mohofo7/streaming-db/blob/main/docs/youtube-results.md))
+YouTube offers no permitted way to stream a video's bytes to a third-party reader,
 so YouTube is a survival test, and streaming reads use platforms with documented HLS/DASH
 access (Mux, PeerTube).
 

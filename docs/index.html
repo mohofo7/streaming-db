@@ -276,7 +276,7 @@ streaming-db get https://example.org/snapshot/video.mp4 id:42 --mode external</c
         <tr><td>Half resolution (640×360)</td><td>—</td><td class="bad">Fail</td><td>Unsupported</td></tr>
         <tr><td>Crop 16 px + rescale</td><td>0/10 packets (~50% bits wrong)</td><td class="bad">Fail</td><td>Fails</td></tr>
         <tr><td>PeerTube re-encode (self-hosted, CI), 24/30/60 fps</td><td colspan="2">54/54 ORM reads exact, all 3 modes</td><td>Supported</td></tr>
-        <tr><td>YouTube transcode</td><td colspan="2">Kit ready, results pending</td><td>Pending</td></tr>
+        <tr><td>YouTube Studio 720p download, 24/30/60 fps</td><td colspan="2">5/5 videos exact: every window and record, max 2 bit errors per window</td><td>Supported</td></tr>
       </tbody>
     </table></div>
     <p class="note">On the natural clips, whole-clip SSIM stayed at 0.955–0.965 and PSNR at 38.6–41.6 dB; marked media was
@@ -363,7 +363,7 @@ python scripts/benchmark.py --cover cover.mp4 \
 <section id="limits">
   <div class="wrap">
     <h2>What it is, and what it isn't yet</h2>
-    <p class="sub">Alpha. Reads through a re-encoding video platform work in CI (self-hosted PeerTube), and one run on Mux read 18 of 18 records exactly. YouTube results are pending.</p>
+    <p class="sub">Alpha. Reads through a re-encoding video platform work in CI (self-hosted PeerTube), one run on Mux read 18 of 18 records exactly, and all 5 videos downloaded back from YouTube Studio at 720p decoded exactly.</p>
     <div class="grid2">
       <div class="card"><h3 class="ok">Works today</h3><ul>
         <li>Byte-exact key/value reads from 1280×720 H.264 HLS VOD or HTTP MP4</li>
@@ -376,7 +376,7 @@ python scripts/benchmark.py --cover cover.mp4 \
         <li>Keys 1–32 bytes, values 0–4096 bytes, covers 1–600 seconds</li>
       </ul></div>
       <div class="card"><h3 class="bad">Not yet</h3><ul>
-        <li>YouTube survival test pending</li>
+        <li>YouTube: only the Studio download is tested; the player stream cannot be read</li>
         <li>Rescaling and cropping break recovery</li>
         <li>No field indexes, joins or full-text search, and not a production database</li>
         <li>Invisibility is unproven: no human viewing study has been run</li>
