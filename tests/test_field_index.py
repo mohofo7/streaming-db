@@ -2,11 +2,14 @@
 
 import base64
 import json
+import random
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 
+from streaming_db import crypto
 from streaming_db import dataset as dataset_module
 from streaming_db.crypto import hide_key, seal
 from streaming_db.dataset import Dataset
@@ -20,7 +23,6 @@ from streaming_db.model import (
     SchemaVersionMismatch,
     WrongKey,
     _tokens,
-    generate_key,
 )
 from tests.test_browser_library import needs_node, read
 from tests.test_model_types import MemoryBackend
@@ -50,6 +52,18 @@ AT = datetime(2026, 1, 2, 3, 4, 5, 60, tzinfo=timezone.utc)
 RECORDS = [Film(i, 'drama' if i % 5 == 0 else f'genre {i}', 1990 + i if i % 2 else None, i == 3,
                 AT if i == 4 else None, i / 2) for i in range(10)]
 MODES = [None, False, True]
+RANDOM = random.Random()
+
+
+@pytest.fixture(autouse=True)
+def _same_bytes_every_run(monkeypatch):
+    """One wrong record in 65,536 passes a token by design, which would fail a read count."""
+    RANDOM.seed(1)
+    monkeypatch.setattr(crypto, 'os', SimpleNamespace(urandom=RANDOM.randbytes))
+
+
+def generate_key():
+    return RANDOM.randbytes(32)
 
 
 class IndexedBackend(MemoryBackend):
