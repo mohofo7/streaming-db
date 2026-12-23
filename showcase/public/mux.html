@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>streaming-db: a database streaming from Mux</title>
+<meta name="description" content="A video plays from Mux, and your browser reads eight database records out of its frames while it plays.">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="mux.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="index.html"><img src="mark.svg" alt="" width="32" height="32">streaming-db</a>
+  <nav aria-label="Primary">
+    <a href="index.html#run">Run it</a>
+    <a href="https://github.com/mohofo7/streaming-db">GitHub</a>
+    <a href="index.html">How it works</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Eight records, streaming from Mux.</h1>
+      <div>
+        <p class="lede">This video is hosted on <a href="https://www.mux.com">Mux</a>, which re-encoded it. The planets’ data is inside its pixels. Press play, and your browser reads each record as its second goes by.</p>
+        <p class="fine">Nothing is prepared in advance: this page has the video’s ID, the decoder and the names of the fields. The index and the records come out of the frames.</p>
+      </div>
+    </div>
+    <figure class="compare" aria-label="The video, streamed from Mux">
+      <div class="stage framed"><video id="video" muted playsinline crossorigin="anonymous"></video></div>
+      <ol class="slots" id="slots" aria-label="What each second of the video holds"></ol>
+      <figcaption>
+        <button class="play" id="play" type="button" disabled>Play</button>
+        <span id="status" class="status" role="status">Loading.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="read" id="read" aria-labelledby="read-title">
+    <div class="read-head">
+      <h2 id="read-title">Read from the stream.</h2>
+      <p>One second of video holds one packet. The first five hold an index, which says where each record is. A record is shown only after its SHA-256 matches that index.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="records">
+        <thead><tr><th scope="col">name</th><th scope="col">radius_km</th><th scope="col">year_days</th><th scope="col">rings</th><th scope="col">Check</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <dl class="live" aria-label="Measured in this browser">
+      <div><dt>Records</dt><dd id="m-records">–</dd></div>
+      <div><dt>Bytes repaired</dt><dd id="m-fixed">–</dd></div>
+      <div><dt>Downloaded</dt><dd id="m-bytes">–</dd></div>
+      <div><dt>Video sent by</dt><dd id="m-host" class="sha">–</dd></div>
+    </dl>
+  </section>
+
+  <section class="run" aria-labelledby="run-title">
+    <h2 id="run-title">The same data in Python.</h2>
+    <pre class="cmd"><code>@dataclass
+class Planet:
+    name: str          # primary key
+    radius_km: float
+    year_days: float
+    rings: bool</code></pre>
+    <p class="fine">Each record is one <code>Planet</code>, written by the streaming-db ORM. The video and the upload are made by <a href="https://github.com/mohofo7/streaming-db/blob/main/showcase/build_mux.py"><code>showcase/build_mux.py</code></a>. Radii are from <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL</a>; years and rings are from the <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html">NASA fact sheet</a>. The drawing is not to scale.</p>
+    <p class="fine">These records are deliberately not encrypted, so that every visitor can read them. The ORM encrypts records when you give it a key. This is a proof of concept: <a href="index.html#use">use it within the rules</a> of the platform you upload to.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>streaming-db</span>
+  <a href="https://github.com/mohofo7/streaming-db">github.com/mohofo7/streaming-db</a>
+</footer>
+</body>
+</html>

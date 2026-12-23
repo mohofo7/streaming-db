@@ -172,3 +172,16 @@ Mismatched sidecar: `external` failed with `IntegrityError: Record identity mism
 (1,629,721 bytes, 4 requests); `hybrid` fell back to the embedded index and returned the
 exact record (3,277,288 bytes, 5 requests, 4.09 s).
 
+## Live page
+
+`showcase/public/mux.html` plays a video from Mux and reads its records in the visitor's browser
+while it plays. hls.js (vendored, Apache-2.0) fetches the 1280×720 rendition, `mux.js` averages
+the frames of each second and decodes them with `decoder.js`, and `stream.js` rebuilds the index
+and the records from those packets alone: there is no sidecar, and a record is shown only when its
+SHA-256 matches the index in the video. If Mux cannot be reached, the page says so and shows no
+data.
+
+`python showcase/build_mux.py OUT_DIR` builds the 20 s video (eight `Planet` records, not
+encrypted, so any visitor can read them). Add `--upload` with the Mux credentials set to upload it;
+the public playback ID is written to `showcase/public/media/mux.json` only after all eight records
+have been read back from the Mux stream.

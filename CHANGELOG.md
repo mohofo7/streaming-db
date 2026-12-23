@@ -8,6 +8,8 @@ or the on-video format.
 
 ### Added
 
+- Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.
+  `showcase/build_mux.py` builds and uploads that video.
 - `ModelStore.query(where=None, *, version=None, **fields)` filters records by field equality, a
   function of the record, or both. It reads every record of the model.
 - `hide_keys=True` on `ModelStore`, `ModelDatabase` and their `open` replaces primary keys and
