@@ -2,7 +2,7 @@
 // One file, no dependencies. Usage and limits: README.md in this folder.
 // SPDX-License-Identifier: Apache-2.0
 //
-// Mirrors the read path of the Python package: codec.py, packet.py, index.py (v2 and v3),
+// Mirrors the read path of the Python package: codec.py, packet.py, index.py (v2 to v4),
 // store.py (embedded mode), crypto.py and schema.py.
 
 /** Every failure the library reports. `code` is one of: unreadable, corrupt, unsupported,
@@ -209,7 +209,7 @@ class Snapshot {
       try {
         const boot = await packet(slot), raw = boot.payload, version = raw[0];
         if (boot.kind !== 1 || !raw.length) fail('corrupt', 'The video has no bootstrap packet');
-        if (version !== 2 && version !== 3) fail('unsupported', `Unsupported index version ${version}`);
+        if (version < 2 || version > 4) fail('unsupported', `Unsupported index version ${version}`);
         if (raw.length !== 39) fail('corrupt', 'Invalid bootstrap packet');
         const v = view(raw), root = { snapshot: boot.snapshot, version, slots: v.getUint16(2),
           pages: v.getUint16(4), height: raw[6], digest: hex(raw.subarray(7)) };
@@ -241,8 +241,23 @@ class Snapshot {
           items.push({ key, slot: v.getUint16(p), digest: hex(raw.subarray(p + 2, p + 18)) });
           p += 18;
         } else {
-          items.push({ key, start: v.getUint16(p), count: raw[p + 2], length: v.getUint16(p + 3), sha256: hex(raw.subarray(p + 5, p + 37)) });
-          p += 37;
+          const start = v.getUint16(p);
+          let count, length = 0, moment = null;
+          if (root.version === 4) {
+            p += 2;
+            for (let unit = 1, more = true; more; unit *= 128, p++) { length += (v.getUint8(p) & 127) * unit; more = raw[p] > 127; }
+            count = Math.max(1, Math.ceil(length / CHUNK));
+            const end = p + 1 + v.getUint8(p);
+            for (p++; p < end; p += 2 + raw[p + 1]) { // extras: tag, size, bytes
+              if (raw[p] >= 128) fail('unsupported', `Unsupported index entry extra ${raw[p]}`);
+              if (raw[p] === 1) moment = v.getUint32(p + 2) / 1000;
+            }
+            if (p !== end) throw new RangeError();
+          } else {
+            count = raw[p + 2]; length = v.getUint16(p + 3); p += 5;
+          }
+          items.push({ key, start, count, length, moment, sha256: hex(raw.subarray(p, p + 32)) });
+          p += 32;
         }
       }
       if (p !== raw.length) throw new RangeError();
@@ -290,8 +305,8 @@ class Snapshot {
   /** The value of one entry, checked against its SHA-256. */
   async value(entry, packet) {
     const root = await this.root(packet);
-    // Index v3 binds a record's packets to its own digest, v2 to the whole snapshot.
-    const own = root.version === 3, snapshot = own ? entry.sha256.slice(0, 32) : root.snapshot;
+    // Index v3 and v4 bind a record's packets to its own digest, v2 to the whole snapshot.
+    const own = root.version >= 3, snapshot = own ? entry.sha256.slice(0, 32) : root.snapshot;
     const index = own ? entry.sha256.slice(32) : root.digest.slice(0, 32);
     const id = (await sha256(utf8(entry.key))).slice(0, 16);
     const value = new Uint8Array(entry.length);
@@ -327,9 +342,10 @@ export class VideoDB extends EventTarget {
   #entries = null; #owners = new Set(); // slots that hold records, once the index is known
   #failed = new Set(); #watchers = 0; #run = null; #seeking = false; #queue = Promise.resolve(); #busy = false;
 
-  /** Set once the whole index is read: { seconds, indexSeconds, records: [{ key, length, sha256, seconds }] }. */
+  /** Set once the whole index is read: { seconds, indexSeconds, records: [{ key, length, sha256, seconds, moment }] }.
+   *  seconds: where the data is stored. moment: the second it belongs to, or null. */
   index = null;
-  /** Records read so far: key -> { key, value, sha256, seconds }. Encrypted values stay sealed. */
+  /** Records read so far: key -> { key, value, sha256, seconds, moment }. Encrypted values stay sealed. */
   records = new Map();
 
   constructor(video, key, hideKeys) {
@@ -413,7 +429,7 @@ export class VideoDB extends EventTarget {
     const { lanes } = this.#codec;
     const pages = Array.from({ length: 2 + root.pages }, (_, slot) => slot);
     this.index = { seconds: root.slots / lanes, indexSeconds: this.#seconds(pages),
-      records: entries.map((e) => ({ key: e.key, length: e.length, sha256: e.sha256, seconds: this.#seconds(this.#span(e)) })) };
+      records: entries.map((e) => ({ key: e.key, length: e.length, sha256: e.sha256, seconds: this.#seconds(this.#span(e)), moment: e.moment })) };
     for (const e of entries) for (const slot of this.#span(e)) this.#owners.add(this.#place(slot));
     this.#entries = entries;
     this.dispatchEvent(new CustomEvent('index', { detail: this.index }));
@@ -428,7 +444,7 @@ export class VideoDB extends EventTarget {
   async #record(entry, packet) {
     const value = this.records.get(entry.key)?.value ?? await this.#snapshot.value(entry, packet);
     if (!this.records.has(entry.key)) {
-      const record = { key: entry.key, value, sha256: entry.sha256, seconds: this.#seconds(this.#span(entry)) };
+      const record = { key: entry.key, value, sha256: entry.sha256, seconds: this.#seconds(this.#span(entry)), moment: entry.moment };
       this.records.set(entry.key, record);
       this.dispatchEvent(new CustomEvent('record', { detail: record }));
     }
@@ -726,7 +742,7 @@ export class Model {
     return found;
   }
 
-  /** Calls `callback(record, { key, seconds })` for each record as the video plays past it, and
+  /** Calls `callback(record, { key, seconds, moment })` for each record as the video plays past it, and
    *  at once for those already read. Returns a function that stops it. Problems go to the
    *  'error' event of the VideoDB. */
   watch(callback) {
@@ -735,7 +751,7 @@ export class Model {
       try {
         if (!this.#mine(record.key)) return;
         const value = await this.#decode(record, true);
-        if (active && value !== undefined) callback(value, { key: record.key, seconds: record.seconds });
+        if (active && value !== undefined) callback(value, { key: record.key, seconds: record.seconds, moment: record.moment });
       } catch (error) { db.report(error); }
     };
     let active = true;

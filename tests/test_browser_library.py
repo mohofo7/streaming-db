@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from streaming_db import index
 from streaming_db.codec import PROFILES, DCTCodec
 from streaming_db.crypto import generate_key, hide_key, seal
 from streaming_db.dataset import Dataset
@@ -22,6 +23,7 @@ from streaming_db.packet import CODEWORD_SIZE, encode_packet
 from streaming_db.providers.base import as_mp4
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSIONS = getattr(index, 'TREE_VERSIONS', (2, 3))  # every paged index this writer knows
 needs_node = pytest.mark.skipif(shutil.which('node') is None, reason='needs Node.js')
 
 
@@ -63,10 +65,10 @@ JS_AUTHOR = "{ name: 'author', primaryKey: 'name', fields: { name: 'str', born: 
 
 
 def read(tmp_path, records, script, *, profile='dct-v1', version=3, windows=20, scale=1,
-         damage=lambda packets: None):
+         damage=lambda packets: None, **layout_options):
     """Run `script` on a video of still seconds that hold `records`."""
     codec, lanes = DCTCodec(profile), PROFILES[profile].lanes
-    layout = build_snapshot(records, windows * lanes, 'embedded', version)
+    layout = build_snapshot(records, windows * lanes, 'embedded', version, **layout_options)
     packets = {slot: encode_packet(p.kind, p.snapshot, p.payload)
                for slot, p in layout.packets.items()}
     damage(packets)
@@ -102,7 +104,7 @@ def rows(key=None, hide=False):
 
 
 @needs_node
-@pytest.mark.parametrize('version', [2, 3])
+@pytest.mark.parametrize('version', VERSIONS)
 @pytest.mark.parametrize('profile,scale', [('dct-v1', 1), ('dct-v2', 1), ('dct-sync-v1', 1),
                                            ('dct-rend-v1', 1), ('dct-rend-v1', 2)])
 def test_every_codec_and_index_version(tmp_path, profile, scale, version):
@@ -197,6 +199,25 @@ def test_wrong_schema_or_picture_size_fails_loudly(tmp_path):
         return result;""")
     assert out == {'extra': 'schema', 'fewer': 'schema', 'version': 'schema', 'type': 'usage',
                    'small': 'unreadable'}
+
+
+@needs_node
+@pytest.mark.skipif(4 not in VERSIONS, reason='needs the index v4 writer')
+def test_moments_and_unknown_extras(tmp_path, monkeypatch):
+    script = """
+        const db = lib.openVideo(video);
+        return caught(() => db.readIndex()).then(async (error) => [error,
+          (db.index?.records ?? []).map((r) => [r.key, r.moment, r.length]),
+          error === 'no error' ? (await db.get('a')).moment : null]);"""
+    records = {'a': bytes(200), 'b': b'', 'c': b'x'}
+    options = dict(version=4, moments={'a': 6.25, 'c': 9})
+    assert read(tmp_path, records, script, **options) == [
+        'no error', [['a', 6.25, 200], ['b', None, 0], ['c', 9, 1]], 6.25]
+    real = index.moment_extras
+    monkeypatch.setattr(index, 'moment_extras', lambda s: real(s) + b'\x05\x01x')
+    assert read(tmp_path, records, script, **options)[1][0] == ['a', 6.25, 200]
+    monkeypatch.setattr(index, 'moment_extras', lambda s: real(s) + b'\x80\x00')
+    assert read(tmp_path, records, script, **options)[0] == 'unsupported'
 
 
 CHROME = next(filter(None, map(shutil.which, (

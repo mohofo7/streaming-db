@@ -75,8 +75,12 @@ to people who are allowed to read the data, for example after they sign in.
 | --- | --- |
 | `packet` | `{ second, lane, repaired }`: one piece was decoded, and how many bytes were repaired |
 | `index` | `{ seconds, indexSeconds, records }`, also available as `db.index` |
-| `record` | `{ key, value, sha256, seconds }`, the stored bytes, also in the map `db.records` |
+| `record` | `{ key, value, sha256, seconds, moment }`, the stored bytes, also in the map `db.records` |
 | `error` | A problem while watching. Logged to the console unless you call `preventDefault()` |
+
+`seconds` lists where a record is stored. `moment` is the second of the video it belongs to, or `null`
+if the writer gave none. A record can be read before its moment, so wait for `video.currentTime` to
+reach it before you show it.
 
 `db.watch()` and `db.get(indexKey)` work without a schema and give those stored bytes.
 
