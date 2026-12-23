@@ -23,9 +23,9 @@ def _unique(pairs):
 
 def load_records(path: str) -> dict[str, bytes]:
     with Path(path).open('rb') as source:
-        raw = source.read(65537)
-    if len(raw) > 65536:
-        raise ValueError('Records JSON exceeds 64 KiB')
+        raw = source.read(1024 * 1024 + 1)
+    if len(raw) > 1024 * 1024:
+        raise ValueError('Records JSON exceeds 1 MiB')
     try:
         obj = json.loads(raw, object_pairs_hook=_unique)
         if not isinstance(obj, dict) or not 1 <= len(obj) <= MAX_SLOTS:

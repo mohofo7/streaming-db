@@ -188,7 +188,7 @@ export function parsePacket(body) {
 
 // ---- Snapshot: index and records, rebuilt from packets alone ----
 
-const HEADER = 28, CHUNK = BODY - 28 - HEADER, MAX_VALUE = 4096;
+const HEADER = 28, CHUNK = BODY - 28 - HEADER, MAX_VALUE_V3 = 4096;
 
 // Keys are sorted by code point, which UTF-16 comparison gets wrong above U+FFFF.
 function after(a, b) {
@@ -267,7 +267,7 @@ class Snapshot {
     }
     for (const e of items) {
       if (level ? e.slot <= ref.slot || e.slot >= 2 + root.pages
-        : e.start < 2 + root.pages || e.start + e.count > root.slots || e.length > MAX_VALUE
+        : e.start < 2 + root.pages || e.start + e.count > root.slots || (root.version < 4 && e.length > MAX_VALUE_V3)
           || e.count !== Math.max(1, Math.ceil(e.length / CHUNK)))
         fail('corrupt', 'An index entry is out of bounds');
     }
@@ -689,9 +689,12 @@ function readField(kind, raw, at) { // returns [value, next offset]
   if (kind === 'bool') return [flag(), at + 1];
   if (kind === 'float') return [v.getFloat64(at), at + 8];
   if (kind === 'datetime') return [isoTime(v.getBigInt64(at + 1), flag()), at + 9];
-  const end = at + 2 + v.getUint16(at);
+  let size = v.getUint16(at);
+  at += 2;
+  if (size === 0xffff) { size = v.getUint32(at); at += 4; } // fields of 65,535 bytes or more
+  const end = at + size;
   if (end > raw.length) throw new RangeError();
-  return [SIZED[kind](raw.subarray(at + 2, end)), end];
+  return [SIZED[kind](raw.subarray(at, end)), end];
 }
 
 // Python's isoformat(). A string, because Date would drop the microseconds and the missing zone.

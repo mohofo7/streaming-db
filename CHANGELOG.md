@@ -8,6 +8,10 @@ or the on-video format.
 
 ### Added
 
+- Files as values ([docs/files.md](docs/files.md)): values are no longer limited to 4,096 bytes, only by
+  the length of the video. `ModelStore.fits(record)` and `Dataset.free_bytes(key)` say whether a
+  value has room, and a write that does not fit is refused before encoding, with the seconds of
+  video it needs. The browser library reads long values too. Older releases cannot.
 - Records tied to moments ([docs/moments.md](docs/moments.md)): `ModelSchema(..., moment='at')` stores
   each record so that a player has it when playback reaches the second in that field, and
   `ModelStore.between(start, end)` reads one stretch of the video. `encode`, `Dataset.create` and

@@ -9,7 +9,7 @@ from .codec import PROFILES
 from .packet import MAX_PAYLOAD, IntegrityError, Packet, UnsupportedVersion
 
 MAX_RECORDS = 6
-MAX_VALUE = 4096
+MAX_VALUE_V3 = 4096  # per value in index v1 to v3
 MAX_KEY = 32
 MAX_WINDOWS = 600  # whole one-second windows per cover
 MAX_LANES = 16  # codewords per window in any codec profile
@@ -18,6 +18,7 @@ MAX_RECORDS_V2 = 600
 LEAF_ENTRIES = 2
 DATA_HEADER = struct.Struct('>16s8sHH')
 CHUNK_SIZE = MAX_PAYLOAD - DATA_HEADER.size
+MAX_VALUE = MAX_SLOTS * CHUNK_SIZE  # v4: the longest, densest video is the only limit
 BOOTSTRAP = struct.Struct('>BBHH32s')
 BOOTSTRAP2 = struct.Struct('>BBHHB32s')
 MODES = ('external', 'embedded', 'hybrid')
@@ -176,7 +177,7 @@ def decode_leaf(raw: bytes) -> list[Entry]:
         raise IntegrityError('Invalid leaf count')
     entries = [cursor.entry(1) for _ in range(count)]
     cursor.finish()
-    _validate_entries(entries, MAX_SLOTS, 0)
+    _validate_entries(entries, MAX_SLOTS, 0, 1)
     return entries
 
 
@@ -219,7 +220,7 @@ def decode_v2_page(kind: int, raw: bytes, expected_level: int,
     if level == 0:
         entries = [cursor.entry(version) for _ in range(count)]
         cursor.finish()
-        _validate_entries(entries, slots, minimum, version == 2)
+        _validate_entries(entries, slots, minimum, version)
         return DecodedPage(level, entries=entries)
     children = []
     for _ in range(count):
@@ -266,8 +267,9 @@ def _chunks(length: int) -> int:
     return max(1, (length + CHUNK_SIZE - 1) // CHUNK_SIZE)
 
 
-def _validate_entries(entries, slots, minimum, ordered=True):
-    """`ordered`: v1 and v2 place records in key order; later versions only forbid overlaps."""
+def _validate_entries(entries, slots, minimum, version):
+    """v1 and v2 place records in key order; later versions only forbid overlaps."""
+    ordered, limit = version <= 2, MAX_VALUE if version == 4 else MAX_VALUE_V3
     if not ordered:
         if any(a.key >= b.key for a, b in zip(entries, entries[1:])):
             raise IntegrityError('Invalid record bounds, ordering or digest')
@@ -277,7 +279,7 @@ def _validate_entries(entries, slots, minimum, ordered=True):
     previous_key, previous_end = None, minimum
     for entry in entries:
         key_bytes(entry.key)
-        _integer(entry.length, 0, MAX_VALUE)
+        _integer(entry.length, 0, limit)
         _integer(entry.start, minimum, slots - 1)
         expected = _chunks(entry.length)
         if (type(entry.count) is not int or entry.count != expected
@@ -347,18 +349,18 @@ class Directory:
                        for e in obj['entries']]
             if version == 1:
                 minimum = 0 if obj['mode'] == 'external' else 3 + (len(entries) + 1) // 2
-                _validate_entries(entries, slots, minimum)
+                _validate_entries(entries, slots, minimum, 1)
                 if hashlib.sha256(encode_root(entries)).digest() != digest:
                     raise IntegrityError('Sidecar directory digest mismatch')
                 return cls(snapshot, slots, obj['mode'], entries, digest, version=1,
                            profile=profile)
-            _validate_entries(entries, slots, 0, version == 2)
+            _validate_entries(entries, slots, 0, version)
             for entry in entries:
                 _read_extras(entry.extras)
             tree = _build_v2_tree(entries, version)
             if tree.height > MAX_HEIGHT:
                 raise IntegrityError('Directory tree exceeds maximum height')
-            _validate_entries(entries, slots, 2 + len(tree.pages), version == 2)
+            _validate_entries(entries, slots, 2 + len(tree.pages), version)
             if tree.root.digest != digest:
                 raise IntegrityError('Sidecar directory digest mismatch')
             return cls(snapshot, slots, obj['mode'], entries, digest, version=version,
@@ -464,8 +466,7 @@ def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
         raise CapacityExceeded('v1 supports 1..6 records')
     for key, value in records.items():
         key_bytes(key)
-        if not isinstance(value, bytes) or len(value) > MAX_VALUE:
-            raise CapacityExceeded('Values must be bytes, at most 4096 per record')
+        _chunk_count(value, MAX_VALUE_V3)
     keys = sorted(records)
     reserved = 0 if mode == 'external' else 3 + (len(keys) + 1) // 2
     counts = [max(1, (len(records[k]) + CHUNK_SIZE - 1) // CHUNK_SIZE) for k in keys]
@@ -498,10 +499,52 @@ def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
     return Layout(directory, packets)
 
 
-def _chunk_count(value: bytes) -> int:
-    if not isinstance(value, bytes) or len(value) > MAX_VALUE:
-        raise CapacityExceeded('Values must be bytes, at most 4096 per record')
+def _chunk_count(value: bytes, limit: int = MAX_VALUE) -> int:
+    if not isinstance(value, bytes) or len(value) > limit:
+        raise CapacityExceeded(f'Values must be bytes, at most {limit} per record')
     return _chunks(len(value))
+
+
+def check_room(entries: list[Entry], slots: int, lanes: int, version: int = 4) -> int:
+    """Slots the index of these key-sorted entries takes; CapacityExceeded if all need too many."""
+    tree = _build_v2_tree(entries, version)
+    if tree.height > MAX_HEIGHT:
+        raise CapacityExceeded('Index tree exceeds maximum height')
+    reserved = 2 + len(tree.pages)
+    needed = reserved + sum(entry.count for entry in entries)
+    if needed > slots:
+        largest = max(entries, key=lambda entry: entry.count)
+        raise CapacityExceeded(
+            f'The records and their index need {-(-needed // lanes)} s of video, but this one has '
+            f'{slots // lanes} s. The largest record, {largest.key!r}, has {largest.length} bytes '
+            f'and takes {-(-largest.count // lanes)} s. Use a longer video'
+            + (' or the dct-v2 codec profile, which holds seven times as much.' if lanes == 1
+               else ' or store less.'))
+    return reserved
+
+
+def arrange(entries: list[Entry], slots: int, lanes: int, version: int = 4) -> list[Entry]:
+    """Place these key-sorted entries in an empty video, or say why they do not fit."""
+    placed = _place(entries, [], check_room(entries, slots, lanes, version), slots, lanes)
+    if placed is None:
+        raise CapacityExceeded('The free seconds are too scattered for the largest record')
+    return sorted(placed, key=lambda e: e.key)
+
+
+def largest_value(entries: list[Entry], key: str, slots: int, lanes: int) -> int:
+    """The most bytes `key` could hold in one snapshot with the other `entries`."""
+    others = [entry for entry in entries if entry.key != key]
+    extras = next((entry.extras for entry in entries if entry.key == key), b'')
+    fits, too_many = 0, slots + 1
+    while too_many - fits > 1:
+        count = (fits + too_many) // 2
+        entry = Entry(key, 0, count, count * CHUNK_SIZE, bytes(32), extras)
+        try:
+            arrange(sorted([*others, entry], key=lambda e: e.key), slots, lanes)
+            fits = count
+        except CapacityExceeded:
+            too_many = count
+    return fits * CHUNK_SIZE
 
 
 def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
@@ -513,22 +556,16 @@ def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
     if not 1 <= len(records) <= MAX_RECORDS_V2:
         raise CapacityExceeded(f'V{version} requires 1..600 records')
     keys = sorted(records)
-    counts = [_chunk_count(records[key]) for key in keys]
+    limit = MAX_VALUE if version == 4 else MAX_VALUE_V3
+    counts = [_chunk_count(records[key], limit) for key in keys]
     digests = [value_digest(records[key]) for key in keys]
     placeholders = [Entry(key, 0, counts[i], len(records[key]), digests[i],
                           moment_extras(moments.get(key))) for i, key in enumerate(keys)]
-    shape = _build_v2_tree(placeholders, version)
-    if shape.height > MAX_HEIGHT:
-        raise CapacityExceeded('Index tree exceeds maximum height')
-    reserved = 2 + len(shape.pages)
-    slack = slots - reserved - sum(counts)
-    if slack < 0:
-        raise CapacityExceeded('Cover is too short for payload and indexes')
     if version > 2:
-        placed = _place(placeholders, [], reserved, slots, lanes)
-        if placed is None:
-            raise CapacityExceeded('The free seconds are too scattered for the largest record')
-        return seal_layout(sorted(placed, key=lambda e: e.key), records, slots, mode, version)
+        entries = arrange(placeholders, slots, lanes, version)
+        return seal_layout(entries, records, slots, mode, version)
+    reserved = check_room(placeholders, slots, lanes, version)
+    slack = slots - reserved - sum(counts)
     entries, consumed = [], reserved
     for i, key in enumerate(keys):
         gap = slack * i // (len(keys) - 1) if len(keys) > 1 else 0

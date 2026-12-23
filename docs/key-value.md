@@ -94,7 +94,7 @@ layer over the same key space is documented in [docs/models.md](models.md).
   the bootstrap, root-to-leaf path and its data windows. Backup-bootstrap/fallback attempts are
   bounded.
 
-V2 supports **1–32 UTF-8 bytes/key**, **0–4096 bytes/value**, and **1–600 seconds**; the number
+V2 supports **1–32 UTF-8 bytes/key**, **0–4096 bytes/value**, and **1–600 seconds**; index v4 takes [longer values](files.md); the number
 of records is derived from the canonical page and data-slot capacity. Legacy v1 snapshots retain
 the **1–6 unique key** limit. Over-capacity inputs are rejected before output is created.
 

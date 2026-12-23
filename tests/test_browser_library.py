@@ -5,7 +5,7 @@ import json
 import shutil
 import subprocess
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -181,6 +181,15 @@ def test_long_records_and_damage(tmp_path):
     assert bytes(out['big']) == records['big'] and out['seconds'] == 25
     assert bytes(out['ok']) == b'fine'
     assert out['lost'] == 'unreadable' and out['none'] is None
+
+
+@needs_node
+def test_reads_a_file_past_64_kib(tmp_path):
+    post = replace(POST, body=np.random.default_rng(2).bytes(70_000))
+    out = read(tmp_path, {POSTS.key(post.id): POSTS.encode(post)}, f"""
+        return (await lib.openVideo(video).model({JS_POST}).get(-7));""",
+               profile='dct-v2', version=4, windows=64)
+    assert out == POST_JSON | {'body': list(post.body)}
 
 
 @needs_node

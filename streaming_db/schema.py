@@ -19,6 +19,7 @@ _NAMED_MAGIC = b'SDBN'
 _VERSION = struct.Struct('>I')
 _HEADER_SIZE = len(_MAGIC) + _VERSION.size
 _LENGTH = struct.Struct('>H')
+_LONG = struct.Struct('>I')  # follows a length of 0xFFFF, for fields of 65,535 bytes or more
 _FLOAT = struct.Struct('>d')
 _MICROS = struct.Struct('>q')
 _SCALARS = (str, bytes, int, bool)
@@ -301,7 +302,8 @@ def _write(kind: tuple, value: Any, output: bytearray, limit: int, name: str) ->
         output.extend(_MICROS.pack(micros))
     else:
         raw = _field_bytes(value, limit - len(output) - _LENGTH.size, name)
-        output.extend(_LENGTH.pack(len(raw)))
+        output.extend(_LENGTH.pack(len(raw)) if len(raw) < 0xFFFF
+                      else _LENGTH.pack(0xFFFF) + _LONG.pack(len(raw)))
         output.extend(raw)
     if len(output) > limit:
         raise _too_large()
@@ -370,6 +372,11 @@ def _read(kind: tuple, data: bytes, offset: int, name: str) -> tuple[Any, int]:
         return value.replace(tzinfo=timezone.utc if utc else None), offset + 1 + _MICROS.size
     size, = _LENGTH.unpack_from(data, offset)
     offset += _LENGTH.size
+    if size == 0xFFFF:
+        size, = _LONG.unpack_from(data, offset)
+        offset += _LONG.size
+        if size < 0xFFFF:
+            raise CorruptMedia(f'Overlong length for field {name!r}')
     end = offset + size
     if end > len(data):
         raise CorruptMedia(f'Truncated field {name!r}')

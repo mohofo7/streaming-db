@@ -43,6 +43,7 @@ class ModelBackend(Protocol):
     ``keys`` is needed for ``ModelStore.keys`` and encrypted writes, ``apply`` for sessions,
     ``records`` for ``query`` and hidden primary keys, and ``rewrite`` for ``rotate_key``,
     whose ``change`` returns one record per record it was given, in the same order.
+    ``free_bytes`` is needed for ``fits``: the longest value a key could hold in the next version.
     Schemas with a ``moment`` need ``moments`` and pass ``moments`` to ``apply``.
     """
 
@@ -71,6 +72,8 @@ class ModelBackend(Protocol):
     def moments(self, version: int | None = None) -> dict[str, float]: ...
 
     def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None: ...
+
+    def free_bytes(self, key: str) -> int: ...
 
 
 @contextmanager
@@ -136,6 +139,10 @@ class DatasetBackend:
 
     def check_writable(self) -> None:
         self.dataset.check_writable()
+
+    def free_bytes(self, key: str) -> int:
+        with _dataset_errors(key):
+            return self.dataset.free_bytes(key)
 
     def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None:
         """Replace every record in one version; ``StaleHead`` if another writer got in between."""
@@ -280,6 +287,18 @@ class ModelStore(Generic[T]):
         if self._secret is not None:
             data = crypto.seal(self._secret, key, data)
         return key, data
+
+    def fits(self, record: T) -> bool:
+        """Whether the video has room for this record, next to what it already holds.
+
+        Reads only the index. A write that does not fit raises ``CapacityExceeded``, which
+        says how many seconds of video the records need.
+        """
+        try:
+            key, data = self._encode(record)
+        except CapacityExceeded:
+            return False
+        return len(data) <= self.backend.free_bytes(key)
 
     def create(self, record: T) -> int:
         """Publish a snapshot adding a new primary key and return its version."""

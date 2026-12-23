@@ -21,7 +21,7 @@ runs as a test (`tests/test_docs_models.py`) from a folder holding `cover.mp4`.
 | Name | Purpose |
 | --- | --- |
 | `ModelSchema(model_type, primary_key, version=1, name=None, moment=None)` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
-| `ModelStore(schema, backend, *, key, hide_keys=False)` / `ModelStore.open(location, schema, *, key, hide_keys=False)` | `get(pk, version=None)`, `keys(version=None)`, `query(where=None, *, version=None, **fields)`, `between(start, end, version=None)` ([moments](moments.md)), `create`, `update`, `delete` |
+| `ModelStore(schema, backend, *, key, hide_keys=False)` / `ModelStore.open(location, schema, *, key, hide_keys=False)` | `get(pk, version=None)`, `keys(version=None)`, `query(where=None, *, version=None, **fields)`, `between(start, end, version=None)` ([moments](moments.md)), `fits(record)` ([files](files.md)), `create`, `update`, `delete` |
 | `ModelDatabase(backend, schemas, *, key, hide_keys=False)` / `ModelDatabase.open(location, schemas, *, key, hide_keys=False)` | `store(model_type)`, `session()`, `rotate_key(new_key, *, hide_keys=None)`, `schemas` |
 | `ModelSession` | `create(record)`, `update(record)`, `put(record)`, `delete(model_type, pk)`, `commit()`, `version` |
 | `DatasetBackend(dataset)` | Backend over `streaming_db.dataset.Dataset` |
@@ -247,18 +247,21 @@ name. The fields follow in dataclass order.
 | Field type | Encoding |
 | --- | --- |
 | `bool` | One byte, `0` or `1` |
-| `str` | 16-bit byte length, then UTF-8 |
-| `bytes` | 16-bit byte length, then raw bytes |
-| `int` | 16-bit byte length, then a minimal signed integer |
+| `str` | Byte length, then UTF-8 |
+| `bytes` | Byte length, then raw bytes |
+| `int` | Byte length, then a minimal signed integer |
 | `float` | 8-byte IEEE 754 double |
 | `datetime` | One byte, `0` naive or `1` UTC, then a signed 64-bit count of microseconds since 1970-01-01 |
 | `Optional[T]` | One byte, `0` for `None`, or `1` followed by `T` |
 | `list[T]` | 16-bit item count, then each item as `T` |
 | nested dataclass | Its fields in dataclass order, with no header |
 
+A byte length takes 16 bits. From 65,535 bytes up, it is `0xFFFF` followed by the length in 32
+bits; a shorter length written that way is `CorruptMedia`.
+
 An integer occupies the fewest whole bytes that hold its two's-complement value, so
-the record budget bounds its size. `decode` first requires a payload of 8 to 4096
-bytes that begins with `SDBM`. A payload that fails either check is `CorruptMedia`. A
+the record budget bounds its size. `decode` first requires a payload of at least 8 bytes
+that begins with `SDBM`. A payload that fails either check is `CorruptMedia`. A
 payload with a recognized model header whose version differs from the schema's
 raises `SchemaVersionMismatch`. A payload written under another schema name, or
 with the named header when the schema is unnamed (and the reverse), is
@@ -279,10 +282,12 @@ that belong to another namespace or are not canonical. Standalone `encode` and
 `decode` check the primary key against the default 32-byte index profile, and
 `ModelStore` rechecks it against the active backend's `max_key_size` on every call.
 
-The video index allows up to 4096 bytes per encoded record, including the header and
-field lengths. A backend may use smaller key and payload limits. Wrong field types
+An encoded record, including the header and field lengths, can be as long as the video has
+room for: 167 bytes per second, or 1,169 with `dct-v2`. `fits(record)` checks that before you
+write ([files](files.md)). A backend may use smaller key and payload limits. Wrong field types
 and invalid UTF-8 raise `InvalidModel`. Exceeding the key or payload limit raises
-`CapacityExceeded`. These checks run before the model calls the backend.
+`CapacityExceeded`. These checks run before the model calls the backend, except the room in
+the video, which `Dataset` checks before it encodes anything.
 
 ## Store operations
 
@@ -446,8 +451,7 @@ published after it was opened.
 
 The catalog holds at most 1 MiB and 10,000 versions and binds each version to its
 snapshot identity and record count. The cover is a hash-verified copy of the source
-video. The v2 index allows keys of 1 to 32 UTF-8 bytes, values of up to 4096 bytes,
-and covers of 1 to 600 seconds. Practical dataset size depends on the cover and the
+video. The index allows keys of 1 to 32 UTF-8 bytes and covers of 1 to 600 seconds. Practical dataset size depends on the cover and the
 slots consumed by the index and data. [V2 capacity measurements](index-v2.md),
 [capacity tracking (#5)](https://github.com/mohofo7/streaming-db/issues/5).
 
@@ -506,6 +510,7 @@ sessions. `records(version=None, match=None)` returns a dict of every record who
 passes `match`, and is needed by `query` and hidden primary keys. `rewrite(change)` replaces
 all records with `change(records)` in one version, or raises if another write got in between,
 and is needed only by `rotate_key`; `change` returns one record per record, in the same order.
-Schemas with a `moment` also need `moments(version=None)`, a dict of index key to seconds, and
+`free_bytes(key)`, the longest value the key could hold in the next version, is needed only by
+`fits`. Schemas with a `moment` also need `moments(version=None)`, a dict of index key to seconds, and
 pass `moments` to `apply`: seconds, or `None` for no moment, by index key. Backends raise the model errors above. `DatasetBackend` supplies this
 contract for `Dataset`.

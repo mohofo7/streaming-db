@@ -55,6 +55,10 @@ Give the same fields, in the same order, as the Python dataclass, with the same 
 | `T \| None` | `optional('str')` (import it) | value or `null` |
 | nested dataclass | `{ name: 'str', born: 'int' }` | object |
 
+A `bytes` field can hold a whole file, such as a picture:
+`image.src = URL.createObjectURL(new Blob([file.data], { type: 'image/jpeg' }))`. The player
+seeks through every second that holds it, so a large one takes a while; see [files.md](../docs/files.md).
+
 ## Encrypted datasets
 
 ```js

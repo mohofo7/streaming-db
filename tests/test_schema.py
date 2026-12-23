@@ -76,7 +76,7 @@ def test_payload_limit_includes_header_lengths_and_multibyte_text():
     with pytest.raises(CapacityExceeded):
         schema.encode(empty_content, max_size=7)
 
-    at_limit = FrozenRecord('é', 0, False, b'x' * (MAX_VALUE - overhead))
+    at_limit = FrozenRecord('é', 0, False, b'x' * (MAX_VALUE - overhead - 4))  # a long length
     payload = schema.encode(at_limit)
     assert len(payload) == MAX_VALUE
     assert schema.decode(payload) == at_limit
