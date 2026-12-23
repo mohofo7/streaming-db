@@ -23,6 +23,8 @@ _LONG = struct.Struct('>I')  # follows a length of 0xFFFF, for fields of 65,535 
 _FLOAT = struct.Struct('>d')
 _MICROS = struct.Struct('>q')
 _SCALARS = (str, bytes, int, bool)
+_INDEXABLE = (str, int, bool, datetime)
+MAX_INDEXES = 8  # keeps an index entry with the longest key well under half a page
 _NAME = re.compile(r'[A-Za-z0-9_.-]{1,16}\Z')
 _EPOCH = datetime(1970, 1, 1)
 
@@ -86,7 +88,9 @@ class ModelSchema(Generic[Model]):
     See docs/models.md for each field type's encoding. Change the version when
     changing the layout. The dataclass constructor must accept and preserve each
     stored field. ``moment`` names an int or float field (optionally ``| None``) with the
-    second of the video each record belongs to; see docs/moments.md.
+    second of the video each record belongs to; see docs/moments.md. ``indexes`` names str, int,
+    bool or datetime fields (optionally ``| None``) that ``ModelStore.query`` can filter on
+    without reading every record.
     """
 
     model_type: type[Model]
@@ -94,6 +98,7 @@ class ModelSchema(Generic[Model]):
     version: int = 1
     name: str | None = None
     moment: str | None = None
+    indexes: tuple[str, ...] = ()
     _layout: tuple = field(init=False, repr=False, compare=False)
     _key_type: type = field(init=False, repr=False, compare=False)
     _header: bytes = field(init=False, repr=False, compare=False)
@@ -111,6 +116,17 @@ class ModelSchema(Generic[Model]):
             kind = self._field_kind(self.moment, dict(layout))
             if (kind[1] if kind[0] == 'optional' else kind) not in ((int,), (float,)):
                 raise InvalidModel('The moment must name an int or float field')
+        if isinstance(self.indexes, str):
+            raise InvalidModel("indexes takes several field names, such as ('genre',)")
+        indexes = tuple(self.indexes)
+        if len(indexes) > MAX_INDEXES or len(set(indexes)) != len(indexes):
+            raise InvalidModel(f'indexes takes up to {MAX_INDEXES} different fields')
+        for name in indexes:
+            kind = self._field_kind(name, dict(layout))
+            if (kind[1] if kind[0] == 'optional' else kind)[0] not in _INDEXABLE:
+                raise InvalidModel(f'Cannot index field {name!r}: '
+                                   'only str, int, bool and datetime fields')
+        object.__setattr__(self, 'indexes', indexes)
         header = _VERSION.pack(self.version)
         if self.name is None:
             header = _MAGIC + header
@@ -169,6 +185,23 @@ class ModelSchema(Generic[Model]):
         except ValueError as exc:
             raise InvalidModel(f'Field {self.moment!r}: {exc}') from exc
         return seconds
+
+    @property
+    def index_signature(self) -> bytes:
+        """Identifies this schema, its version and its indexes in field-filter tokens."""
+        return self._header + b''.join(b'\0' + name.encode() for name in self.indexes)
+
+    def index_field(self, name: str, value: Any) -> bytes:
+        """One value of an indexed field, as field-filter tokens see it."""
+        if value is None:
+            text = ''
+        elif type(value) is datetime:
+            text = 't' + value.isoformat()
+        elif type(value) is int:
+            text = f'i{value:x}'  # hexadecimal, because Python refuses very long decimals
+        else:
+            text = f'b{value:d}' if type(value) is bool else 's' + value
+        return f'{name}\0{text}'.encode()
 
     def _field_kind(self, name: str, kinds: dict | None = None) -> tuple:
         try:

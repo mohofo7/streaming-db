@@ -24,6 +24,7 @@ BOOTSTRAP2 = struct.Struct('>BBHHB32s')
 MODES = ('external', 'embedded', 'hybrid')
 TREE_VERSIONS = (2, 3, 4)  # paged indexes; v1 is the original fixed directory
 MOMENT = 1  # extras tag: the record's moment, u32 milliseconds
+TOKENS = 2  # extras tag: opaque field-filter tokens, see crypto.field_tokens
 CRITICAL_TAG = 128  # readers skip unknown extras below this and refuse the rest
 MAX_LENGTH_BYTES = 5  # LEB128 of a u32
 MAX_SIDECAR = 32768
@@ -65,6 +66,11 @@ class Entry:
         raw = _read_extras(self.extras).get(MOMENT)
         return None if raw is None else int.from_bytes(raw, 'big') / 1000
 
+    @property
+    def tokens(self) -> bytes:
+        """Field-filter tokens of the record's schema, empty if it has none."""
+        return _read_extras(self.extras).get(TOKENS, b'')
+
 
 def moment_extras(seconds: float | None) -> bytes:
     if seconds is None:
@@ -72,6 +78,17 @@ def moment_extras(seconds: float | None) -> bytes:
     if (type(seconds) not in (int, float) or not 0 <= seconds <= MAX_WINDOWS):
         raise ValueError(f'A moment is a number of seconds from 0 to {MAX_WINDOWS}')
     return bytes((MOMENT, 4)) + round(seconds * 1000).to_bytes(4, 'big')
+
+
+def _token_extras(tokens: bytes) -> bytes:
+    return bytes((TOKENS, len(tokens))) + tokens if tokens else b''
+
+
+def put_extras(key: str, old: Entry | None, moments: dict[str, float | None],
+               tokens: dict[str, bytes]) -> bytes:
+    """Extras of a put record: it keeps an old moment `moments` does not name, never old tokens."""
+    moment = moments[key] if key in moments else old.moment if old is not None else None
+    return moment_extras(moment) + _token_extras(tokens.get(key, b''))
 
 
 def _read_extras(raw: bytes) -> dict[int, bytes]:
@@ -531,10 +548,10 @@ def arrange(entries: list[Entry], slots: int, lanes: int, version: int = 4) -> l
     return sorted(placed, key=lambda e: e.key)
 
 
-def largest_value(entries: list[Entry], key: str, slots: int, lanes: int) -> int:
+def largest_value(entries: list[Entry], key: str, extras: bytes, slots: int,
+                  lanes: int) -> int:
     """The most bytes `key` could hold in one snapshot with the other `entries`."""
     others = [entry for entry in entries if entry.key != key]
-    extras = next((entry.extras for entry in entries if entry.key == key), b'')
     fits, too_many = 0, slots + 1
     while too_many - fits > 1:
         count = (fits + too_many) // 2
@@ -548,7 +565,8 @@ def largest_value(entries: list[Entry], key: str, slots: int, lanes: int) -> int
 
 
 def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
-                         version: int, moments: dict[str, float | None], lanes: int) -> Layout:
+                         version: int, moments: dict[str, float | None], lanes: int,
+                         tokens: dict[str, bytes]) -> Layout:
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
@@ -560,7 +578,8 @@ def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
     counts = [_chunk_count(records[key], limit) for key in keys]
     digests = [value_digest(records[key]) for key in keys]
     placeholders = [Entry(key, 0, counts[i], len(records[key]), digests[i],
-                          moment_extras(moments.get(key))) for i, key in enumerate(keys)]
+                          moment_extras(moments.get(key)) + _token_extras(tokens.get(key, b'')))
+                    for i, key in enumerate(keys)]
     if version > 2:
         entries = arrange(placeholders, slots, lanes, version)
         return seal_layout(entries, records, slots, mode, version)
@@ -640,10 +659,11 @@ def _place(waiting: list[Entry], placed: list[Entry], reserved: int, slots: int,
 
 def place_changes(previous: Directory, puts: dict[str, bytes], deletes,
                   moments: dict[str, float | None] = {},
-                  lanes: int = 1) -> tuple[list[Entry], set[int]] | None:
+                  lanes: int = 1, tokens: dict[str, bytes] = {}) -> tuple[list[Entry], set[int]] | None:
     """Fit changes around the unchanged records of a v3 or v4 snapshot, for a v4 one.
 
-    A put record keeps its moment unless `moments` names it. Returns the new entries and
+    A put record keeps its moment unless `moments` names it, and never its old tokens, which
+    describe the replaced value. Returns the new entries and
     every slot whose content differs, including slots that held deleted data, or None when
     the free space is too fragmented or a moment has no room.
     """
@@ -652,11 +672,10 @@ def place_changes(previous: Directory, puts: dict[str, bytes], deletes,
     for key, value in puts.items():
         count, old = _chunk_count(value), before.get(key)
         # Start 0 is inside the index region, so it marks a record without a place yet.
-        extras = (moment_extras(moments[key]) if key in moments
-                  else old.extras if old is not None else b'')
-        keep = old is not None and (old.count, old.extras) == (count, extras)
-        after[key] = Entry(key, old.start if keep else 0, count, len(value),
-                           value_digest(value), extras)
+        entry = Entry(key, 0, count, len(value), value_digest(value),
+                      put_extras(key, old, moments, tokens))
+        keep = old is not None and (old.count, old.moment) == (count, entry.moment)
+        after[key] = replace(entry, start=old.start) if keep else entry
     if not 1 <= len(after) <= MAX_RECORDS_V2:
         return None
     tree = _build_v2_tree([after[key] for key in sorted(after)], 4)
@@ -689,16 +708,19 @@ def place_changes(previous: Directory, puts: dict[str, bytes], deletes,
 
 def build_snapshot(records: dict[str, bytes], slots: int, mode: str,
                    version: int = 2, moments: dict[str, float | None] = {},
-                   lanes: int = 1) -> Layout:
-    """`moments` (v4) ties keys to a second of the video; `lanes` is the slots per second."""
+                   lanes: int = 1, tokens: dict[str, bytes] = {}) -> Layout:
+    """`moments` (v4) ties keys to a second of the video; `lanes` is the slots per second.
+    `tokens` (v4) are the field-filter tokens of keys."""
     if type(version) is not int:
         raise ValueError('Index version must be an integer')
     if any(seconds is not None for seconds in moments.values()) and version != 4:
         raise ValueError('Only index v4 stores moments')
+    if tokens and version != 4:
+        raise ValueError('Only index v4 stores field-filter tokens')
     if not moments.keys() <= records.keys():
         raise ValueError('Every moment needs a record with its key')
     if version == 1:
         return _build_v1_snapshot(records, slots, mode)
     if version in TREE_VERSIONS:
-        return _build_tree_snapshot(records, slots, mode, version, moments, lanes)
+        return _build_tree_snapshot(records, slots, mode, version, moments, lanes, tokens)
     raise UnsupportedVersion(f'Unsupported index version {version}')

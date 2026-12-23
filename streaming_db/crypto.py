@@ -5,7 +5,8 @@ The record's dataset key (``<name>:<primary key>``) and the 5-byte header are au
 associated data, so a sealed record cannot be moved to another key or have its header changed
 without failing to decrypt. Record sizes and the record count stay visible, and so do primary
 keys unless the store hides them: a hidden dataset key is ``~`` and a keyed 144-bit HMAC of
-``<name>:<primary key>``, and it takes that key's place in the associated data.
+``<name>:<primary key>``, and it takes that key's place in the associated data. Indexed fields
+add keyed tokens to the index: see ``field_tokens``.
 """
 
 import base64
@@ -14,6 +15,7 @@ import hashlib
 import hmac
 import os
 import re
+from collections.abc import Iterable
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -26,6 +28,8 @@ KEY_SIZE = 32
 _NONCE = 12
 _TAG = 16
 _HEADER = MAGIC + bytes([FORMAT])
+SIGNATURE_SIZE = 4
+TOKEN_SIZE = 2
 OVERHEAD = len(_HEADER) + _NONCE + _TAG
 _HIDDEN = re.compile(r'~[A-Za-z0-9_-]{24}\Z')
 
@@ -60,6 +64,22 @@ def hide_key(key: bytes, record_key: str) -> str:
 
 def is_hidden_key(record_key: str) -> bool:
     return _HIDDEN.match(record_key) is not None
+
+
+def field_tokens(key: bytes | None, digest: bytes, signature: bytes,
+                 fields: Iterable[bytes]) -> bytes:
+    """What the index says about one record's indexed fields, for filters to test.
+
+    Four bytes that recognize the schema `signature`, then two per field. All are MACs over
+    `digest`, the SHA-256 of the stored record. A sealed record has a fresh nonce, so equal field
+    values give unrelated tokens and only holders of `key` can test a value. A filter must
+    still check the records it reads: two bytes let one in 65,536 wrong ones through.
+    """
+    # Without a key anyone can test values, as they can read the plaintext records anyway.
+    subkey = hmac.digest(key or bytes(KEY_SIZE), b'streaming-db field index v1', hashlib.sha256)
+    return (hmac.digest(subkey, digest + b'\0' + signature, hashlib.sha256)[:SIGNATURE_SIZE]
+            + b''.join(hmac.digest(subkey, digest + b'\1' + field, hashlib.sha256)[:TOKEN_SIZE]
+                       for field in fields))
 
 
 def is_sealed(data: bytes) -> bool:

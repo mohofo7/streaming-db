@@ -149,15 +149,17 @@ access (Mux, PeerTube).
 - Covers must be 1280×720 with an integer frame rate (1–60 fps), 1–600 seconds long.
   Keys are 1–32 UTF-8 bytes; each occupied second holds at most 167 value
   bytes, or 1,169 with `dct-v2`. That and the video's length limit how large a record can be.
-- Rescaling, cropping and timeline changes break recovery. The platform rendition must keep
-  1280×720.
+- Rescaling, cropping and timeline changes break recovery of records. The platform rendition must
+  keep 1280×720. A short public text written with `origin='...'` does survive cutting and
+  downscaling, but not cropping
+  ([docs/clips.md](https://github.com/mohofo7/streaming-db/blob/main/docs/clips.md)).
 - A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
   with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
   ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).
 - Every write re-encodes the seconds of video that changed, plus the index, so writes take
   seconds and are meant to be batched. Large changes re-encode the whole video.
-- Field filters (`query`) read every record of the model; there is no field index. No joins
-  or full-text search.
+- Field filters (`query`) read every record of the model, unless the filter names a field listed in
+  the schema's `indexes`. No joins or full-text search.
 - Encryption covers record contents, and primary keys and schema names with `hide_keys=True`.
   Record count and sizes, and version history are visible to anyone with the video. Lose the
   key and the records are gone. `rotate_key` changes the key from the next version on; older

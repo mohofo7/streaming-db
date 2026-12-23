@@ -35,21 +35,25 @@ from .segmented import DASHSource, HLSPlaylistSource
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
            mode: str = 'hybrid', profile: str | None = None, renditions=None,
-           robust: bool = False, moments: dict[str, float] | None = None) -> Path:
+           robust: bool = False, moments: dict[str, float] | None = None,
+           origin: str | None = None) -> Path:
     """Embed `records`. `renditions` are stream heights (e.g. 360, 480, 720) that must stay
     readable; without `profile` they pick it (below 720 selects dct-rend-v1). Default dct-v1.
     `robust` rehearses a platform's 720p re-encode and softens and marks harder the
     seconds that lose data (visible there, slower to write); MediaError if that cannot help.
-    `moments` maps keys to seconds: such a record is readable once playback reaches it."""
+    `moments` maps keys to seconds: such a record is readable once playback reaches it.
+    `origin` is a short text marked into every frame, readable by anyone and from any clip
+    (`read_origin`); it costs picture quality."""
     long = any(isinstance(value, bytes) and len(value) > MAX_VALUE_V3
                for value in records.values())
     return _encode(cover, records, output, mode, profile, renditions, robust=robust,
-                   version=4 if moments or long else 2, moments=moments)[0]
+                   version=4 if moments or long else 2, moments=moments, origin=origin)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
             mode: str = 'hybrid', profile: str | None = None, renditions=None,
-            version: int = 2, robust: bool = False, moments=None):
+            version: int = 2, robust: bool = False, moments=None, tokens=None,
+            origin: str | None = None):
     profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
@@ -57,11 +61,12 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     cover = Path(cover).resolve(strict=True)
     fps, windows = cover_profile(cover)
     lanes = PROFILES[profile].lanes
-    layout = build_snapshot(records, windows * lanes, mode, version, moments or {}, lanes)
+    layout = build_snapshot(records, windows * lanes, mode, version, moments or {}, lanes,
+                            tokens or {})
     layout = replace(layout, directory=replace(layout.directory, profile=profile))
     with _staged(output, layout, mode) as stage:
         write = encode_robust if robust else encode_media
-        write(cover, stage, layout.packets, fps, windows, profile=profile)
+        write(cover, stage, layout.packets, fps, windows, profile=profile, origin=origin)
     return output / 'video.m3u8', layout
 
 
@@ -83,7 +88,8 @@ def _staged(output: Path, layout, mode: str):
 
 
 def _update(previous: 'VideoStore', cover: Path, puts: dict[str, bytes], deletes,
-            output: Path, mode: str, profile: str, moments: dict[str, float | None]):
+            output: Path, mode: str, profile: str, moments: dict[str, float | None],
+            tokens: dict[str, bytes], origin: str | None = None):
     """Write `previous` plus changes by re-encoding only the seconds that differ.
 
     Returns (manifest, layout, records in the re-encoded seconds), or None when a full
@@ -93,7 +99,8 @@ def _update(previous: 'VideoStore', cover: Path, puts: dict[str, bytes], deletes
     if directory.version < 3:
         return None
     lanes = PROFILES[profile].lanes
-    placed = place_changes(replace(directory, mode=mode), puts, deletes, moments, lanes)
+    placed = place_changes(replace(directory, mode=mode), puts, deletes, moments, lanes,
+                           tokens)
     if placed is None:
         return None
     entries, slots = placed
@@ -111,7 +118,7 @@ def _update(previous: 'VideoStore', cover: Path, puts: dict[str, bytes], deletes
     try:
         with _staged(output, layout, mode) as stage:
             splice_media(cover, Path(previous.source.manifest).parent, stage, layout.packets,
-                         fps, windows, sorted(dirty), profile)
+                         fps, windows, sorted(dirty), profile, origin)
     except SpliceUnsupported:
         return None
     return output / 'video.m3u8', layout, values
@@ -379,12 +386,15 @@ class VideoStore:
     def entries(self) -> list[str]:
         return [entry.key for entry in self.directory().entries]
 
-    def scan(self, match=None) -> dict[str, bytes]:
-        """Read every record, or those whose key passes `match`, with one index lookup."""
+    def scan(self, match=None, where=None) -> dict[str, bytes]:
+        """Read every record, or those whose key passes `match` and index entry `where`, with one
+        index lookup."""
         directory = self.directory()
         found = {}
         for entry in sorted(directory.entries, key=lambda entry: entry.start):
             if match is not None and not match(entry.key):
+                continue
+            if where is not None and not where(entry):
                 continue
             self.source.next_record()
             try:

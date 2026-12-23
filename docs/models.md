@@ -20,7 +20,7 @@ runs as a test (`tests/test_docs_models.py`) from a folder holding `cover.mp4`.
 
 | Name | Purpose |
 | --- | --- |
-| `ModelSchema(model_type, primary_key, version=1, name=None, moment=None)` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
+| `ModelSchema(model_type, primary_key, version=1, name=None, moment=None, indexes=())` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
 | `ModelStore(schema, backend, *, key, hide_keys=False)` / `ModelStore.open(location, schema, *, key, hide_keys=False)` | `get(pk, version=None)`, `keys(version=None)`, `query(where=None, *, version=None, **fields)`, `between(start, end, version=None)` ([moments](moments.md)), `fits(record)` ([files](files.md)), `create`, `update`, `delete` |
 | `ModelDatabase(backend, schemas, *, key, hide_keys=False)` / `ModelDatabase.open(location, schemas, *, key, hide_keys=False)` | `store(model_type)`, `session()`, `rotate_key(new_key, *, hide_keys=None)`, `schemas` |
 | `ModelSession` | `create(record)`, `update(record)`, `put(record)`, `delete(model_type, pk)`, `commit()`, `version` |
@@ -144,7 +144,8 @@ plaintext record.
 
 What stays visible to anyone with the video: primary keys and schema names (the index
 maps them to video positions) unless you [hide them](#hidden-primary-keys), the number of
-records, each record's approximate size and [moment](moments.md), and the dataset's version
+records, each record's approximate size, [moment](moments.md) and number of
+[indexed fields](#indexed-fields), and the dataset's version
 history. The raw
 key/value layer (`streaming-db encode`/`get`, `VideoStore`) does not encrypt. Losing the
 key loses the data.
@@ -333,9 +334,58 @@ assert [film.id for film in store.query(lambda film: film.rating >= 3)] == [1, 2
 assert [film.id for film in store.query(lambda film: film.rating >= 3, genre='drama')] == [1]
 ```
 
-There is no field index in the video. A query reads and decodes every record of the model,
-and every record in the dataset when primary keys are hidden, so its cost grows with the
-number of records. Use `get` when you know the primary key.
+This query reads and decodes every record of the model, and every record in the dataset when
+primary keys are hidden. Use `get` when you know the primary key, or index the field.
+
+### Indexed fields
+
+Name the fields you often filter on in `indexes`, and `query` fetches only the records that match:
+
+```python
+from dataclasses import dataclass
+
+from streaming_db.dataset import Dataset
+from streaming_db.model import ModelDatabase, ModelSchema, generate_key
+
+@dataclass(frozen=True)
+class Song:
+    id: int
+    genre: str
+    year: int
+
+key = generate_key()
+songs = ModelSchema(Song, 'id', name='song', indexes=('genre', 'year'))
+db = ModelDatabase.open(Dataset.create('songs', 'cover.mp4'), [songs], key=key)
+with db.session() as session:
+    for song in (Song(1, 'jazz', 1959), Song(2, 'soul', 1971), Song(3, 'jazz', 1964)):
+        session.create(song)
+
+store = db.store(Song)
+assert [song.id for song in store.query(genre='jazz')] == [1, 3]              # reads two songs
+assert store.query(lambda song: song.year > 1960, genre='jazz') == [Song(3, 'jazz', 1964)]
+```
+
+In an encrypted dataset of 30 films in a 60-second synthetic 24 fps video, a filter that matches three
+read 1.7 MB in 1.0 s with an index and 17.4 MB in 10.6 s without (local disk, 4-core cloud machine,
+2026-12-23). The index took 15 seconds of the video instead of 13.
+
+- Up to eight `str`, `int`, `bool` or `datetime` fields, or optional ones of these types.
+- Only `field=value` filters use the index. A function alone, such as `song.year > 1960`, still
+  reads every record of the model.
+- Each record's index entry grows by 4 bytes plus 2 per indexed field, so the index can take a few
+  more seconds of the video.
+- Results never depend on the index. Records written without it, or with other `indexes`, are read
+  and checked as before. That includes everything written before you added `indexes`: calling
+  `db.rotate_key(key)` with the current key rewrites the whole dataset and indexes it.
+- With hidden primary keys, records of the dataset's other models are read too, because nothing
+  visible tells them apart.
+
+**What it reveals.** With encryption, no field values, and not which records share a value: every
+token is a keyed hash mixed with the hash of that encrypted record, so equal values look unrelated.
+Anyone with the video can see how many indexed fields each record has, which can tell models apart
+even when primary keys are hidden. Whoever serves the video sees which seconds a reader fetches,
+as with `get`, so they can tell which records a filter matched. With `key=None` the records are
+public, and so are their tokens.
 
 `ModelStore.open(location, schema, key=...)` builds a `DatasetBackend` for `location`.
 
@@ -511,6 +561,10 @@ passes `match`, and is needed by `query` and hidden primary keys. `rewrite(chang
 all records with `change(records)` in one version, or raises if another write got in between,
 and is needed only by `rotate_key`; `change` returns one record per record, in the same order.
 `free_bytes(key)`, the longest value the key could hold in the next version, is needed only by
-`fits`. Schemas with a `moment` also need `moments(version=None)`, a dict of index key to seconds, and
-pass `moments` to `apply`: seconds, or `None` for no moment, by index key. Backends raise the model errors above. `DatasetBackend` supplies this
+`fits`, which passes it the same `moments` and `tokens` as `apply`.
+Schemas with a `moment` also need `moments(version=None)`, a dict of index key to seconds, and
+pass `moments` to `apply`: seconds, or `None` for no moment, by index key. Schemas with `indexes`
+pass `tokens`, bytes by index key, to `apply` and `rewrite` (whose `change` fills it), and
+`where` to `records`: a function of a `streaming_db.index.Entry` with the record's `digest` and
+`tokens` that says whether to read it. Backends raise the model errors above. `DatasetBackend` supplies this
 contract for `Dataset`.

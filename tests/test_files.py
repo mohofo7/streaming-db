@@ -89,6 +89,26 @@ def test_fits_and_free_bytes_agree_with_what_can_be_written(cover, tmp_path):
         Dataset('http://x/', dataset._catalog, remote_base='http://x/').free_bytes('a')
 
 
+def test_fits_counts_the_moment_and_the_indexed_fields(cover, tmp_path):
+    @dataclass(frozen=True)
+    class Clip:
+        name: str
+        at: int
+        kind: str
+        data: bytes
+
+    schema = ModelSchema(Clip, 'name', name='clip', moment='at', indexes=('kind',))
+    dataset = Dataset.create(tmp_path / 'data', cover)
+    store = ModelDatabase.open(dataset, [schema], key=None).store(Clip)
+    largest = max(n for n in range(3000) if store.fits(Clip('a', 9, 'x', bytes(n))))
+    assert 6 * CHUNK_SIZE < largest < 7 * CHUNK_SIZE  # seconds 3 to 9
+    with pytest.raises(CapacityExceeded, match='No free second'):
+        store.create(Clip('a', 9, 'x', bytes(largest + 1)))
+    clip = Clip('a', 9, 'x', bytes(largest))
+    store.create(clip)
+    assert store.query(kind='x') == [clip]
+
+
 def test_a_file_longer_than_the_request_budget_reads_from_video(tmp_path):
     """80 seconds of one record: more requests than a lookup of a small record may make."""
     cover = tmp_path / 'cover.mp4'

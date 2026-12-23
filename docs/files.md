@@ -88,7 +88,8 @@ All bytes matched. The browser had the whole video loaded; over a network, add t
 ## Limits
 
 - A file is read whole. There is no way to read a part of it.
-- `query` reads every record of its model, files included.
+- `query` reads every record of its model, files included, unless it filters on an
+  [indexed field](models.md#indexed-fields).
 - A file lies in one unbroken run of seconds. Records tied to [moments](moments.md) can split the
   free space, and then a file may be refused although the total would be enough.
 - A platform that damages one second of a file makes the whole file unreadable, and a long file has

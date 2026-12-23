@@ -12,6 +12,16 @@ or the on-video format.
   the length of the video. `ModelStore.fits(record)` and `Dataset.free_bytes(key)` say whether a
   value has room, and a write that does not fit is refused before encoding, with the seconds of
   video it needs. The browser library reads long values too. Older releases cannot.
+- Indexed fields: `ModelSchema(..., indexes=('genre',))` lets `query(genre='drama')` read only the
+  matching records, in Python and in the browser library. Encrypted datasets reveal no values and
+  not which records share one. See [docs/models.md](docs/models.md#indexed-fields).
+- `query` in the browser library also takes an object of field values.
+- Clips that say where they came from: `encode(..., origin='title and URL')`,
+  `Dataset.create(origin=...)` and `streaming-db encode --origin` mark a short public text into
+  every frame. `read_origin(video)` and `streaming-db origin FILE` read it back from any piece
+  cut from the video, also after a re-encode or a 360p or 480p repost. It costs picture
+  quality, so it is off by default. A dataset created with an origin needs this version. See
+  [docs/clips.md](docs/clips.md).
 - Records tied to moments ([docs/moments.md](docs/moments.md)): `ModelSchema(..., moment='at')` stores
   each record so that a player has it when playback reaches the second in that field, and
   `ModelStore.between(start, end)` reads one stretch of the video. `encode`, `Dataset.create` and

@@ -355,7 +355,7 @@ def test_encode_internal_helper_returns_layout_and_public_encode_contract(
         cover, tmp_path, monkeypatch):
     from streaming_db import store
 
-    def fake_encode_media(source, folder, packets, fps, slots, profile):
+    def fake_encode_media(source, folder, packets, fps, slots, profile, origin=None):
         (folder / 'video.m3u8').write_text('#EXTM3U\\n')
 
     monkeypatch.setattr(store, 'encode_media', fake_encode_media)
@@ -372,7 +372,7 @@ def test_encode_removes_partial_output_on_copy_failure(cover, tmp_path, monkeypa
 
     output = tmp_path / 'snapshot'
 
-    def fake_encode_media(source, folder, packets, fps, slots, profile):
+    def fake_encode_media(source, folder, packets, fps, slots, profile, origin=None):
         (folder / 'media.ts').write_bytes(b'media')
         (folder / 'video.m3u8').write_bytes(b'#EXTM3U')
 

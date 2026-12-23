@@ -13,9 +13,10 @@ from urllib.parse import urljoin, urlsplit
 from .codec import PROFILES, profile_for
 from .index import (
     MAX_SLOTS, MODES, CapacityExceeded, Entry, _chunk_count, check_room, key_bytes,
-    largest_value, moment_extras,
+    largest_value, moment_extras, put_extras,
 )
 from .media import _BoundedSource, cover_profile
+from .origin import origin_codeword
 from .packet import IntegrityError
 from .store import ExpectedIdentityMismatch, VideoStore, _encode, _update
 
@@ -103,12 +104,17 @@ def _parse_catalog(raw):
         raise CatalogError(f'Unsupported catalog version {version!r}')
     fields = {'format', 'version', 'dataset', 'index_mode', 'cover', 'head',
               'versions', 'checksum'}
-    if set(catalog) - {'codec', 'robust'} != fields:
+    if set(catalog) - {'codec', 'robust', 'origin'} != fields:
         raise CatalogError('Invalid catalog fields')
     if 'codec' in catalog and (catalog['codec'] not in PROFILES or catalog['codec'] == 'dct-v1'):
         raise CatalogError('Invalid codec profile')
     if catalog.get('robust', True) is not True:
         raise CatalogError('Invalid robust flag')
+    if 'origin' in catalog:
+        try:
+            origin_codeword(catalog['origin'])
+        except ValueError as exc:
+            raise CatalogError('Invalid origin') from exc
     checksum = catalog['checksum']
     if not isinstance(checksum, str) or not _SHA256.fullmatch(checksum):
         raise CatalogError('Invalid catalog checksum')
@@ -233,7 +239,8 @@ def _publish_catalog(folder, catalog):
             pass
 
 
-def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False):
+def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False,
+                 origin=None):
     value = {
         'format': 'streaming-db-catalog',
         'version': 1,
@@ -247,6 +254,8 @@ def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False
         value['codec'] = codec
     if robust:
         value['robust'] = True
+    if origin is not None:
+        value['origin'] = origin
     return _catalog_with_checksum(value)
 
 
@@ -273,16 +282,20 @@ class Dataset:
 
     @classmethod
     def create(cls, path, cover, records: dict[str, bytes] = {}, mode='hybrid',
-               profile=None, renditions=None, robust=False, moments: dict[str, float] = {}):
+               profile=None, renditions=None, robust=False, moments: dict[str, float] = {},
+               origin=None):
         """`renditions`: stream heights that must stay readable; they pick the profile.
         `robust`: every version is written to survive a detailed cover (see `encode`).
-        `moments`: seconds of the video that keys belong to (see docs/moments.md)."""
+        `moments`: seconds of the video that keys belong to (see docs/moments.md).
+        `origin`: public text marked into every frame of every version (see `encode`)."""
         folder = Path(path).absolute()
         if folder.exists() or folder.is_symlink():
             raise FileExistsError(folder)
         if mode not in MODES:
             raise ValueError('Unknown index mode')
         profile = profile_for(profile, renditions)
+        if origin is not None:
+            origin_codeword(origin)
         folder.mkdir()
         with _writer_lock(folder):
             source_cover = Path(cover).resolve(strict=True)
@@ -302,7 +315,7 @@ class Dataset:
                 version_path = f'snapshots/v000001-{uuid.uuid4().hex}'
                 manifest, layout = _encode(cover_target, records, folder / version_path, mode,
                                            profile, version=4, robust=robust,
-                                           moments=moments)
+                                           moments=moments, origin=origin)
                 _verify_snapshot(manifest, layout, records, mode)
                 path_value = version_path
                 snapshot = layout.directory.snapshot.hex()
@@ -319,7 +332,7 @@ class Dataset:
             catalog = _new_catalog(uuid.uuid4().hex, mode, {
                 'path': f'cover/{cover_digest}.mp4',
                 'sha256': cover_digest,
-            }, versions, profile, robust)
+            }, versions, profile, robust, origin)
             _publish_catalog(folder, catalog)
         return cls(folder, catalog)
 
@@ -392,15 +405,19 @@ class Dataset:
         return {entry.key: entry.moment for entry in self._entries(version)
                 if entry.moment is not None}
 
-    def free_bytes(self, key: str) -> int:
+    def free_bytes(self, key: str, moments: dict[str, float | None] = {},
+                   tokens: dict[str, bytes] = {}) -> int:
         """The longest value that `key` could hold in the next version, in bytes.
 
         Counts the index too, and for a key that exists, the room its old value gives up.
+        ``moments`` and ``tokens`` are those the write would pass to ``apply``.
         """
         self.check_writable()
         key_bytes(key)
         directory = self._directory(None)
-        return largest_value(directory.entries if directory else [], key,
+        entries = directory.entries if directory else []
+        old = next((entry for entry in entries if entry.key == key), None)
+        return largest_value(entries, key, put_extras(key, old, moments, tokens),
                              *self._space(self._catalog, directory))
 
     def _space(self, catalog, directory):
@@ -438,29 +455,33 @@ class Dataset:
             raise CatalogError('Dataset cover SHA-256 mismatch')
         return cover
 
-    def records(self, version=None, match=None) -> dict[str, bytes]:
-        """Read every record, or those whose key passes `match`, in one pass."""
+    def records(self, version=None, match=None, where=None) -> dict[str, bytes]:
+        """Read every record, or those whose key passes `match` and index entry `where`, in one
+        pass."""
         row = self._resolve_version(version)
         if row['records'] == 0:
             return {}
         try:
-            return self._store(row).scan(match)
+            return self._store(row).scan(match, where)
         except ExpectedIdentityMismatch as exc:
             raise CatalogError(f'stale catalog: {exc}') from exc
 
     def apply(self, puts: dict[str, bytes] = {},
               deletes: Iterable[str] = (), expected_head: int | None = None, *,
               absent: Iterable[str] = (), present: Iterable[str] = (),
-              moments: dict[str, float | None] = {}) -> int:
+              moments: dict[str, float | None] = {},
+              tokens: dict[str, bytes] = {}) -> int:
         """Publish one version; keys in ``absent``/``present`` are checked under the lock.
 
         ``moments`` ties put keys to a second of the video, or unties them with None. A put
-        key it does not name keeps the moment it had.
+        key it does not name keeps the moment it had. ``tokens`` are the field-filter tokens of
+        put keys, made by ``ModelStore``.
         """
-        return self._apply(puts, deletes, expected_head, absent, present, moments)
+        return self._apply(puts, deletes, expected_head, absent, present, moments,
+                           tokens)
 
     def _apply(self, puts, deletes, expected_head, must_absent=(), must_present=(),
-               moments={}):
+               moments={}, tokens={}):
         self.check_writable()
         puts = dict(puts)
         deletes = tuple(deletes)
@@ -474,8 +495,8 @@ class Dataset:
             key_bytes(key)
         for seconds in moments.values():
             moment_extras(seconds)
-        if not set(moments) <= set(puts):
-            raise ValueError('Every moment needs a put with its key')
+        if not set(moments) | set(tokens) <= set(puts):
+            raise ValueError('Every moment and token needs a put with its key')
         if set(puts).intersection(deletes):
             raise ValueError('A key cannot be both put and deleted')
         with _writer_lock(self._root):
@@ -502,9 +523,8 @@ class Dataset:
             if count:  # refuse what cannot fit before minutes of reading and encoding
                 after = {key: entry for key, entry in entries.items() if key not in deletes}
                 for key, value in puts.items():
-                    extras = (moment_extras(moments[key]) if key in moments
-                              else entries[key].extras if key in entries else b'')
-                    after[key] = Entry(key, 0, _chunk_count(value), len(value), bytes(32), extras)
+                    after[key] = Entry(key, 0, _chunk_count(value), len(value), bytes(32),
+                                       put_extras(key, entries.get(key), moments, tokens))
                 check_room([after[key] for key in sorted(after)],
                            *current._space(catalog, directory))
 
@@ -515,17 +535,21 @@ class Dataset:
                 output, mode = self._root / path_value, catalog['index_mode']
                 codec = catalog.get('codec', 'dct-v1')
                 written = None
-                robust = catalog.get('robust', False)
+                robust, origin = catalog.get('robust', False), catalog.get('origin')
                 if keys and not robust:  # robust rehearses, and may soften, the whole video
                     written = _update(current._store(current._resolve_version(None)), cover,
-                                      puts, deletes, output, mode, codec, moments)
+                                      puts, deletes, output, mode, codec, moments, tokens,
+                                      origin)
                 if written is None:
                     records = current.records(match=lambda key: key not in deletes
                                               and key not in puts)
                     records.update(puts)
                     kept = {key: entries[key].moment for key in records if key in entries}
+                    kept_tokens = {key: entries[key].tokens for key in records
+                                   if key in entries and key not in puts}
                     written = *_encode(cover, records, output, mode, codec, version=4,
-                                       robust=robust, moments=kept | moments), records
+                                       robust=robust, moments=kept | moments,
+                                       tokens=kept_tokens | tokens, origin=origin), records
                 manifest, layout, records = written
                 _verify_snapshot(manifest, layout, records, mode)
                 snapshot = layout.directory.snapshot.hex()
@@ -542,7 +566,7 @@ class Dataset:
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
                 catalog['versions'] + [row], catalog.get('codec', 'dct-v1'),
-                catalog.get('robust', False))
+                catalog.get('robust', False), catalog.get('origin'))
             _publish_catalog(self._root, updated)
         self._catalog = updated
         return version
@@ -578,7 +602,7 @@ class Dataset:
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
                 catalog['versions'] + [row], catalog.get('codec', 'dct-v1'),
-                catalog.get('robust', False))
+                catalog.get('robust', False), catalog.get('origin'))
             _publish_catalog(self._root, updated)
         self._catalog = updated
         return next_version
