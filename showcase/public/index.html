@@ -137,7 +137,7 @@ python -m pip install -e '.[dev]'
 python showcase/build_assets.py      # rebuilds this page's videos and numbers
 streaming-db encode --cover cover.mp4 --records records.json --output out
 streaming-db get http://127.0.0.1:8000/video.m3u8 hello --mode embedded</code></pre>
-    <p class="fine">The cover here is ffmpeg's generated Mandelbrot zoom. A separate run on Mux, with a synthetic test-pattern cover, read 18 of 18 records exactly. <a href="mux.html">Watch records being read from a Mux stream.</a> YouTube has not been tested yet.</p>
+    <p class="fine">The cover here is ffmpeg's generated Mandelbrot zoom. A separate run on Mux, with a synthetic test-pattern cover, read 18 of 18 records exactly. <a href="mux.html">Watch records being read from a Mux stream.</a> On YouTube, all 5 test videos downloaded back from YouTube Studio at 720p decoded exactly. <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/youtube-results.md">YouTube results</a>.</p>
     <h3 id="use">A proof of concept. Use it within the rules.</h3>
     <p class="fine">streaming-db is a research prototype, not a product. Do not store data you cannot afford to lose, and do not rely on it in production.</p>
     <ul class="rules">

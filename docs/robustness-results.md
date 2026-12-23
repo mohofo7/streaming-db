@@ -20,7 +20,7 @@ read. No read touched an unoccupied slot.
 | VP9, AV1 (Matroska) | 4/4 clips, 0 raw bit errors | Not measured | **Diagnostic only**: offline packet decode; no HLS transport claim |
 | Half resolution (640×360) | Not attempted | Fails | **Unsupported**: outside native 1280×720 profile; no upscaling |
 | Crop 16 px + rescale to 720p | 0/10 packets (≈1040–1070 of 2040 bits wrong, ≈50%) | Fails | **Fails**: DCT block grid desynchronised |
-| Provider transcodes (YouTube etc.) | Not tested | Not tested | Untested (issue #7) |
+| Provider transcodes (YouTube etc.) | Not tested in this run; YouTube measured later, see [youtube-results.md](youtube-results.md) | Not tested | Untested here (issue #7) |
 | Human perception | Not tested | — | **Untested**: no participant data exists |
 
 ## Per-case measurements
