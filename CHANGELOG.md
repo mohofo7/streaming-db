@@ -14,6 +14,10 @@ or the on-video format.
   check a video or a clip of it. This stops a signature being copied onto another video as it
   is, but not a skilled forger; read [docs/signing.md](docs/signing.md) before relying on it.
   `streaming-db signing-key PATH` makes a key. Datasets cannot sign yet.
+- Indexed fields: `ModelSchema(..., indexes=('genre',))` lets `query(genre='drama')` read only the
+  matching records, in Python and in the browser library. Encrypted datasets reveal no values and
+  not which records share one. See [docs/models.md](docs/models.md#indexed-fields).
+- `query` in the browser library also takes an object of field values.
 - Clips that say where they came from: `encode(..., origin='title and URL')`,
   `Dataset.create(origin=...)` and `streaming-db encode --origin` mark a short public text into
   every frame. `read_origin(video)` and `streaming-db origin FILE` read it back from any piece

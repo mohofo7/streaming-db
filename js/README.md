@@ -1,7 +1,7 @@
 # streaming-db in the browser
 
 Reads the records that the Python package hid in a video, out of the frames of a `<video>`
-element on your own page. One JavaScript file, no dependencies, 13 KB compressed.
+element on your own page. One JavaScript file, no dependencies, 14 KB compressed.
 
 It is not on npm. Copy [`streaming-db.js`](streaming-db.js) into your site.
 
@@ -25,7 +25,8 @@ To look a record up instead of waiting for it:
 ```js
 const earth = await planets.get('Earth');                    // undefined if there is none
 const names = await planets.keys();
-const ringed = await planets.query((planet) => planet.rings); // reads every planet
+const large = await planets.query((planet) => planet.radius_km > 20000); // reads every planet
+const ringed = await planets.query({ rings: true });         // reads only matches if indexed
 ```
 
 These seek the player to the seconds that hold the data, then put it back where it was. To leave
@@ -43,7 +44,12 @@ the visible player alone, give `openVideo` a second `<video>` element with the s
 ## Schema
 
 Give the same fields, in the same order, as the Python dataclass, with the same `name` and
-`version` as its `ModelSchema`.
+`version` as its `ModelSchema`. If that schema has `indexes`, give the same list, for example
+`indexes: ['rings']`: `query({ rings: true })` then seeks only to the records that match. Without it
+the answer is the same, but every record is read.
+
+`query` takes an object of values that fields must equal (not `bytes`, lists or nested fields), or
+a function.
 
 | Python | Here | You get |
 | --- | --- | --- |
