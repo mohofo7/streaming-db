@@ -185,3 +185,8 @@ data.
 encrypted, so any visitor can read them). Add `--upload` with the Mux credentials set to upload it;
 the public playback ID is written to `showcase/public/media/mux.json` only after all eight records
 have been read back from the Mux stream.
+
+The current video was uploaded through the Mux dashboard on 2026-12-23 (quality "Plus"). Read the
+same day from the live stream, 720p rendition: 8 of 8 records exact in Chromium during one
+playback (1.2 MB downloaded, no byte repaired), and 8 of 8 with the Python reader in `embedded`
+mode (561,671–603,783 bytes per cold read). Safari and Firefox have not been tested.
