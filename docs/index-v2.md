@@ -119,7 +119,7 @@ covered by builder and fake-source traversal tests, not by encoded video.
 
 ## Index v3
 
-`Dataset` writes index v3, which lets a new snapshot reuse the video of unchanged records. Pages,
+Index v3 lets a new snapshot reuse the video of unchanged records. Pages,
 bootstraps, sidecars, limits and capacity are those of v2, with `3` as the bootstrap profile and
 sidecar version. `streaming_db.store.encode` still writes v2. Two rules differ:
 
@@ -133,3 +133,22 @@ sidecar version. `streaming_db.store.encode` still writes v2. Two rules differ:
   overlaps and starts inside the index prefix. A full encode packs the records at the end of the
   video and leaves one free run after the index. A later write keeps unchanged records in place,
   puts new ones in the last free run that fits, and blanks the seconds of deleted ones.
+
+## Index v4
+
+`Dataset` writes index v4, and so does `streaming_db.store.encode` when it is given `moments`. Data
+packets, internal pages and placement freedom are those of v3, with `4` as the bootstrap profile and
+sidecar version. Only the leaf entry differs:
+
+`key_length (B), UTF-8 key, start (H), value_length (LEB128), extras_length (B), extras, SHA-256 (32
+bytes)`
+
+- **The chunk count is not stored.** It is always `max(1, ceil(value_length / 167))`. Together with
+  the variable-length value length this keeps an entry without extras at the size it had in v3 (for
+  values of 128 to 4,096 bytes; shorter values save a byte), and leaves room for longer values.
+- **Extras** are `tag (B), size (B), bytes`, in increasing tag order. Tag `1` is the record's
+  [moment](moments.md): four bytes, big-endian milliseconds. Readers skip unknown tags below 128, and
+  raise `UnsupportedVersion` for unknown tags from 128 up.
+
+Sidecar entries with extras carry the same bytes as hexadecimal text in `extras`. The first write to
+a v3 dataset publishes a v4 snapshot and still copies the segments that did not change.

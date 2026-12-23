@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>streaming-db: records tied to moments</title>
+<meta name="description" content="A pancake recipe whose ingredient cards are stored inside the video, each in the second where it is used.">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="moments.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="index.html"><img src="mark.svg" alt="" width="32" height="32">streaming-db</a>
+  <nav aria-label="Primary">
+    <a href="mux.html">Live from Mux</a>
+    <a href="https://github.com/mohofo7/streaming-db">GitHub</a>
+    <a href="index.html">How it works</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>The recipe is in the video.</h1>
+      <div>
+        <p class="lede">Each step is a database record, hidden in the second of video where you need it. Press play, and its card appears when the ingredient goes in.</p>
+        <p class="fine">The cards are not in this page’s code. Your browser reads them from the pixels as the video plays. The first few seconds hold the index, so the steps show up on the timeline once those have played.</p>
+      </div>
+    </div>
+    <figure class="compare" aria-label="The recipe video">
+      <div class="moment-stage">
+        <div class="stage framed"><video id="video" src="media/recipe.mp4" muted playsinline preload="auto"></video></div>
+        <div class="card" id="card" aria-live="polite" hidden></div>
+      </div>
+      <div class="track" id="track" role="group" aria-label="Steps on the timeline"><i id="head"></i></div>
+      <figcaption>
+        <button class="play" id="play" type="button">Play</button>
+        <span id="status" class="status" role="status">Press play.</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="read" id="read" aria-labelledby="read-title">
+    <div class="read-head">
+      <h2 id="read-title">Cook for more people.</h2>
+      <p>The video only shows a picture of flour. The record says 200 g for four people, so the page can work out the rest. Choose a step to jump to its moment.</p>
+    </div>
+    <div class="people" role="group" aria-label="Number of people">
+      <button class="play" id="fewer" type="button" aria-label="Fewer people">−</button>
+      <output id="people">4 people</output>
+      <button class="play" id="more" type="button" aria-label="More people">+</button>
+    </div>
+    <ol class="picker steps-read" id="steps"><li class="wait">The steps appear once the index has been read, about six seconds in.</li></ol>
+  </section>
+
+  <section class="run" aria-labelledby="run-title">
+    <h2 id="run-title">One field sets the moment.</h2>
+    <pre class="cmd"><code>@dataclass
+class Step:
+    name: str
+    at: float            # second of the video
+    amount: float | None
+    unit: str
+    tip: str
+
+steps = ModelStore(ModelSchema(Step, 'name', moment='at'), backend, key=None)
+steps.create(Step('Flour', 7.0, 200.0, 'g', 'Sift it, so there are no lumps.'))
+steps.between(7, 20)     # flour, milk, eggs, butter</code></pre>
+    <p class="fine">The ORM writes each record so that it can be read by the second named in <code>at</code>. How it works, and its limits, are in <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/moments.md">docs/moments.md</a>. The video is drawn by <a href="https://github.com/mohofo7/streaming-db/blob/main/showcase/build_moments.py"><code>showcase/build_moments.py</code></a>, and this page serves it from its own site.</p>
+    <p class="fine">These records are deliberately not encrypted, so that every visitor can read them. The ORM encrypts records when you give it a key. This is a proof of concept: <a href="index.html#use">use it within the rules</a> of the platform you upload to.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>streaming-db</span>
+  <a href="https://github.com/mohofo7/streaming-db">github.com/mohofo7/streaming-db</a>
+</footer>
+</body>
+</html>

@@ -20,8 +20,8 @@ runs as a test (`tests/test_docs_models.py`) from a folder holding `cover.mp4`.
 
 | Name | Purpose |
 | --- | --- |
-| `ModelSchema(model_type, primary_key, version=1, name=None)` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
-| `ModelStore(schema, backend, *, key, hide_keys=False)` / `ModelStore.open(location, schema, *, key, hide_keys=False)` | `get(pk, version=None)`, `keys(version=None)`, `query(where=None, *, version=None, **fields)`, `create`, `update`, `delete` |
+| `ModelSchema(model_type, primary_key, version=1, name=None, moment=None)` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
+| `ModelStore(schema, backend, *, key, hide_keys=False)` / `ModelStore.open(location, schema, *, key, hide_keys=False)` | `get(pk, version=None)`, `keys(version=None)`, `query(where=None, *, version=None, **fields)`, `between(start, end, version=None)` ([moments](moments.md)), `create`, `update`, `delete` |
 | `ModelDatabase(backend, schemas, *, key, hide_keys=False)` / `ModelDatabase.open(location, schemas, *, key, hide_keys=False)` | `store(model_type)`, `session()`, `rotate_key(new_key, *, hide_keys=None)`, `schemas` |
 | `ModelSession` | `create(record)`, `update(record)`, `put(record)`, `delete(model_type, pk)`, `commit()`, `version` |
 | `DatasetBackend(dataset)` | Backend over `streaming_db.dataset.Dataset` |
@@ -144,7 +144,8 @@ plaintext record.
 
 What stays visible to anyone with the video: primary keys and schema names (the index
 maps them to video positions) unless you [hide them](#hidden-primary-keys), the number of
-records, each record's approximate size, and the dataset's version history. The raw
+records, each record's approximate size and [moment](moments.md), and the dataset's version
+history. The raw
 key/value layer (`streaming-db encode`/`get`, `VideoStore`) does not encrypt. Losing the
 key loses the data.
 
@@ -504,5 +505,7 @@ every `absent` key is missing and every `present` key exists, and is needed only
 sessions. `records(version=None, match=None)` returns a dict of every record whose index key
 passes `match`, and is needed by `query` and hidden primary keys. `rewrite(change)` replaces
 all records with `change(records)` in one version, or raises if another write got in between,
-and is needed only by `rotate_key`. Backends raise the model errors above. `DatasetBackend` supplies this
+and is needed only by `rotate_key`; `change` returns one record per record, in the same order.
+Schemas with a `moment` also need `moments(version=None)`, a dict of index key to seconds, and
+pass `moments` to `apply`: seconds, or `None` for no moment, by index key. Backends raise the model errors above. `DatasetBackend` supplies this
 contract for `Dataset`.

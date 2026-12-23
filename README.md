@@ -86,6 +86,9 @@ as well as from the source tree.
   carries one 255-byte Reed–Solomon codeword, spread over 8×8 luma DCT blocks and repeated
   across frames. An index (embedded in the video, in an `index.json` sidecar, or both) maps
   keys to windows. Values are checked with SHA-256.
+- **Records tied to moments** ([docs/moments.md](https://github.com/mohofo7/streaming-db/blob/main/docs/moments.md)). A record
+  can belong to a second of the video, and a player has it when playback gets there.
+  [Watch a recipe do it](https://streaming-db.vercel.app/moments.html).
 - **Streaming reads** ([docs/transports.md](https://github.com/mohofo7/streaming-db/blob/main/docs/transports.md)). Readers fetch only the
   needed segments from HLS (MPEG-TS or fMP4), static DASH or an HTTP MP4 with byte ranges,
   with byte, request and decode limits.

@@ -8,6 +8,11 @@ or the on-video format.
 
 ### Added
 
+- Records tied to moments ([docs/moments.md](docs/moments.md)): `ModelSchema(..., moment='at')` stores
+  each record so that a player has it when playback reaches the second in that field, and
+  `ModelStore.between(start, end)` reads one stretch of the video. `encode`, `Dataset.create` and
+  `Dataset.apply` take `moments`, and `Dataset.moments()` lists them.
+- Showcase page `moments.html`: a recipe whose cards are read from the video as it plays.
 - Browser library, `js/streaming-db.js`: reads typed records out of a `<video>` element, by primary
   key or as the video plays. It reads index v2 to v4, every codec profile, encrypted records and
   hidden primary keys. See [js/README.md](js/README.md). It is not on npm.
@@ -33,7 +38,7 @@ or the on-video format.
 ### Changed
 
 - Dataset writes re-encode only the seconds of video that changed and copy the rest from the
-  previous snapshot ([docs/datasets.md](docs/datasets.md#io-cost)). Datasets now write index v3
+  previous snapshot ([docs/datasets.md](docs/datasets.md#io-cost)). Datasets now write index v4
   for this. All existing videos stay readable, but older releases cannot read new snapshots.
 - `ModelStore.query` no longer raises `UnsupportedQuery`. Custom `ModelBackend` classes need
   `records` for `query` and hidden keys, `rewrite` for `rotate_key`, and `keys` for encrypted

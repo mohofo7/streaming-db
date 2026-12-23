@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Generic, TypeVar, Union, get_args, get_origin, get_type_hints
 
-from .index import MAX_KEY, MAX_VALUE, CapacityExceeded
+from .index import MAX_KEY, MAX_VALUE, CapacityExceeded, moment_extras
 from .model_errors import CorruptMedia, InvalidModel, SchemaVersionMismatch
 
 Model = TypeVar('Model')
@@ -84,13 +84,15 @@ class ModelSchema(Generic[Model]):
     and a length-prefixed name for a named schema, then fields in dataclass order.
     See docs/models.md for each field type's encoding. Change the version when
     changing the layout. The dataclass constructor must accept and preserve each
-    stored field.
+    stored field. ``moment`` names an int or float field (optionally ``| None``) with the
+    second of the video each record belongs to; see docs/moments.md.
     """
 
     model_type: type[Model]
     primary_key: str
     version: int = 1
     name: str | None = None
+    moment: str | None = None
     _layout: tuple = field(init=False, repr=False, compare=False)
     _key_type: type = field(init=False, repr=False, compare=False)
     _header: bytes = field(init=False, repr=False, compare=False)
@@ -104,6 +106,10 @@ class ModelSchema(Generic[Model]):
         key_kind = dict(layout).get(self.primary_key) if type(self.primary_key) is str else None
         if key_kind not in ((str,), (int,)):
             raise InvalidModel('Primary key must name a str or int field')
+        if self.moment is not None:
+            kind = self._field_kind(self.moment, dict(layout))
+            if (kind[1] if kind[0] == 'optional' else kind) not in ((int,), (float,)):
+                raise InvalidModel('The moment must name an int or float field')
         header = _VERSION.pack(self.version)
         if self.name is None:
             header = _MAGIC + header
@@ -154,10 +160,19 @@ class ModelSchema(Generic[Model]):
         return (data[:len(_MAGIC)] == self._header[:len(_MAGIC)]
                 and data[after:len(self._header)] == self._header[after:])
 
-    def _field_kind(self, name: str) -> tuple:
+    def moment_of(self, record: Model) -> float | None:
+        """The second of the video a record belongs to, or None when it has none."""
+        seconds = getattr(record, self.moment)
         try:
-            return dict(self._layout)[name]
-        except KeyError as exc:
+            moment_extras(seconds)
+        except ValueError as exc:
+            raise InvalidModel(f'Field {self.moment!r}: {exc}') from exc
+        return seconds
+
+    def _field_kind(self, name: str, kinds: dict | None = None) -> tuple:
+        try:
+            return (dict(self._layout) if kinds is None else kinds)[name]
+        except (KeyError, TypeError) as exc:
             raise InvalidModel(f'{self.model_type.__name__} has no field {name!r}') from exc
 
     def check_field(self, name: str, value: Any) -> None:
