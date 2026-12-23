@@ -95,7 +95,9 @@ function connect() {
     // The records sit on the 1280x720 pixel grid, so read that rendition and no other.
     const level = hls.levels.findIndex((l) => l.width === WIDTH && l.height === HEIGHT);
     if (level < 0) return fail('Mux did not offer the 1280×720 stream');
-    hls.loadLevel = level;
+    // Removed, not only unselected: after an error hls.js would fall back to a smaller one.
+    for (let i = hls.levels.length - 1; i >= 0; i--) if (i !== level) hls.removeLevel(i);
+    hls.loadLevel = 0;
     hls.startLoad(0);
   });
   hls.on(Hls.Events.FRAG_LOADED, (_, { frag }) => {
