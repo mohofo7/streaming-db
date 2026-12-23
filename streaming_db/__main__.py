@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .codec import PROFILES, profile_for
+from .compare import compare
 from .index import MAX_SLOTS, MODES
 from .origin import read_origin
 from .signature import (
@@ -101,8 +102,29 @@ def _check(video: str, key: str) -> int:
         print('Not one unbroken signed piece: the signature says nothing about the rest')
     if result.matched:
         print('Only the text, the time and the coarse picture are signed. Small details, colours '
-              'and sound can still be faked: compare with the original')
+              'and sound can still be faked: check with streaming-db compare FILE ORIGINAL')
     return 0 if result.unbroken else 1
+
+
+def _compare(video: str, original: str) -> int:
+    """Print where the video follows the original and where not; 0 only for one unbroken piece."""
+    result = compare(video, original)
+    for part in result.parts:
+        length = part.end - part.start
+        print(f'{_clock(part.start)}-{_clock(part.end)} shows '
+              f'{_clock(part.original)}-{_clock(part.original + length)} of the original')
+    for start, end in result.missing:
+        print(f'{_clock(start)}-{_clock(end)} is not in the original')
+    for change in result.different:
+        left, top, right, bottom = (round(100 * side) for side in change.area)
+        print(f'{_clock(change.start)}-{_clock(change.end)} different picture, '
+              f'{left}-{right}% from the left, {top}-{bottom}% from the top')
+    for start, end in result.sound:
+        print(f'{_clock(start)}-{_clock(end)} different sound')
+    if result.same:
+        print('One unbroken piece of the original. Changes to very small or faint details and '
+              'to very short moments can go unnoticed')
+    return 0 if result.same else 1
 
 
 def _model_command(args) -> int:
@@ -183,6 +205,9 @@ def main(argv=None) -> int:
     origin.add_argument('video', help='Local video file, in any format FFmpeg reads')
     origin.add_argument('--public-key', metavar='BASE64',
                         help='Also check the signature against the creator\'s public key')
+    against = sub.add_parser('compare', help='Compare a copy or a clip with the original video')
+    against.add_argument('video', help='Local copy or clip, in any format FFmpeg reads')
+    against.add_argument('original', help='Local original, from a source you trust')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -247,6 +272,8 @@ def main(argv=None) -> int:
                 return _check(args.video, args.public_key)
             print(read_origin(args.video))
             return 0
+        if args.command == 'compare':
+            return _compare(args.video, args.original)
         if args.command == 'signing-key':
             key = generate_signing_key()
             _write_key(args.path, key)

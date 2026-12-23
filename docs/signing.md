@@ -6,7 +6,8 @@ public key can then check a copy of the video, or a clip cut from it.
 **A match is evidence, not proof that a video is genuine.** It stops someone who copies your
 signature onto another video. It does not stop a skilled forger: we changed a caption, a character's
 pose and even the whole scene and still got a match ([below](#what-a-forger-can-do)). When it matters, use
-the signed text and time to find the original, and compare.
+the signed text and time to find the original, and
+[compare the two](#comparing-with-the-original).
 
 ```sh
 streaming-db signing-key my.key      # keep this file private; publish the public key it prints
@@ -117,3 +118,50 @@ backwards. Sound is not signed at all, so a new voice over the real pictures pas
 
 More care would not close this gap. A mark holds 195 bytes, and that is far too little to pin down two
 seconds of picture. Closing it takes a detailed reference from outside the copy: the original video.
+
+## Comparing with the original
+
+```sh
+streaming-db compare downloaded-clip.mp4 original.mp4
+```
+
+```text
+0:00.0-0:08.6 shows 0:01.4-0:10.0 of the original
+0:02.0-0:04.0 different picture, 12-18% from the left, 80-91% from the top
+```
+
+```python
+from streaming_db.compare import compare
+
+result = compare('downloaded-clip.mp4', 'original.mp4')
+result.same       # one unbroken piece of the original, in picture and sound
+result.parts      # where the copy follows the original
+result.different  # when and where the picture differs
+result.missing    # stretches that are not in the original
+result.sound      # stretches with other sound
+```
+
+The command exits with 0 only when `same` is true. It finds the clip in the original by its pictures, so
+it needs no mark, key or signature, and works on any video. The result is worth as much as your
+original: get it from the creator, not from whoever sent you the clip. The original can be the published
+snapshot or the cover it was made from. Each file must be shorter than 10 minutes.
+
+Each picture is compared in 80 × 45 blocks of brightness and colour, then in its fine detail over half
+a second. Sound is compared second by second below 2 kHz.
+
+**Genuine copies.** All 91 PeerTube copies, clips and reposts from two runs of the test above were called the
+same, also the ones whose signature was lost. So were conversions to 25 and 30 fps, full-range colour and
+VP9, and 2% more brightness. The limits were set on these files. Those videos had no sound. Sound was tried on
+one video with synthetic speech: AAC at 64 kbit/s, Opus at 24 kbit/s, a third re-encode, a lower volume and
+a 0.1 s delay were called the same.
+
+**Fakes.** All the fakes above that passed the signature were reported, also after a re-encode. So were
+crops, mirroring, another speed or order, 5% more brightness, muted sound, other words, the same words in another
+voice, and two seconds of other words. A quiet tone under the voice was only noticed where the voice paused.
+
+**What still passes.** We also made fakes for this check, each moved as far towards the forger's
+picture as it allows. Text 20 px high or more at 720p stayed readable as the original, with a faint
+ghost of the change. Text of 14 px could be made hard to read, and one "YES" could be turned into a
+readable "NO" with a faint ghost of the old word. A white logo on a nearly white background was not
+noticed, and faint changes that last less than half a second would not be either. So "same" means
+that nothing large was changed, not that every detail is real.

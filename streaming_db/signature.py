@@ -165,12 +165,13 @@ OWN = np.repeat(np.r_[np.zeros(HEADER.size), np.ones(SIGNATURE),
 DOUBTFUL = 6  # cells nearest a step's edge that are tried on both sides
 
 
-def _read(video: str | Path) -> tuple[int, np.ndarray, np.ndarray]:
-    """Frame rate, and each frame's votes and cell means."""
-    path = Path(video).resolve(strict=True)
-    limits = ['-v', 'error', '-protocol_whitelist', 'file,pipe']
+LIMITS = ('-v', 'error', '-protocol_whitelist', 'file,pipe')
+
+
+def frame_rate(path: Path) -> int:
+    """Whole frames per second to read a local video at: its own rate, halved until 30 or less."""
     probe = subprocess.run([
-        'ffprobe', *limits, '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate',
+        'ffprobe', *LIMITS, '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate',
         '-of', 'csv=p=0', str(path)], capture_output=True, text=True, timeout=60)
     try:
         rate = round(Fraction(probe.stdout.split()[0].strip(',')))
@@ -180,10 +181,17 @@ def _read(video: str | Path) -> tuple[int, np.ndarray, np.ndarray]:
         raise NoOrigin(f'{path.name} is not a readable video') from exc
     while rate > 30:
         rate = (rate + 1) // 2
+    return rate
+
+
+def _read(video: str | Path) -> tuple[int, np.ndarray, np.ndarray]:
+    """Frame rate, and each frame's votes and cell means."""
+    path = Path(video).resolve(strict=True)
+    rate = frame_rate(path)
     width, height = CODEC.base
     votes, cells = [], []
     with subprocess.Popen([
-        'ffmpeg', *limits, '-max_alloc', '67108864', '-t', str(MAX_CHECKED), '-i', str(path),
+        'ffmpeg', *LIMITS, '-max_alloc', '67108864', '-t', str(MAX_CHECKED), '-i', str(path),
         '-map', '0:v:0', '-vf', f'fps={rate},scale={width}:{height}:flags=area:out_range=tv,'
         'format=yuv420p,extractplanes=y', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1',
     ], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as decoder:
