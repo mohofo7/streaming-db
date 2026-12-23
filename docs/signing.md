@@ -4,8 +4,8 @@ A creator can sign the [origin text](clips.md) with a private key. Anyone with t
 public key can then check a copy of the video, or a clip cut from it.
 
 **A match is evidence, not proof that a video is genuine.** It stops someone who copies your
-signature onto another video. It does not stop a skilled forger: we changed a caption, a face and
-even the whole scene and still got a match ([below](#what-a-forger-can-do)). When it matters, use
+signature onto another video. It does not stop a skilled forger: we changed a caption, a character's
+pose and even the whole scene and still got a match ([below](#what-a-forger-can-do)). When it matters, use
 the signed text and time to find the original, and compare.
 
 ```sh
@@ -108,8 +108,8 @@ stretch, and each piece shows its original time.
 All 9 fakes we tried that way passed, and the four we re-encoded with x264 CRF 23 still did:
 
 - a caption changed from "VOTE YES" to "VOTE NO", with a faint smudge as the only trace
-- another face pasted over the speaker's, with no visible trace of the correction
-- a different scene altogether (three fakes), washed out in patches but easy to recognise
+- an animated character shown in another pose, with uneven shading
+- a different scene altogether (three fakes), washed out or darkened in patches but easy to recognise
 - the mirrored picture, and 2 to 8 foreign frames among the 48 of a span
 
 These passed without any correction: swapped colours, one foreign frame, and each two seconds played

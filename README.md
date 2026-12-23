@@ -151,7 +151,7 @@ access (Mux, PeerTube).
   downscaling, but not cropping
   ([docs/clips.md](https://github.com/mohofo7/streaming-db/blob/main/docs/clips.md)).
 - A signed origin shows that the text and a coarse picture came from the key's owner. It is not
-  proof that a video is genuine: we forged captions, faces and whole scenes that still passed
+  proof that a video is genuine: we forged a caption, a character's pose and whole scenes, and they still passed
   ([docs/signing.md](https://github.com/mohofo7/streaming-db/blob/main/docs/signing.md)).
 - A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
   with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
