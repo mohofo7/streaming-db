@@ -102,6 +102,6 @@ cost follows the number of changed seconds and index pages, not the length of th
 The index is rewritten on every write, so batching changes into one `apply` call or one session
 is still much cheaper than separate CRUD operations.
 
-Datasets use [index v3](index-v2.md#index-v3) for this. Releases that only know v1 and v2 cannot
-read snapshots written by this one, and report an unsupported version. This release reads all
-three.
+Datasets use [index v4](index-v2.md#index-v4), whose data packets make this possible. Releases that
+only know older indexes cannot read snapshots written by this one, and report an unsupported
+version. This release reads all four.

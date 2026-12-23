@@ -14,6 +14,14 @@ or the on-video format.
   cut from the video, also after a re-encode or a 360p or 480p repost. It costs picture
   quality, so it is off by default. A dataset created with an origin needs this version. See
   [docs/clips.md](docs/clips.md).
+- Records tied to moments ([docs/moments.md](docs/moments.md)): `ModelSchema(..., moment='at')` stores
+  each record so that a player has it when playback reaches the second in that field, and
+  `ModelStore.between(start, end)` reads one stretch of the video. `encode`, `Dataset.create` and
+  `Dataset.apply` take `moments`, and `Dataset.moments()` lists them.
+- Showcase page `moments.html`: a recipe whose cards are read from the video as it plays.
+- Browser library, `js/streaming-db.js`: reads typed records out of a `<video>` element, by primary
+  key or as the video plays. It reads index v2 to v4, every codec profile, encrypted records and
+  hidden primary keys. See [js/README.md](js/README.md). It is not on npm.
 - YouTube survival results (`docs/youtube-results.md`): all 5 test videos that YouTube Studio
   returned at 720p decoded exactly with `dct-v1`. A sixth came back at 360p only and is untested.
 - Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.
@@ -36,7 +44,7 @@ or the on-video format.
 ### Changed
 
 - Dataset writes re-encode only the seconds of video that changed and copy the rest from the
-  previous snapshot ([docs/datasets.md](docs/datasets.md#io-cost)). Datasets now write index v3
+  previous snapshot ([docs/datasets.md](docs/datasets.md#io-cost)). Datasets now write index v4
   for this. All existing videos stay readable, but older releases cannot read new snapshots.
 - `ModelStore.query` no longer raises `UnsupportedQuery`. Custom `ModelBackend` classes need
   `records` for `query` and hidden keys, `rewrite` for `rotate_key`, and `keys` for encrypted

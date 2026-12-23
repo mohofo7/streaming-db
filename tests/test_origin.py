@@ -94,3 +94,11 @@ def test_cli_writes_and_prints_the_origin(cover, tmp_path, capsys):
     assert main(['origin', str(tmp_path / 'out' / 'video.m3u8')]) == 0
     assert capsys.readouterr().out == ORIGIN + '\n'
     assert main(['origin', str(cover)]) == 1
+
+
+def test_origin_and_moments_live_in_one_dataset(cover, tmp_path):
+    dataset = Dataset.create(tmp_path / 'ds', cover, {'a': b'1'}, moments={'a': 9}, origin=ORIGIN)
+    dataset.apply(puts={'b': b'2'}, moments={'b': 14})
+    assert dataset.moments() == {'a': 9, 'b': 14}
+    assert dataset.records() == {'a': b'1', 'b': b'2'}
+    assert read_origin(tmp_path / 'ds' / dataset.versions()[-1]['path'] / 'video.m3u8') == ORIGIN

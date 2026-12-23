@@ -11,7 +11,9 @@ from typing import Iterable, Protocol
 from urllib.parse import urljoin, urlsplit
 
 from .codec import PROFILES, profile_for
-from .index import MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes
+from .index import (
+    MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes, moment_extras,
+)
 from .media import _BoundedSource, cover_profile
 from .origin import origin_codeword
 from .packet import IntegrityError
@@ -279,9 +281,11 @@ class Dataset:
 
     @classmethod
     def create(cls, path, cover, records: dict[str, bytes] = {}, mode='hybrid',
-               profile=None, renditions=None, robust=False, origin=None):
+               profile=None, renditions=None, robust=False, moments: dict[str, float] = {},
+               origin=None):
         """`renditions`: stream heights that must stay readable; they pick the profile.
         `robust`: every version is written to survive a detailed cover (see `encode`).
+        `moments`: seconds of the video that keys belong to (see docs/moments.md).
         `origin`: public text marked into every frame of every version (see `encode`)."""
         folder = Path(path).absolute()
         if folder.exists() or folder.is_symlink():
@@ -309,7 +313,8 @@ class Dataset:
                 snapshots.mkdir()
                 version_path = f'snapshots/v000001-{uuid.uuid4().hex}'
                 manifest, layout = _encode(cover_target, records, folder / version_path, mode,
-                                           profile, version=3, robust=robust, origin=origin)
+                                           profile, version=4, robust=robust,
+                                           moments=moments, origin=origin)
                 _verify_snapshot(manifest, layout, records, mode)
                 path_value = version_path
                 snapshot = layout.directory.snapshot.hex()
@@ -392,11 +397,19 @@ class Dataset:
             raise CatalogError(f'stale catalog: {exc}') from exc
 
     def keys(self, version=None):
+        return [entry.key for entry in self._entries(version)]
+
+    def moments(self, version=None) -> dict[str, float]:
+        """The second each key belongs to, for the keys that were given a moment."""
+        return {entry.key: entry.moment for entry in self._entries(version)
+                if entry.moment is not None}
+
+    def _entries(self, version):
         row = self._resolve_version(version)
         if row['records'] == 0:
             return []
         try:
-            return self._store(row).entries()
+            return self._store(row).directory().entries
         except ExpectedIdentityMismatch as exc:
             raise CatalogError(f'stale catalog: {exc}') from exc
 
@@ -427,11 +440,17 @@ class Dataset:
 
     def apply(self, puts: dict[str, bytes] = {},
               deletes: Iterable[str] = (), expected_head: int | None = None, *,
-              absent: Iterable[str] = (), present: Iterable[str] = ()) -> int:
-        """Publish one version; keys in ``absent``/``present`` are checked under the lock."""
-        return self._apply(puts, deletes, expected_head, absent, present)
+              absent: Iterable[str] = (), present: Iterable[str] = (),
+              moments: dict[str, float | None] = {}) -> int:
+        """Publish one version; keys in ``absent``/``present`` are checked under the lock.
 
-    def _apply(self, puts, deletes, expected_head, must_absent=(), must_present=()):
+        ``moments`` ties put keys to a second of the video, or unties them with None. A put
+        key it does not name keeps the moment it had.
+        """
+        return self._apply(puts, deletes, expected_head, absent, present, moments)
+
+    def _apply(self, puts, deletes, expected_head, must_absent=(), must_present=(),
+               moments={}):
         self.check_writable()
         puts = dict(puts)
         deletes = tuple(deletes)
@@ -444,6 +463,10 @@ class Dataset:
                 raise CapacityExceeded('Values must be bytes, at most 4096 per record')
         for key in deletes + must_absent + must_present:
             key_bytes(key)
+        for seconds in moments.values():
+            moment_extras(seconds)
+        if not set(moments) <= set(puts):
+            raise ValueError('Every moment needs a put with its key')
         if set(puts).intersection(deletes):
             raise ValueError('A key cannot be both put and deleted')
         with _writer_lock(self._root):
@@ -457,7 +480,8 @@ class Dataset:
                 raise CatalogCapacityExceeded('Catalog version limit reached')
             cover = self._verified_cover(catalog)
             current = Dataset(self._root, catalog)
-            keys = set(current.keys())
+            entries = {entry.key: entry for entry in current._entries(None)}
+            keys = set(entries)
             for key in must_absent:
                 if key in keys:
                     raise DuplicateRecord(key)
@@ -476,13 +500,15 @@ class Dataset:
                 robust, origin = catalog.get('robust', False), catalog.get('origin')
                 if keys and not robust:  # robust rehearses, and may soften, the whole video
                     written = _update(current._store(current._resolve_version(None)), cover,
-                                      puts, deletes, output, mode, codec, origin)
+                                      puts, deletes, output, mode, codec, moments, origin)
                 if written is None:
                     records = current.records(match=lambda key: key not in deletes
                                               and key not in puts)
                     records.update(puts)
-                    written = *_encode(cover, records, output, mode, codec, version=3,
-                                       robust=robust, origin=origin), records
+                    kept = {key: entries[key].moment for key in records if key in entries}
+                    written = *_encode(cover, records, output, mode, codec, version=4,
+                                       robust=robust, moments=kept | moments,
+                                       origin=origin), records
                 manifest, layout, records = written
                 _verify_snapshot(manifest, layout, records, mode)
                 snapshot = layout.directory.snapshot.hex()

@@ -34,7 +34,7 @@ from streaming_db.model import (  # noqa: E402
 )
 from streaming_db.packet import IntegrityError  # noqa: E402
 from streaming_db.providers import ProviderStore  # noqa: E402
-from streaming_db.store import _encode  # noqa: E402
+from streaming_db.store import VideoStore, _encode  # noqa: E402
 
 
 @dataclass
@@ -54,6 +54,8 @@ CATALOG = [
     Product('sku-005', 'Oak monitor stand', 8900, True),
     Product('sku-006', 'Ceramic mug, 350 ml', 1800, False),
 ]
+# Seconds of the video that two products belong to; the others sit anywhere.
+MOMENTS = {'sku-002': 12.5, 'sku-005': 16}
 # One key per run: the platform only ever sees AES-256-GCM ciphertext in the pixels.
 KEY = generate_key()
 # (mode, use local sidecar). 'external' and 'hybrid' read the index from the local sidecar.
@@ -129,7 +131,8 @@ def run(args):
             make_cover('testsrc', args.fps, cover)
             sealer = ModelStore(SCHEMA, ReadOnlyBackend(None), key=KEY)
             records = dict(sealer._encode(p) for p in CATALOG)
-            manifest, layout = _encode(cover, records, scratch / 'snapshot', 'hybrid')
+            manifest, layout = _encode(cover, records, scratch / 'snapshot', 'hybrid',
+                                       version=4, moments=MOMENTS)
             snapshot_bytes = sum(f.stat().st_size for f in manifest.parent.iterdir())
             sidecar = manifest.parent / 'index.json'
             other = _encode(cover, dict([sealer._encode(Product('sku-999', 'Other', 1, True))]),
@@ -145,6 +148,11 @@ def run(args):
             for mode, use_sidecar in CASES:
                 reads[mode] = [cold_read(provider, asset, mode, sidecar if use_sidecar else None,
                                          p) for p in CATALOG]
+            # From the platform's video alone: which second each tied record is in.
+            stream = provider.resolve(asset)
+            index = VideoStore(stream.url, mode='embedded', hosts=stream.hosts).directory()
+            moments = {e.key: {'moment': e.moment, 'last_second': e.start + e.count - 1}
+                       for e in index.entries if e.moment is not None}
             mismatch = {mode: cold_read(provider, asset, mode, other.parent / 'index.json',
                                         CATALOG[0]) for mode in ('external', 'hybrid')}
             result = {
@@ -158,6 +166,7 @@ def run(args):
                 'upload_seconds': round(upload_seconds, 1),
                 'rendition': {'id': rendition.rendition_id, 'media': rendition.media},
                 'reads': reads,
+                'moments': moments,
                 'sidecar_mismatch': mismatch,
                 'catalog': [asdict(p) for p in CATALOG],
             }

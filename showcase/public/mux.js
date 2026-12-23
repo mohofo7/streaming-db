@@ -1,91 +1,69 @@
 // Plays a video from Mux and reads its records out of the frames while it plays.
 import Hls from './vendor/hls.light.min.mjs';
-import { scores, lumaFromRGBA, packBits, rsDecode, parsePacket, CODEWORD, WIDTH, HEIGHT } from './decoder.js';
-import { StreamSnapshot, decodeModel } from './stream.js';
+import { openVideo, WIDTH, HEIGHT } from './vendor/streaming-db.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video'), button = $('play'), status = $('status');
-const LAYOUT = [['name', 'str'], ['radius_km', 'float'], ['year_days', 'float'], ['rings', 'bool']];
-const MIN_FRAMES = 3; // averaged before the first decode attempt of a second
+const PLANET = { primaryKey: 'name', fields: { name: 'str', radius_km: 'float', year_days: 'float', rings: 'bool' } };
 const escape = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`); // names come from the video
 const number = (v) => v.toLocaleString('en-US');
 
-const canvas = document.createElement('canvas');
-canvas.width = WIDTH; canvas.height = HEIGHT;
-const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-let config, indices, hls, snapshot, sums, passed, repaired, bytes = 0, painted = '', failed = false;
+let config, hls, db, stop, read, passed, repaired, last = 0, bytes = 0, painted = '', failed = false;
 const say = (message, bad = false) => { status.textContent = message; status.classList.toggle('bad', bad); };
 
 function reset() {
-  snapshot = new StreamSnapshot(); sums = new Map(); passed = new Set(); repaired = 0;
+  stop?.();
+  read = new Set(); passed = new Set(); repaired = 0;
+  db = openVideo(video);
+  db.addEventListener('packet', ({ detail }) => { read.add(detail.second); repaired += detail.repaired; paint(); });
+  db.addEventListener('index', () => { showIndex(); paint(); });
+  db.addEventListener('error', ({ detail }) => { video.pause(); say(`Reading stopped: ${detail.message}.`, true); });
+  stop = db.model(PLANET).watch(showRecord);
   $('rows').innerHTML = '<tr class="wait"><td colspan="5">The names appear once the index has been read, about four seconds in.</td></tr>';
   paint();
 }
 
+// What the index says a second holds: 'index', a record key, 'empty', or null while unknown.
+function holds(second) {
+  if (!db.index) return second < 2 ? 'index' : null;
+  if (db.index.indexSeconds.includes(second)) return 'index';
+  return db.index.records.find((r) => r.seconds.includes(second))?.key ?? 'empty';
+}
+
 function paint() {
-  const now = Math.floor(video.currentTime), total = snapshot.index?.slots ?? config?.seconds ?? 20;
+  const now = Math.floor(video.currentTime), total = db.index?.seconds ?? config?.seconds ?? 20;
   const cells = Array.from({ length: total }, (_, s) => {
-    const holds = snapshot.holds(s), read = snapshot.has(s);
-    const state = read ? 'done' : holds === 'empty' ? 'empty' : holds && passed.has(s) ? 'missed' : 'todo';
-    const label = { index: 'index', empty: '–' }[holds] ?? (holds ? escape(holds) : '');
+    const held = holds(s);
+    const state = read.has(s) ? 'done' : held === 'empty' ? 'empty' : held && passed.has(s) ? 'missed' : 'todo';
+    const label = { index: 'index', empty: '–' }[held] ?? (held ? escape(held) : '');
     return `<li class="${state}${s === now && !video.ended ? ' now' : ''}"><b>${s}</b><span>${label}</span></li>`;
   }).join('');
   if (cells !== painted) $('slots').innerHTML = painted = cells;
-  $('m-records').textContent = `${snapshot.records.size} of ${snapshot.index?.entries.length ?? '?'}`;
+  $('m-records').textContent = `${db.records.size} of ${db.index?.records.length ?? '?'}`;
   $('m-fixed').textContent = repaired;
   $('m-bytes').textContent = `${(bytes / 1e6).toFixed(1)} MB`;
 }
 
 function showIndex() {
-  $('rows').innerHTML = snapshot.index.entries.map((e) =>
-    `<tr data-key="${escape(e.key)}"><th scope="row">${escape(e.key)}</th><td colspan="4" class="wait">in second ${e.start}</td></tr>`).join('');
+  $('rows').innerHTML = db.index.records.map((e) =>
+    `<tr data-key="${escape(e.key)}"><th scope="row">${escape(e.key)}</th><td colspan="4" class="wait">in second ${e.seconds[0]}</td></tr>`).join('');
 }
 
-function showRecord(key) {
-  const planet = decodeModel(snapshot.records.get(key), LAYOUT);
-  const entry = snapshot.index.entries.find((e) => e.key === key);
+function showRecord(planet, { key, seconds }) {
   const row = [...$('rows').children].find((r) => r.dataset.key === key);
   row.className = 'got';
   row.innerHTML = `<th scope="row">${escape(planet.name)}</th><td>${number(planet.radius_km)} km</td><td>${number(planet.year_days)} days</td>`
-    + `<td>${planet.rings ? 'yes' : 'no'}</td><td class="sha">second ${entry.start}, SHA-256 ${entry.sha256.slice(0, 8)}… matches</td>`;
+    + `<td>${planet.rings ? 'yes' : 'no'}</td><td class="sha">second ${seconds[0]}, SHA-256 ${db.records.get(key).sha256.slice(0, 8)}… matches</td>`;
   say(`${planet.name}: radius ${number(planet.radius_km)} km, year ${number(planet.year_days)} days, ${planet.rings ? 'has' : 'no'} rings.`);
-}
-
-async function readFrame(time) {
-  const slot = Math.floor(time), part = time - slot, current = snapshot;
-  // Stay away from the ends of the second, where a re-encoded frame can mix two packets.
-  if (part < 0.2 || part > 0.85 || current.has(slot) || current.holds(slot) === 'empty') return;
-  ctx.drawImage(video, 0, 0, WIDTH, HEIGHT);
-  const s = scores(lumaFromRGBA(ctx.getImageData(0, 0, WIDTH, HEIGHT).data), indices);
-  const sum = sums.get(slot) ?? { total: new Float32Array(CODEWORD * 8), frames: 0 };
-  sums.set(slot, sum);
-  for (let i = 0; i < s.length; i++) sum.total[i] += s[i];
-  if (++sum.frames < MIN_FRAMES) return;
-  let packet;
-  try {
-    const { data, errors } = rsDecode(packBits(sum.total));
-    packet = parsePacket(data);
-    repaired += errors.length;
-  } catch { return; } // not readable yet, or an empty second: the next frame tries again
-  const hadIndex = current.index !== null;
-  const keys = await current.add(slot, packet);
-  if (current !== snapshot) return;
-  if (!hadIndex && current.index) showIndex();
-  keys.forEach(showRecord);
-}
-
-const nextFrame = (fn) => (video.requestVideoFrameCallback
-  ? video.requestVideoFrameCallback((_, meta) => fn(meta.mediaTime))
-  : requestAnimationFrame(() => fn(video.currentTime)));
-let last = 0;
-function onFrame(time) {
-  nextFrame(onFrame);
-  if (Math.floor(time) > Math.floor(last)) passed.add(Math.floor(last));
-  last = time;
-  if (!video.paused) readFrame(time).catch((err) => { video.pause(); say(`Reading stopped: ${err.message}.`, true); });
   paint();
 }
+
+video.addEventListener('timeupdate', () => {
+  const now = Math.floor(video.currentTime);
+  if (now > last) passed.add(last);
+  last = now;
+  paint();
+});
 
 function connect() {
   failed = false;
@@ -121,7 +99,7 @@ button.addEventListener('click', () => {
   if (!video.paused && !failed) return video.pause();
   if (video.ended || failed) {
     // Keep what was read if some seconds were missed, so a second pass can fill them in.
-    if (failed || snapshot.records.size === snapshot.index?.entries.length) reset();
+    if (failed || db.records.size === db.index?.records.length) reset();
     passed.clear(); last = 0;
   }
   if (!hls) { bytes = 0; connect(); }
@@ -134,23 +112,23 @@ video.addEventListener('pause', () => {
   if (!status.classList.contains('bad')) say('Paused.');
 });
 video.addEventListener('ended', () => {
-  passed.add(Math.floor(last)); paint();
+  passed.add(last); paint();
   button.textContent = 'Play again';
-  const total = snapshot.index?.entries.length, got = snapshot.records.size;
+  const total = db.index?.records.length, got = db.records.size;
   if (!total) say('The index could not be read this time. Play it again to add more frames.', true);
   else if (got < total) say(`${got} of ${total} records read. Play it again to fill in the seconds that were missed.`, true);
   else say(`All ${total} records read from the Mux stream, and every SHA-256 matches.`);
 });
 
-reset();
 try {
+  reset();
   if (!Hls.isSupported()) throw new Error('This browser cannot hand the stream to the page. Use a current Chrome, Edge, Firefox or Safari');
-  const load = async (path) => { const r = await fetch(path); if (!r.ok) throw new Error(`Could not load ${path}`); return r.json(); };
-  [config, indices] = await Promise.all([load('media/mux.json'), load('media/indices.json').then((i) => Int32Array.from(i))]);
+  const response = await fetch('media/mux.json');
+  if (!response.ok) throw new Error('Could not load media/mux.json');
+  config = await response.json();
   video.poster = `https://image.mux.com/${config.playback_id}/thumbnail.jpg?time=2&width=1280`;
   button.disabled = false;
   say('Press play. The video and the data both come from Mux.');
-  nextFrame(onFrame);
 } catch (err) {
   say(`${err.message}.`, true);
 }

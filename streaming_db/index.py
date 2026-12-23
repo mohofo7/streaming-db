@@ -21,6 +21,10 @@ CHUNK_SIZE = MAX_PAYLOAD - DATA_HEADER.size
 BOOTSTRAP = struct.Struct('>BBHH32s')
 BOOTSTRAP2 = struct.Struct('>BBHHB32s')
 MODES = ('external', 'embedded', 'hybrid')
+TREE_VERSIONS = (2, 3, 4)  # paged indexes; v1 is the original fixed directory
+MOMENT = 1  # extras tag: the record's moment, u32 milliseconds
+CRITICAL_TAG = 128  # readers skip unknown extras below this and refuse the rest
+MAX_LENGTH_BYTES = 5  # LEB128 of a u32
 MAX_SIDECAR = 32768
 MAX_SIDECAR_V2 = 262144
 MAX_HEIGHT = 8
@@ -52,6 +56,33 @@ class Entry:
     count: int
     length: int
     digest: bytes
+    extras: bytes = b''  # v4: tagged per-record data, see docs/index-v2.md
+
+    @property
+    def moment(self) -> float | None:
+        """Seconds into the video this record belongs to, if it was given a moment."""
+        raw = _read_extras(self.extras).get(MOMENT)
+        return None if raw is None else int.from_bytes(raw, 'big') / 1000
+
+
+def moment_extras(seconds: float | None) -> bytes:
+    if seconds is None:
+        return b''
+    if (type(seconds) not in (int, float) or not 0 <= seconds <= MAX_WINDOWS):
+        raise ValueError(f'A moment is a number of seconds from 0 to {MAX_WINDOWS}')
+    return bytes((MOMENT, 4)) + round(seconds * 1000).to_bytes(4, 'big')
+
+
+def _read_extras(raw: bytes) -> dict[int, bytes]:
+    cursor, found, previous = _Cursor(raw), {}, -1
+    while cursor.pos < len(raw):
+        tag, size = cursor.read(2)
+        if tag <= previous or (tag == MOMENT and size != 4):
+            raise IntegrityError('Invalid index entry extras')
+        if tag >= CRITICAL_TAG:
+            raise UnsupportedVersion(f'Unsupported index entry extra {tag}')
+        found[tag], previous = cursor.read(size), tag
+    return found
 
 
 def value_digest(value: bytes) -> bytes:
@@ -62,14 +93,25 @@ def record_binding(entry: Entry, snapshot: bytes, root_digest: bytes,
                    version: int) -> tuple[bytes, bytes]:
     """The (packet snapshot, index ID) pair carried by a record's data packets.
 
-    v1 and v2 bind them to the whole snapshot. v3 binds them to the record's own SHA-256,
+    v1 and v2 bind them to the whole snapshot. v3 and v4 bind them to the record's own SHA-256,
     so an unchanged record keeps the same packets, and the same video, in later snapshots.
     """
-    return (entry.digest[:16], entry.digest[16:]) if version == 3 else (snapshot, root_digest)
+    return (entry.digest[:16], entry.digest[16:]) if version >= 3 else (snapshot, root_digest)
 
 
-def _entry_bytes(entry: Entry) -> bytes:
+def _varint(value: int) -> bytes:
+    result = bytearray()
+    while value > 127:
+        result.append(value & 127 | 128)
+        value >>= 7
+    return bytes(result) + bytes([value])
+
+
+def _entry_bytes(entry: Entry, version: int = 2) -> bytes:
     key = key_bytes(entry.key)
+    if version == 4:
+        return (bytes([len(key)]) + key + struct.pack('>H', entry.start) + _varint(entry.length)
+                + bytes([len(entry.extras)]) + entry.extras + entry.digest)
     return (bytes([len(key)]) + key
             + struct.pack('>HBH', entry.start, entry.count, entry.length) + entry.digest)
 
@@ -100,6 +142,28 @@ class _Cursor:
         except UnicodeError as exc:
             raise IntegrityError('Invalid UTF-8 key') from exc
 
+    def varint(self):
+        value = 0
+        for i in range(MAX_LENGTH_BYTES):
+            byte = self.read(1)[0]
+            value |= (byte & 127) << 7 * i
+            if byte < 128:
+                if i and not byte:
+                    raise IntegrityError('Overlong integer in index page')
+                return value
+        raise IntegrityError('Overlong integer in index page')
+
+    def entry(self, version):
+        key = self.key()
+        if version == 4:
+            start, = struct.unpack('>H', self.read(2))
+            length = self.varint()
+            extras = self.read(self.read(1)[0])
+            _read_extras(extras)
+            return Entry(key, start, _chunks(length), length, self.read(32), extras)
+        start, chunks, length = struct.unpack('>HBH', self.read(5))
+        return Entry(key, start, chunks, length, self.read(32))
+
     def finish(self):
         if self.pos != len(self.raw):
             raise IntegrityError('Unexpected bytes in index page')
@@ -110,11 +174,7 @@ def decode_leaf(raw: bytes) -> list[Entry]:
     count = cursor.read(1)[0]
     if not 1 <= count <= LEAF_ENTRIES:
         raise IntegrityError('Invalid leaf count')
-    entries = []
-    for _ in range(count):
-        key = cursor.key()
-        start, chunks, length = struct.unpack('>HBH', cursor.read(5))
-        entries.append(Entry(key, start, chunks, length, cursor.read(32)))
+    entries = [cursor.entry(1) for _ in range(count)]
     cursor.finish()
     _validate_entries(entries, MAX_SLOTS, 0)
     return entries
@@ -147,7 +207,7 @@ class DecodedPage:
 
 
 def decode_v2_page(kind: int, raw: bytes, expected_level: int,
-                   slots: int, minimum: int, ordered: bool = True) -> DecodedPage:
+                   slots: int, minimum: int, version: int = 2) -> DecodedPage:
     if len(raw) > MAX_PAYLOAD:
         raise IntegrityError('Index page exceeds packet payload')
     cursor = _Cursor(raw)
@@ -157,13 +217,9 @@ def decode_v2_page(kind: int, raw: bytes, expected_level: int,
     if kind != (3 if level == 0 else 2):
         raise IntegrityError('Page kind does not match its level')
     if level == 0:
-        entries = []
-        for _ in range(count):
-            key = cursor.key()
-            start, chunks, length = struct.unpack('>HBH', cursor.read(5))
-            entries.append(Entry(key, start, chunks, length, cursor.read(32)))
+        entries = [cursor.entry(version) for _ in range(count)]
         cursor.finish()
-        _validate_entries(entries, slots, minimum, ordered)
+        _validate_entries(entries, slots, minimum, version == 2)
         return DecodedPage(level, entries=entries)
     children = []
     for _ in range(count):
@@ -206,8 +262,12 @@ def decode_root(raw: bytes) -> list[tuple[str, int, bytes]]:
     return entries
 
 
+def _chunks(length: int) -> int:
+    return max(1, (length + CHUNK_SIZE - 1) // CHUNK_SIZE)
+
+
 def _validate_entries(entries, slots, minimum, ordered=True):
-    """`ordered`: v1 and v2 place records in key order; v3 only forbids overlaps."""
+    """`ordered`: v1 and v2 place records in key order; later versions only forbid overlaps."""
     if not ordered:
         if any(a.key >= b.key for a, b in zip(entries, entries[1:])):
             raise IntegrityError('Invalid record bounds, ordering or digest')
@@ -219,7 +279,7 @@ def _validate_entries(entries, slots, minimum, ordered=True):
         key_bytes(entry.key)
         _integer(entry.length, 0, MAX_VALUE)
         _integer(entry.start, minimum, slots - 1)
-        expected = max(1, (entry.length + CHUNK_SIZE - 1) // CHUNK_SIZE)
+        expected = _chunks(entry.length)
         if (type(entry.count) is not int or entry.count != expected
                 or entry.start < previous_end or entry.start + entry.count > slots
                 or len(entry.digest) != 32
@@ -246,7 +306,9 @@ class Directory:
                    slots=self.slots,
                    mode=self.mode, root_digest=self.root_digest.hex(), entries=[
                        dict(key=e.key, start=e.start, count=e.count, length=e.length,
-                            sha256=e.digest.hex()) for e in self.entries])
+                            sha256=e.digest.hex(),
+                            **({'extras': e.extras.hex()} if e.extras else {}))
+                       for e in self.entries])
         return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
 
     @classmethod
@@ -258,7 +320,7 @@ class Directory:
             if not isinstance(obj, dict):
                 raise IntegrityError('Invalid sidecar directory')
             version = obj.get('version')
-            if type(version) is int and version not in (1, 2, 3):
+            if type(version) is int and version not in (1, *TREE_VERSIONS):
                 raise UnsupportedVersion(f'Unsupported sidecar version {version}')
             if type(version) is not int:
                 raise IntegrityError('Invalid sidecar version')
@@ -280,7 +342,9 @@ class Directory:
                 raise IntegrityError('Invalid directory identity')
             slots = _integer(obj['slots'], 1, MAX_SLOTS)
             entries = [Entry(e['key'], e['start'], e['count'], e['length'],
-                             bytes.fromhex(e['sha256'])) for e in obj['entries']]
+                             bytes.fromhex(e['sha256']),
+                             bytes.fromhex(e.get('extras', '')) if version == 4 else b'')
+                       for e in obj['entries']]
             if version == 1:
                 minimum = 0 if obj['mode'] == 'external' else 3 + (len(entries) + 1) // 2
                 _validate_entries(entries, slots, minimum)
@@ -289,7 +353,9 @@ class Directory:
                 return cls(snapshot, slots, obj['mode'], entries, digest, version=1,
                            profile=profile)
             _validate_entries(entries, slots, 0, version == 2)
-            tree = _build_v2_tree(entries)
+            for entry in entries:
+                _read_extras(entry.extras)
+            tree = _build_v2_tree(entries, version)
             if tree.height > MAX_HEIGHT:
                 raise IntegrityError('Directory tree exceeds maximum height')
             _validate_entries(entries, slots, 2 + len(tree.pages), version == 2)
@@ -344,9 +410,9 @@ def _groups(items, entry_size):
     return groups
 
 
-def _build_v2_tree(entries: list[Entry]) -> _Tree:
+def _build_v2_tree(entries: list[Entry], version: int = 2) -> _Tree:
     leaves = [_Page(0, entries=group)
-              for group in _groups(entries, lambda e: len(key_bytes(e.key)) + 38)]
+              for group in _groups(entries, lambda e: len(_entry_bytes(e, version)))]
     level, current = 1, leaves
     while len(current) > 1:
         groups = _groups(current, lambda page: len(key_bytes(page.last_key)) + 19)
@@ -364,7 +430,7 @@ def _build_v2_tree(entries: list[Entry]) -> _Tree:
     def serialize(page):
         if page.level == 0:
             page.payload = (bytes((0, len(page.entries)))
-                            + b''.join(_entry_bytes(entry) for entry in page.entries))
+                            + b''.join(_entry_bytes(entry, version) for entry in page.entries))
         else:
             children = []
             for child in page.children:
@@ -435,11 +501,11 @@ def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
 def _chunk_count(value: bytes) -> int:
     if not isinstance(value, bytes) or len(value) > MAX_VALUE:
         raise CapacityExceeded('Values must be bytes, at most 4096 per record')
-    return max(1, (len(value) + CHUNK_SIZE - 1) // CHUNK_SIZE)
+    return _chunks(len(value))
 
 
 def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
-                         version: int) -> Layout:
+                         version: int, moments: dict[str, float | None], lanes: int) -> Layout:
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
@@ -449,21 +515,23 @@ def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
     keys = sorted(records)
     counts = [_chunk_count(records[key]) for key in keys]
     digests = [value_digest(records[key]) for key in keys]
-    placeholders = [Entry(key, 0, counts[i], len(records[key]), digests[i])
-                    for i, key in enumerate(keys)]
-    shape = _build_v2_tree(placeholders)
+    placeholders = [Entry(key, 0, counts[i], len(records[key]), digests[i],
+                          moment_extras(moments.get(key))) for i, key in enumerate(keys)]
+    shape = _build_v2_tree(placeholders, version)
     if shape.height > MAX_HEIGHT:
         raise CapacityExceeded('Index tree exceeds maximum height')
     reserved = 2 + len(shape.pages)
     slack = slots - reserved - sum(counts)
     if slack < 0:
         raise CapacityExceeded('Cover is too short for payload and indexes')
+    if version > 2:
+        placed = _place(placeholders, [], reserved, slots, lanes)
+        if placed is None:
+            raise CapacityExceeded('The free seconds are too scattered for the largest record')
+        return seal_layout(sorted(placed, key=lambda e: e.key), records, slots, mode, version)
     entries, consumed = [], reserved
     for i, key in enumerate(keys):
-        if version == 3:
-            gap = slack  # one free run between index and data, for later records and pages
-        else:
-            gap = slack * i // (len(keys) - 1) if len(keys) > 1 else 0
+        gap = slack * i // (len(keys) - 1) if len(keys) > 1 else 0
         entries.append(Entry(key, consumed + gap, counts[i], len(records[key]), digests[i]))
         consumed += counts[i]
     return seal_layout(entries, records, slots, mode, version)
@@ -472,7 +540,7 @@ def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
 def seal_layout(entries: list[Entry], values: dict[str, bytes], slots: int, mode: str,
                 version: int) -> Layout:
     """Index and data packets for placed `entries`; `values` may hold only some records."""
-    tree = _build_v2_tree(entries)
+    tree = _build_v2_tree(entries, version)
     snapshot = uuid.uuid4().bytes
     digest = tree.root.digest
     directory = Directory(snapshot, slots, mode, entries, digest, version=version)
@@ -496,46 +564,86 @@ def seal_layout(entries: list[Entry], values: dict[str, bytes], slots: int, mode
     return Layout(directory, packets, len(tree.pages), tree.height)
 
 
-def place_changes(previous: Directory, puts: dict[str, bytes],
-                  deletes) -> tuple[list[Entry], set[int]] | None:
-    """Fit changes around a v3 snapshot's unchanged records.
+def _deadline(entry: Entry, slots: int, lanes: int) -> int:
+    """The slot a record must end at: its moment's second, else the end of the video."""
+    return slots if entry.moment is None else (int(entry.moment) + 1) * lanes
 
-    Returns the new entries and every slot whose content differs, including slots that
-    held deleted data, or None when the free space is too fragmented for a new record.
+
+def _place(waiting: list[Entry], placed: list[Entry], reserved: int, slots: int,
+           lanes: int) -> list[Entry] | None:
+    """Put each waiting record in the last gap before its deadline, away from the index.
+
+    Records with a moment go first, latest moment first, so that several in one second
+    each land as close to it as possible. None when a record without a moment fits nowhere.
+    """
+    placed = sorted(placed, key=lambda e: e.start)
+    # Filled from the end, so ties go in reverse key order to read in key order.
+    waiting = sorted(waiting, key=lambda e: e.key, reverse=True)
+    for entry in sorted(waiting, key=lambda e: (e.moment is None, -(e.moment or 0), -e.count)):
+        limit = _deadline(entry, slots, lanes)
+        if limit > slots:
+            raise CapacityExceeded(f'The moment of {entry.key!r} is after the end of the video')
+        end = slots
+        for position in range(len(placed), -1, -1):
+            begin = (placed[position - 1].start + placed[position - 1].count if position
+                     else reserved)
+            if min(end, limit) - begin >= entry.count:
+                break
+            if position:
+                end = placed[position - 1].start
+        else:
+            if entry.moment is None:
+                return None
+            raise CapacityExceeded(
+                f'No free second for {entry.key!r} by {entry.moment:g} s: the index fills the '
+                f'first {-(-reserved // lanes)} s, and other records may fill the rest')
+        placed.insert(position, replace(entry, start=min(end, limit) - entry.count))
+    return placed
+
+
+def place_changes(previous: Directory, puts: dict[str, bytes], deletes,
+                  moments: dict[str, float | None] = {},
+                  lanes: int = 1) -> tuple[list[Entry], set[int]] | None:
+    """Fit changes around the unchanged records of a v3 or v4 snapshot, for a v4 one.
+
+    A put record keeps its moment unless `moments` names it. Returns the new entries and
+    every slot whose content differs, including slots that held deleted data, or None when
+    the free space is too fragmented or a moment has no room.
     """
     before = {entry.key: entry for entry in previous.entries}
     after = {key: entry for key, entry in before.items() if key not in deletes}
     for key, value in puts.items():
         count, old = _chunk_count(value), before.get(key)
         # Start 0 is inside the index region, so it marks a record without a place yet.
-        start = old.start if old is not None and old.count == count else 0
-        after[key] = Entry(key, start, count, len(value), value_digest(value))
+        extras = (moment_extras(moments[key]) if key in moments
+                  else old.extras if old is not None else b'')
+        keep = old is not None and (old.count, old.extras) == (count, extras)
+        after[key] = Entry(key, old.start if keep else 0, count, len(value),
+                           value_digest(value), extras)
     if not 1 <= len(after) <= MAX_RECORDS_V2:
         return None
-    tree = _build_v2_tree([after[key] for key in sorted(after)])
+    tree = _build_v2_tree([after[key] for key in sorted(after)], 4)
     if tree.height > MAX_HEIGHT:
         return None
     reserved = 2 + len(tree.pages)
-    placed = sorted((e for e in after.values() if e.start >= reserved), key=lambda e: e.start)
-    waiting = sorted((e for e in after.values() if e.start < reserved),
-                     key=lambda e: (-e.count, e.key))
-    for entry in waiting:  # the last gap that fits, away from the growing index
-        end = previous.slots
-        for position in range(len(placed), -1, -1):
-            begin = (placed[position - 1].start + placed[position - 1].count if position
-                     else reserved)
-            if end - begin >= entry.count:
-                break
-            if position:
-                end = placed[position - 1].start
-        else:
-            return None
-        moved = replace(entry, start=end - entry.count)
-        placed.insert(position, moved)
-        after[entry.key] = moved
+    placed = [e for e in after.values() if e.start >= reserved]
+    waiting = [e for e in after.values() if e.start < reserved]
+    # A record without a moment gives up the seconds a new moment needs.
+    wanted = [(end - e.count, end) for e in waiting if e.moment is not None
+              for end in [_deadline(e, previous.slots, lanes)]]
+    moving = [e for e in placed if e.moment is None
+              and any(e.start < end and start < e.start + e.count for start, end in wanted)]
+    try:
+        placed = _place(waiting + moving, [e for e in placed if e not in moving], reserved,
+                        previous.slots, lanes)
+    except CapacityExceeded:
+        return None  # a full encode may find room, or reports why not
+    if placed is None:
+        return None
+    after = {entry.key: entry for entry in placed}
     changed = set()
     if previous.mode != 'external':
-        old_pages = len(_build_v2_tree(previous.entries).pages)
+        old_pages = len(_build_v2_tree(previous.entries, previous.version).pages)
         changed.update(range(max(reserved, 2 + old_pages)))
     for entry in set(before.values()) ^ set(after.values()):
         changed.update(range(entry.start, entry.start + entry.count))
@@ -543,11 +651,17 @@ def place_changes(previous: Directory, puts: dict[str, bytes],
 
 
 def build_snapshot(records: dict[str, bytes], slots: int, mode: str,
-                   version: int = 2) -> Layout:
+                   version: int = 2, moments: dict[str, float | None] = {},
+                   lanes: int = 1) -> Layout:
+    """`moments` (v4) ties keys to a second of the video; `lanes` is the slots per second."""
     if type(version) is not int:
         raise ValueError('Index version must be an integer')
+    if any(seconds is not None for seconds in moments.values()) and version != 4:
+        raise ValueError('Only index v4 stores moments')
+    if not moments.keys() <= records.keys():
+        raise ValueError('Every moment needs a record with its key')
     if version == 1:
         return _build_v1_snapshot(records, slots, mode)
-    if version in (2, 3):
-        return _build_tree_snapshot(records, slots, mode, version)
+    if version in TREE_VERSIONS:
+        return _build_tree_snapshot(records, slots, mode, version, moments, lanes)
     raise UnsupportedVersion(f'Unsupported index version {version}')
