@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MODES
+from .origin import read_origin
 from .store import VideoStore, encode
 
 
@@ -145,6 +146,11 @@ def main(argv=None) -> int:
     writer.add_argument('--robust', action='store_true',
                         help='Rehearse a platform re-encode; soften and mark harder the '
                              'seconds that would lose data (slower)')
+    writer.add_argument('--origin', metavar='TEXT',
+                        help='Public text marked into every frame, e.g. a title and URL, so '
+                             'that any clip still says where it came from')
+    origin = sub.add_parser('origin', help='Print the origin text of a video or a clip of it')
+    origin.add_argument('video', help='Local video file, in any format FFmpeg reads')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -199,12 +205,15 @@ def main(argv=None) -> int:
             _keygen(args.path)
             print(json.dumps({'key_file': args.path}))
             return 0
+        if args.command == 'origin':
+            print(read_origin(args.video))
+            return 0
         if args.command == 'encode':
             renditions = ([int(h) for h in args.renditions.split(',')]
                           if args.renditions else None)
             profile = profile_for(args.profile, renditions)
             manifest = encode(args.cover, load_records(args.records), args.output,
-                              args.index_mode, profile, robust=args.robust)
+                              args.index_mode, profile, robust=args.robust, origin=args.origin)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode,
                               'profile': profile}))
             return 0

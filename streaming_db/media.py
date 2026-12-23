@@ -19,6 +19,8 @@ from scipy.ndimage import gaussian_filter
 
 from .codec import HEIGHT, PROFILES, WIDTH, DCTCodec
 from .index import MAX_WINDOWS
+from .origin import CODEC as ORIGIN_CODEC
+from .origin import origin_codeword
 from .packet import CODEWORD_SIZE, IntegrityError, Packet, encode_packet
 
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
@@ -472,13 +474,15 @@ class ProfiledSource:
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
                  slots: int, crf: int = 18, profile: str = 'dct-v1',
                  part: range | None = None, blurs: dict[int, float] | None = None,
-                 rate_cap: tuple[str, ...] = ()):
+                 rate_cap: tuple[str, ...] = (), origin: str | None = None):
     """Encode `slots` one-second windows; `packets` is keyed by index slot.
 
     `part` encodes only that run of windows, without audio, from the same cover frames a
     full encode uses. Its timestamps start at zero; see `splice_media`.
     `blurs` softens some windows by that sigma and marks them with ROBUST_STRENGTH.
+    `origin` is a short text marked into every frame; see origin.py.
     """
+    origin_mark = None if origin is None else origin_codeword(origin)
     requested = part
     seek, audio = [], ['-i', str(cover), '-map', '0:v:0', '-map', '1:a?']
     if part is not None:  # decode from a second earlier, on the cover's own clock
@@ -522,15 +526,19 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
                 if len(raw) != frame_size:
                     raise MediaError('Cover ended before its declared duration')
                 slot = part.start + frame_no // fps
-                if slot in codewords:
-                    window, blur = codewords[slot], (blurs or {}).get(slot)
-                    if blur:
-                        raw = _soften(raw, blur)
-                    luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT)
-                    marked = codec.embed(luma.reshape(HEIGHT, WIDTH),
-                                         window[0] if lanes == 1 else window,
-                                         ROBUST_STRENGTH if blur else None)
-                    raw = marked.tobytes() + raw[WIDTH * HEIGHT:]
+                blur = (blurs or {}).get(slot)
+                if blur:
+                    raw = _soften(raw, blur)
+                if slot in codewords or origin_mark:
+                    luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT).reshape(
+                        HEIGHT, WIDTH)
+                    if origin_mark:  # before the records, so that they keep their full margin
+                        luma = ORIGIN_CODEC.embed(luma, origin_mark)
+                    if slot in codewords:
+                        window = codewords[slot]
+                        luma = codec.embed(luma, window[0] if lanes == 1 else window,
+                                           ROBUST_STRENGTH if blur else None)
+                    raw = luma.tobytes() + raw[WIDTH * HEIGHT:]
                 encoder.stdin.write(raw)
             encoder.stdin.close()
             if encoder.wait(timeout=60) != 0 or decoder.wait(timeout=30) != 0:
@@ -551,7 +559,7 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
     if not rate_cap and any(p.stat().st_size > MAX_SEGMENT_BYTES for p in folder.glob('*.ts')):
         # Readers refuse such a segment, so a very detailed 60 fps cover needs the cap.
         encode_media(cover, folder, packets, fps, slots, crf, profile, requested, blurs,
-                     SEGMENT_CAP)
+                     SEGMENT_CAP, origin)
 
 
 def _soften(raw: bytes, sigma: float) -> bytes:
@@ -606,11 +614,11 @@ def starved_windows(manifest: Path, packets: dict[int, Packet], fps: int, slots:
 
 
 def encode_robust(cover: Path, folder: Path, packets: dict[int, Packet], fps: int, slots: int,
-                  profile: str = 'dct-v1'):
+                  profile: str = 'dct-v1', origin: str | None = None):
     """encode_media, then soften only the windows a rehearsed platform re-encode loses."""
     levels = {}
     while True:
-        encode_media(cover, folder, packets, fps, slots, profile=profile, blurs={
+        encode_media(cover, folder, packets, fps, slots, profile=profile, origin=origin, blurs={
             window: ROBUST_BLURS[level] for window, level in levels.items()})
         lost = starved_windows(folder / 'video.m3u8', packets, fps, slots, profile)
         if not lost:
@@ -627,7 +635,8 @@ class SpliceUnsupported(MediaError):
 
 
 def splice_media(cover: Path, previous: Path, folder: Path, packets: dict[int, Packet],
-                 fps: int, slots: int, windows: list[int], profile: str):
+                 fps: int, slots: int, windows: list[int], profile: str,
+                 origin: str | None = None):
     """Copy the snapshot in `previous`, re-encoding only `windows` (sorted, one second each).
 
     New segments keep the old ones' timestamps and audio packets, so the playlist and
@@ -647,7 +656,8 @@ def splice_media(cover: Path, previous: Path, folder: Path, packets: dict[int, P
             runs.append(range(window, window + 1))
     for run in runs:
         with tempfile.TemporaryDirectory(prefix='.run-', dir=folder.parent) as scratch:
-            encode_media(cover, Path(scratch), packets, fps, slots, profile=profile, part=run)
+            encode_media(cover, Path(scratch), packets, fps, slots, profile=profile, part=run,
+                         origin=origin)
             shift = None
             for window in run:
                 target, fresh = folder / names[window], Path(scratch) / names[window]
