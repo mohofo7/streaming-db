@@ -7,7 +7,7 @@ from typing import Generic, Protocol, TypeVar
 
 from . import crypto
 from .dataset import Dataset, DuplicateRecord, StaleHead, UnknownDatasetVersion, WriterBusy
-from .index import MAX_KEY, MAX_VALUE, CapacityExceeded
+from .index import MAX_KEY, MAX_VALUE, CapacityExceeded, Entry, value_digest
 from .model_errors import (
     CorruptMedia,
     DuplicatePrimaryKey,
@@ -43,7 +43,8 @@ class ModelBackend(Protocol):
     ``keys`` is needed for ``ModelStore.keys`` and encrypted writes, ``apply`` for sessions,
     ``records`` for ``query`` and hidden primary keys, and ``rewrite`` for ``rotate_key``,
     whose ``change`` returns one record per record it was given, in the same order.
-    Schemas with a ``moment`` need ``moments`` and pass ``moments`` to ``apply``.
+    Schemas with a ``moment`` need ``moments`` and pass ``moments`` to ``apply``. Schemas with
+    ``indexes`` pass ``tokens`` to ``apply`` and ``rewrite``, and ``where`` to ``records``.
     """
 
     @property
@@ -120,25 +121,31 @@ class DatasetBackend:
 
     def apply(self, puts: dict[str, bytes], deletes: Iterable[str],
               absent: Iterable[str], present: Iterable[str],
-              moments: dict[str, float | None] = {}) -> int:
+              moments: dict[str, float | None] = {},
+              tokens: dict[str, bytes] = {}) -> int:
         with _dataset_errors(None):
             return self.dataset.apply(puts, deletes, absent=absent, present=present,
-                                      moments=moments)
+                                      moments=moments, tokens=tokens)
 
     def moments(self, version: int | None = None) -> dict[str, float]:
         with _dataset_errors(None, version):
             return self.dataset.moments(version=version)
 
     def records(self, version: int | None = None,
-                match: Callable[[str], bool] | None = None) -> dict[str, bytes]:
+                match: Callable[[str], bool] | None = None,
+                where: Callable[[Entry], bool] | None = None) -> dict[str, bytes]:
         with _dataset_errors(None, version):
-            return self.dataset.records(version=version, match=match)
+            return self.dataset.records(version=version, match=match, where=where)
 
     def check_writable(self) -> None:
         self.dataset.check_writable()
 
-    def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None:
-        """Replace every record in one version; ``StaleHead`` if another writer got in between."""
+    def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]],
+                tokens: dict[str, bytes] = {}) -> int | None:
+        """Replace every record in one version; ``StaleHead`` if another writer got in between.
+
+        ``change`` may fill ``tokens`` with the field-filter tokens of the new records.
+        """
         self.check_writable()
         head = self.dataset.head
         with _dataset_errors(None):
@@ -149,7 +156,7 @@ class DatasetBackend:
             return None
         with _dataset_errors(None):
             return self.dataset.apply(after, before.keys() - after.keys(), expected_head=head,
-                                      moments={new: moments.get(old)
+                                      tokens=tokens, moments={new: moments.get(old)
                                                for old, new in zip(before, after, strict=True)})
 
 
@@ -188,6 +195,12 @@ def _check_secret(key: bytes | None, hide_keys: bool) -> None:
 def _check_version(version: int | None) -> None:
     if version is not None and (type(version) is not int or version < 1):
         raise InvalidModel('Dataset version must be a positive integer')
+
+
+def _tokens(schema: ModelSchema[T], secret: bytes | None, record: T, data: bytes) -> bytes:
+    """Field-filter tokens for `record`, stored as `data`."""
+    return crypto.field_tokens(secret, value_digest(data), schema.index_signature, [
+        schema.index_field(name, getattr(record, name)) for name in schema.indexes])
 
 
 class ModelStore(Generic[T]):
@@ -281,22 +294,29 @@ class ModelStore(Generic[T]):
             data = crypto.seal(self._secret, key, data)
         return key, data
 
+    def _index_data(self, key: str, data: bytes, record: T) -> dict[str, dict]:
+        """What the index holds besides the key, as arguments for the backend's ``apply``."""
+        result = {}
+        if self.schema.moment is not None:
+            result['moments'] = {key: self.schema.moment_of(record)}
+        if self.schema.indexes:
+            result['tokens'] = {key: _tokens(self.schema, self._secret, record, data)}
+        return result
+
     def create(self, record: T) -> int:
         """Publish a snapshot adding a new primary key and return its version."""
         key, data = self._encode(record)
         with self._writing(getattr(record, self.schema.primary_key)):
-            if self.schema.moment is not None:
-                return self.backend.apply({key: data}, (), (key,), (),
-                                          moments={key: self.schema.moment_of(record)})
+            if index_data := self._index_data(key, data, record):
+                return self.backend.apply({key: data}, (), (key,), (), **index_data)
             return self.backend.create(key, data)
 
     def update(self, record: T) -> int:
         """Publish a snapshot replacing the record at its existing primary key."""
         key, data = self._encode(record)
         with self._writing(getattr(record, self.schema.primary_key)):
-            if self.schema.moment is not None:
-                return self.backend.apply({key: data}, (), (), (key,),
-                                          moments={key: self.schema.moment_of(record)})
+            if index_data := self._index_data(key, data, record):
+                return self.backend.apply({key: data}, (), (), (key,), **index_data)
             return self.backend.update(key, data)
 
     def delete(self, primary_key: str | int) -> int:
@@ -330,8 +350,12 @@ class ModelStore(Generic[T]):
                   if start <= seconds < end}
         return sorted(self._scan(version, wanted) if wanted else (), key=self.schema.moment_of)
 
-    def _scan(self, version: int | None, wanted: set[str] | None = None) -> list[T]:
-        """Read this model's records, or those in `wanted`, in primary-key index order."""
+    def _scan(self, version: int | None, wanted: set[str] | None = None,
+              **options: object) -> list[T]:
+        """Read this model's records, or those in `wanted`, in primary-key index order.
+
+        `options` go to the backend's ``records``.
+        """
         _check_version(version)
 
         def match(key: str) -> bool:
@@ -341,7 +365,7 @@ class ModelStore(Generic[T]):
             return self._hide or self.schema.primary_key_of(key) is not None
 
         found = {}
-        for key, data in self.backend.records(version=version, match=match).items():
+        for key, data in self.backend.records(version=version, match=match, **options).items():
             record = self._decode(key, data, foreign=self._hide)
             if record is not None:
                 found[self.schema.key(getattr(record, self.schema.primary_key))] = record
@@ -352,15 +376,42 @@ class ModelStore(Generic[T]):
         """Return the records whose fields equal ``fields`` and for which ``where`` is true.
 
         ``store.query(channel='news')`` or ``store.query(lambda video: video.rating > 4)``.
-        There is no field index: every query reads all of this model's records.
+        Fields in the schema's ``indexes`` decide which records are read. A query without
+        one of them reads all of this model's records.
         """
         if where is not None and not callable(where):
             raise InvalidModel('query takes a function of one record, or field=value filters')
         for name, value in fields.items():
             self.schema.check_field(name, value)
-        return [record for record in self._scan(version)
+        options = {}
+        if indexed := [name for name in self.schema.indexes if name in fields]:
+            options['where'] = self._may_match(indexed, fields)
+        return [record for record in self._scan(version, **options)
                 if all(getattr(record, name) == value for name, value in fields.items())
                 and (where is None or where(record))]
+
+
+    def _may_match(self, names: list[str], fields: dict[str, object]) -> Callable[[Entry], bool]:
+        """Whether a record can have these field values, judged by its index entry alone.
+
+        True for a record whose tokens this schema does not recognize: one written without them,
+        with other indexes, by another schema or version, or under another key.
+        """
+        size = crypto.SIGNATURE_SIZE
+        positions = [size + crypto.TOKEN_SIZE * self.schema.indexes.index(name) for name in names]
+        values = [self.schema.index_field(name, fields[name]) for name in names]
+        full = size + crypto.TOKEN_SIZE * len(self.schema.indexes)
+
+        def may_match(entry: Entry) -> bool:
+            found = entry.tokens
+            wanted = crypto.field_tokens(self._secret, entry.digest, self.schema.index_signature,
+                                         values)
+            if len(found) != full or found[:size] != wanted[:size]:
+                return True
+            return all(found[at:at + crypto.TOKEN_SIZE] == wanted[i:i + crypto.TOKEN_SIZE]
+                       for i, at in zip(range(size, len(wanted), crypto.TOKEN_SIZE), positions))
+
+        return may_match
 
 
 class ModelDatabase:
@@ -425,6 +476,7 @@ class ModelDatabase:
         secret, hidden = stores[0]._secret, stores[0]._hide
         hide = hidden if hide_keys is None else hide_keys
         _check_secret(new_key, hide)
+        tokens = {}
 
         def change(records: dict[str, bytes]) -> dict[str, bytes]:
             _check_hiding(records, hidden)
@@ -443,9 +495,13 @@ class ModelDatabase:
                 result[key] = plain if new_key is None else crypto.seal(new_key, key, plain)
                 if len(result[key]) > self.backend.max_value_size:
                     raise CapacityExceeded('An encrypted record exceeds the payload byte limit')
+                for schema in self.schemas:
+                    if schema.indexes and plain.startswith(schema._header):
+                        tokens[key] = _tokens(schema, new_key, schema.decode(plain), result[key])
             return result
 
-        version = self.backend.rewrite(change)
+        indexed = any(schema.indexes for schema in self.schemas)
+        version = self.backend.rewrite(change, **({'tokens': tokens} if indexed else {}))
         for store in stores:
             store._secret, store._hide = new_key, hide
         return version
@@ -467,7 +523,7 @@ class ModelSession:
         self._absent: list[str] = []
         self._present: list[str] = []
         self._names: dict[str, str | int] = {}
-        self._moments: dict[str, float | None] = {}
+        self._index_data: dict[str, dict] = {}
         self._done = False
 
     def __enter__(self) -> 'ModelSession':
@@ -493,8 +549,8 @@ class ModelSession:
         key, data = store._encode(record)
         self._stage(store, key, getattr(record, store.schema.primary_key))
         self._puts[key] = data
-        if store.schema.moment is not None:
-            self._moments[key] = store.schema.moment_of(record)
+        for kind, value in store._index_data(key, data, record).items():
+            self._index_data.setdefault(kind, {}).update(value)
         return key
 
     def create(self, record: object) -> None:
@@ -522,6 +578,5 @@ class ModelSession:
             store = next(iter(self.database._stores.values()))
             with store._naming(self._names):
                 self.version = self.database.backend.apply(
-                    self._puts, self._deletes, self._absent, self._present,
-                    **({'moments': self._moments} if self._moments else {}))
+                    self._puts, self._deletes, self._absent, self._present, **self._index_data)
         return self.version

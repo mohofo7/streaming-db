@@ -242,7 +242,7 @@ class Snapshot {
           p += 18;
         } else {
           const start = v.getUint16(p);
-          let count, length = 0, moment = null;
+          let count, length = 0, moment = null, tokens = null;
           if (root.version === 4) {
             p += 2;
             for (let unit = 1, more = true; more; unit *= 128, p++) { length += (v.getUint8(p) & 127) * unit; more = raw[p] > 127; }
@@ -251,12 +251,13 @@ class Snapshot {
             for (p++; p < end; p += 2 + raw[p + 1]) { // extras: tag, size, bytes
               if (raw[p] >= 128) fail('unsupported', `Unsupported index entry extra ${raw[p]}`);
               if (raw[p] === 1) moment = v.getUint32(p + 2) / 1000;
+              if (raw[p] === 2) tokens = raw.slice(p + 2, p + 2 + raw[p + 1]);
             }
             if (p !== end) throw new RangeError();
           } else {
             count = raw[p + 2]; length = v.getUint16(p + 3); p += 5;
           }
-          items.push({ key, start, count, length, moment, sha256: hex(raw.subarray(p, p + 32)) });
+          items.push({ key, start, count, length, moment, tokens, sha256: hex(raw.subarray(p, p + 32)) });
           p += 32;
         }
       }
@@ -342,8 +343,9 @@ export class VideoDB extends EventTarget {
   #entries = null; #owners = new Set(); // slots that hold records, once the index is known
   #failed = new Set(); #watchers = 0; #run = null; #seeking = false; #queue = Promise.resolve(); #busy = false;
 
-  /** Set once the whole index is read: { seconds, indexSeconds, records: [{ key, length, sha256, seconds, moment }] }.
-   *  seconds: where the data is stored. moment: the second it belongs to, or null. */
+  /** Set once the whole index is read: { seconds, indexSeconds, records: [{ key, length, sha256, seconds, moment, tokens }] }.
+   *  seconds: where the data is stored. moment: the second it belongs to, or null.
+   *  tokens: what Model.query tests to skip records, or null. */
   index = null;
   /** Records read so far: key -> { key, value, sha256, seconds, moment }. Encrypted values stay sealed. */
   records = new Map();
@@ -429,7 +431,7 @@ export class VideoDB extends EventTarget {
     const { lanes } = this.#codec;
     const pages = Array.from({ length: 2 + root.pages }, (_, slot) => slot);
     this.index = { seconds: root.slots / lanes, indexSeconds: this.#seconds(pages),
-      records: entries.map((e) => ({ key: e.key, length: e.length, sha256: e.sha256, seconds: this.#seconds(this.#span(e)), moment: e.moment })) };
+      records: entries.map((e) => ({ key: e.key, length: e.length, sha256: e.sha256, seconds: this.#seconds(this.#span(e)), moment: e.moment, tokens: e.tokens })) };
     for (const e of entries) for (const slot of this.#span(e)) this.#owners.add(this.#place(slot));
     this.#entries = entries;
     this.dispatchEvent(new CustomEvent('index', { detail: this.index }));
@@ -614,6 +616,12 @@ async function showFrame(video, time) {
 const HIDDEN = /^~[A-Za-z0-9_-]{24}$/;
 const sealed = (u8) => u8.length > 3 && view(u8).getUint32(0) === 0x53444245; // 'SDBE'
 
+async function hmac(raw, ...parts) {
+  const mac = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', mac, joined(...parts)));
+}
+const joined = (...parts) => Uint8Array.from(parts.flatMap((part) => [...(typeof part === 'string' ? utf8(part) : part)]));
+
 class Secret {
   #raw; #aes; #mac;
   constructor(key) {
@@ -638,14 +646,17 @@ class Secret {
   }
 
   async hide(recordKey) {
-    const algorithm = { name: 'HMAC', hash: 'SHA-256' };
-    const mac = async (raw, message) => new Uint8Array(await crypto.subtle.sign(
-      'HMAC', await crypto.subtle.importKey('raw', raw, algorithm, false, ['sign']), utf8(message)));
-    this.#mac ??= mac(this.#raw, 'streaming-db hidden primary keys v1');
-    const token = (await mac(await this.#mac, recordKey)).subarray(0, 18);
+    this.#mac ??= hmac(this.#raw, 'streaming-db hidden primary keys v1');
+    const token = (await hmac(await this.#mac, recordKey)).subarray(0, 18);
     return '~' + btoa(String.fromCharCode(...token)).replaceAll('+', '-').replaceAll('/', '_');
   }
+
+  tokenKey() { return hmac(this.#raw, TOKEN_KEY); }
 }
+
+// The key of field-filter tokens. Without encryption anyone may compute it: the records are public too.
+const tokenKey = (secret) => (secret ? secret.tokenKey() : hmac(new Uint8Array(32), TOKEN_KEY));
+const TOKEN_KEY = 'streaming-db field index v1', SIGNATURE_SIZE = 4, TOKEN_SIZE = 2;
 
 // ---- Models (schema.py) ----
 
@@ -669,6 +680,18 @@ function checkKind(kind, name) {
   if (Array.isArray(kind) && kind.length === 1) return checkKind(kind[0], name);
   if (kind && typeof kind === 'object' && !Array.isArray(kind)) return Object.entries(kind).forEach(([n, k]) => checkKind(k, n));
   if (!['str', 'bytes', 'int', 'bool', 'float', 'datetime'].includes(kind)) fail('usage', `Unsupported type for field ${name}`);
+}
+
+// A field value as text, the way Python's ModelSchema.index_field writes it. Two values of one
+// field are equal if their texts are.
+function fieldText(kind, value, name) {
+  if (kind instanceof Optional) return value === null ? '' : fieldText(kind.kind, value, name);
+  if (kind === 'str' && typeof value === 'string') return `s${value}`;
+  if (kind === 'int' && (Number.isSafeInteger(value) || typeof value === 'bigint')) return `i${value.toString(16)}`;
+  if (kind === 'bool' && typeof value === 'boolean') return `b${Number(value)}`;
+  if (kind === 'float' && typeof value === 'number') return `f${value}`;
+  if (kind === 'datetime' && typeof value === 'string') return `t${value}`;
+  return fail('usage', `Cannot filter field ${name} by this value; use a function`);
 }
 
 function readField(kind, raw, at) { // returns [value, next offset]
@@ -706,10 +729,11 @@ function isoTime(micros, utc) {
 export class Model {
   #db; #secret; #schema; #prefix; #magic;
 
-  constructor(db, secret, { primaryKey, fields, name = null, version = 1 }) {
+  constructor(db, secret, { primaryKey, fields, name = null, version = 1, indexes = [] }) {
     checkKind(fields, 'fields');
+    for (const field of indexes) if (!Object.hasOwn(fields, field)) fail('usage', `There is no field ${field} to index`);
     if (!['str', 'int'].includes(fields?.[primaryKey])) fail('usage', "primaryKey must name a 'str' or 'int' field");
-    this.#db = db; this.#secret = secret; this.#schema = { primaryKey, fields, version };
+    this.#db = db; this.#secret = secret; this.#schema = { primaryKey, fields, version, indexes };
     this.#prefix = name === null ? '' : `${name}:`;
     this.#magic = name === null ? 'SDBM' : `SDBN${String.fromCharCode(name.length)}${name}`;
   }
@@ -732,14 +756,45 @@ export class Model {
     });
   }
 
-  /** The records for which `where(record)` is true, or all. Reads every record of the model. */
-  async query(where = () => true) {
-    const found = [];
-    for (const { key } of await this.#entries()) {
-      const record = await this.#decode(await this.#db.get(key), true);
+  /** The records for which `where(record)` is true, or whose fields equal those of an object `where`,
+   *  or all. Fields in the schema's `indexes` decide which records are read; otherwise it is every
+   *  record of the model. */
+  async query(where = {}) {
+    if (typeof where === 'function') return this.#query(where, null);
+    const { fields, indexes } = this.#schema, wanted = {};
+    for (const [name, value] of Object.entries(where)) {
+      if (!Object.hasOwn(fields, name)) fail('usage', `There is no field ${name}`);
+      wanted[name] = fieldText(fields[name], value, name);
+    }
+    return this.#query((record) => Object.entries(wanted).every(([name, value]) => fieldText(fields[name], record[name], name) === value),
+      indexes.some((name) => name in wanted) ? wanted : null);
+  }
+
+  async #query(where, wanted) {
+    const found = [], secret = wanted && await tokenKey(this.#secret);
+    for (const entry of await this.#entries()) {
+      if (wanted && !await this.#mayMatch(entry, wanted, secret)) continue;
+      const record = await this.#decode(await this.#db.get(entry.key), true);
       if (record !== undefined && where(record)) found.push(record);
     }
     return found;
+  }
+
+  // Judged by the index alone (crypto.field_tokens). True if the tokens are not of this exact schema.
+  async #mayMatch({ sha256: digest, tokens }, wanted, secret) {
+    const { version, indexes } = this.#schema, magic = this.#magic;
+    if (tokens?.length !== SIGNATURE_SIZE + TOKEN_SIZE * indexes.length) return true;
+    const salt = Uint8Array.from(digest.match(/../g), (byte) => parseInt(byte, 16));
+    const same = async (at, size, ...parts) => {
+      const token = await hmac(secret, salt, ...parts);
+      return tokens.subarray(at, at + size).every((byte, i) => byte === token[i]);
+    };
+    const number = new Uint8Array(4);
+    view(number).setUint32(0, version);
+    if (!await same(0, SIGNATURE_SIZE, '\0', magic.slice(0, 4), number, magic.slice(4), ...indexes.map((name) => `\0${name}`))) return true;
+    for (const [i, name] of indexes.entries())
+      if (name in wanted && !await same(SIGNATURE_SIZE + TOKEN_SIZE * i, TOKEN_SIZE, `\x01${name}\0${wanted[name]}`)) return false;
+    return true;
   }
 
   /** Calls `callback(record, { key, seconds, moment })` for each record as the video plays past it, and

@@ -428,29 +428,33 @@ class Dataset:
             raise CatalogError('Dataset cover SHA-256 mismatch')
         return cover
 
-    def records(self, version=None, match=None) -> dict[str, bytes]:
-        """Read every record, or those whose key passes `match`, in one pass."""
+    def records(self, version=None, match=None, where=None) -> dict[str, bytes]:
+        """Read every record, or those whose key passes `match` and index entry `where`, in one
+        pass."""
         row = self._resolve_version(version)
         if row['records'] == 0:
             return {}
         try:
-            return self._store(row).scan(match)
+            return self._store(row).scan(match, where)
         except ExpectedIdentityMismatch as exc:
             raise CatalogError(f'stale catalog: {exc}') from exc
 
     def apply(self, puts: dict[str, bytes] = {},
               deletes: Iterable[str] = (), expected_head: int | None = None, *,
               absent: Iterable[str] = (), present: Iterable[str] = (),
-              moments: dict[str, float | None] = {}) -> int:
+              moments: dict[str, float | None] = {},
+              tokens: dict[str, bytes] = {}) -> int:
         """Publish one version; keys in ``absent``/``present`` are checked under the lock.
 
         ``moments`` ties put keys to a second of the video, or unties them with None. A put
-        key it does not name keeps the moment it had.
+        key it does not name keeps the moment it had. ``tokens`` are the field-filter tokens of
+        put keys, made by ``ModelStore``.
         """
-        return self._apply(puts, deletes, expected_head, absent, present, moments)
+        return self._apply(puts, deletes, expected_head, absent, present, moments,
+                           tokens)
 
     def _apply(self, puts, deletes, expected_head, must_absent=(), must_present=(),
-               moments={}):
+               moments={}, tokens={}):
         self.check_writable()
         puts = dict(puts)
         deletes = tuple(deletes)
@@ -465,8 +469,8 @@ class Dataset:
             key_bytes(key)
         for seconds in moments.values():
             moment_extras(seconds)
-        if not set(moments) <= set(puts):
-            raise ValueError('Every moment needs a put with its key')
+        if not set(moments) | set(tokens) <= set(puts):
+            raise ValueError('Every moment and token needs a put with its key')
         if set(puts).intersection(deletes):
             raise ValueError('A key cannot be both put and deleted')
         with _writer_lock(self._root):
@@ -500,15 +504,18 @@ class Dataset:
                 robust, origin = catalog.get('robust', False), catalog.get('origin')
                 if keys and not robust:  # robust rehearses, and may soften, the whole video
                     written = _update(current._store(current._resolve_version(None)), cover,
-                                      puts, deletes, output, mode, codec, moments, origin)
+                                      puts, deletes, output, mode, codec, moments, tokens,
+                                      origin)
                 if written is None:
                     records = current.records(match=lambda key: key not in deletes
                                               and key not in puts)
                     records.update(puts)
                     kept = {key: entries[key].moment for key in records if key in entries}
+                    kept_tokens = {key: entries[key].tokens for key in records
+                                   if key in entries and key not in puts}
                     written = *_encode(cover, records, output, mode, codec, version=4,
                                        robust=robust, moments=kept | moments,
-                                       origin=origin), records
+                                       tokens=kept_tokens | tokens, origin=origin), records
                 manifest, layout, records = written
                 _verify_snapshot(manifest, layout, records, mode)
                 snapshot = layout.directory.snapshot.hex()
