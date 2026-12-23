@@ -217,6 +217,7 @@ def test_moments_and_unknown_extras(tmp_path, monkeypatch):
     monkeypatch.setattr(index, 'moment_extras', lambda s: real(s) + b'\x05\x01x')
     assert read(tmp_path, records, script, **options)[1][0] == ['a', 6.25, 200]
     monkeypatch.setattr(index, 'moment_extras', lambda s: real(s) + b'\x80\x00')
+    monkeypatch.setattr(index, 'CRITICAL_TAG', 256)  # a newer writer knows this tag
     assert read(tmp_path, records, script, **options)[0] == 'unsupported'
 
 
