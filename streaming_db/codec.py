@@ -2,6 +2,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 import numpy as np
+from reedsolo import ReedSolomonError
 from scipy.fft import dctn, idctn
 
 from . import sync
@@ -12,6 +13,7 @@ BLOCKS = WIDTH * HEIGHT // 64
 REPETITIONS = 6
 STRENGTH = 32.0
 MAX_DECODE_FRAMES = 24
+SAMPLES_PER_WINDOW = 8
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,11 @@ def profile_for_renditions(heights) -> str:
     raise ValueError(f'No profile reads renditions below {HEIGHT // 2}p')
 
 
+def _uncorrectable(item) -> bool:
+    """Damaged codeword; an empty (filler) lane is valid Reed-Solomon and not worth a retry."""
+    return isinstance(getattr(item, '__cause__', None), ReedSolomonError)
+
+
 class DCTCodec:
     """720p luma 8x8 DCT sign codec; dct-v1 (one codeword, six copies) is the default."""
 
@@ -124,8 +131,10 @@ class DCTCodec:
         blocks = idctn(coeff.reshape(height // 8, width // 8, 8, 8), axes=(-2, -1), norm='ortho')
         return blocks.transpose(0, 2, 1, 3).reshape(height, width)
 
-    def embed(self, luma: np.ndarray, codeword: bytes | list[bytes]) -> np.ndarray:
-        """Embed one codeword (dct-v1) or a list of `lanes` codewords."""
+    def embed(self, luma: np.ndarray, codeword: bytes | list[bytes],
+              strength: float | None = None) -> np.ndarray:
+        """Embed one codeword (dct-v1) or a list of `lanes` codewords. `strength` overrides the
+        profile's; readers only use the sign, so they need not know it."""
         codewords = [codeword] if isinstance(codeword, (bytes, bytearray)) else list(codeword)
         if len(codewords) != self.lanes or any(len(c) != CODEWORD_SIZE for c in codewords):
             raise ValueError('Expected one complete codeword per lane')
@@ -141,7 +150,7 @@ class DCTCodec:
         bits = np.unpackbits(np.frombuffer(b''.join(codewords), dtype=np.uint8))
         signs = np.repeat(bits, self.profile.repetitions).astype(np.float32) * 2 - 1
         a, b = coeff[self._a], coeff[self._b]
-        adjustment = np.maximum(0, self.profile.strength - signs * (a - b)) * signs / 2
+        adjustment = np.maximum(0, (strength or self.profile.strength) - signs * (a - b)) * signs / 2
         if scale == 1:
             coeff[self._a] += adjustment
             coeff[self._b] -= adjustment
@@ -165,7 +174,8 @@ class DCTCodec:
             return 'extractplanes=y', grid
         return f'scale={grid[0]}:{grid[1]}:flags=area,format=gray', grid
 
-    def scores(self, luma: np.ndarray) -> np.ndarray:
+    def _copies(self, luma: np.ndarray) -> np.ndarray:
+        """Clipped coefficient difference of every copy, shaped (bits, copies)."""
         scale = self.profile.scale
         if scale > 1 and luma.shape == (HEIGHT, WIDTH):
             # A native 720p window (e.g. while detecting the profile): area-average to the grid.
@@ -174,7 +184,10 @@ class DCTCodec:
         coeff = self._coefficients(luma)
         limit = self.profile.strength * 2
         diff = coeff[self._a] - coeff[self._b]
-        return np.clip(diff, -limit, limit).reshape(-1, self.profile.repetitions).mean(1)
+        return np.clip(diff, -limit, limit).reshape(-1, self.profile.repetitions)
+
+    def scores(self, luma: np.ndarray) -> np.ndarray:
+        return self._copies(luma).mean(1)
 
     def energy(self, luma: np.ndarray) -> float:
         """Mean data-pair magnitude: large only when the frame sits on the original grid."""
@@ -232,21 +245,57 @@ class DCTCodec:
             raise ValueError('No frames to decode')
         return np.packbits(total > 0).tobytes()
 
-    def decode_lanes(self, frames: Iterable[np.ndarray]) -> list[Packet | IntegrityError]:
-        frames = list(frames)[:MAX_DECODE_FRAMES]
+    def _split(self, raw: bytes) -> list[Packet | IntegrityError]:
+        result = []
+        for lane in range(self.lanes):
+            try:
+                result.append(decode_packet(raw[lane * CODEWORD_SIZE:(lane + 1) * CODEWORD_SIZE]))
+            except IntegrityError as exc:
+                result.append(exc)
+        return result
+
+    def _frame_mixes(self, frames, geometry):
+        """Other ways to combine a window's frames, for when the plain average fails.
+
+        A platform that starves a detailed scene leaves some frames clean and wrecks others,
+        often with the previous window's data still showing through. Copies of a bit agree in
+        a clean frame, so that agreement (no knowledge of the data needed) ranks the frames.
+        """
+        bits, agreement = [], []
+        for frame in frames:
+            if geometry is not None and geometry != IDENTITY:
+                frame = sync.warp(frame, geometry)
+            copies = self._copies(frame)
+            power = float((copies ** 2).sum())
+            pairs = float((copies.sum(1) ** 2).sum()) - power
+            agreement.append(max(0.0, pairs / ((copies.shape[1] - 1) * power + 1e-6)))
+            bits.append(copies.mean(1))
+        bits, agreement = np.array(bits), np.array(agreement)
+        half = len(bits) // 2
+        for mix in (agreement[:, None] ** 2 * bits, bits, bits[[agreement.argmax()]],
+                    bits[half:], bits[:half]):
+            yield np.packbits(mix.sum(0) > 0).tobytes()
+
+    def decode_lanes(self, frames: Iterable[np.ndarray],
+                     thorough: bool = True) -> list[Packet | IntegrityError]:
+        """Decode one window from all its frames. Averages a few evenly spaced frames first;
+        `thorough` spends more work on lanes whose Reed-Solomon decoding fails."""
+        window = list(frames)
+        frames = [window[i] for i in np.linspace(
+            0, len(window) - 1, min(SAMPLES_PER_WINDOW, len(window)), dtype=int)]
         if not frames:
             raise ValueError('No frames to decode')
         result = []
         # Sync profiles try the cheap geometry first and only locate the pilot when RS fails.
         for geometry in self._geometries(frames):
             raw = self.window_bits(frames, geometry)
-            result = []
-            for lane in range(self.lanes):
-                try:
-                    result.append(decode_packet(
-                        raw[lane * CODEWORD_SIZE:(lane + 1) * CODEWORD_SIZE]))
-                except IntegrityError as exc:
-                    result.append(exc)
+            result = self._split(raw)
+            if thorough and len(window) > 1 and any(map(_uncorrectable, result)):
+                for mix in self._frame_mixes(window, geometry):
+                    result = [new if _uncorrectable(old) and isinstance(new, Packet) else old
+                              for old, new in zip(result, self._split(mix))]
+                    if not any(map(_uncorrectable, result)):
+                        break
             if any(isinstance(r, Packet) for r in result):
                 if geometry is not None:
                     self.geometry = geometry

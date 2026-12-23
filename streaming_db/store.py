@@ -23,6 +23,7 @@ from .media import (
     _BoundedSource,
     cover_profile,
     encode_media,
+    encode_robust,
     locate,
     splice_media,
 )
@@ -32,15 +33,18 @@ from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-           mode: str = 'hybrid', profile: str | None = None, renditions=None) -> Path:
+           mode: str = 'hybrid', profile: str | None = None, renditions=None,
+           robust: bool = False) -> Path:
     """Embed `records`. `renditions` are stream heights (e.g. 360, 480, 720) that must stay
-    readable; without `profile` they pick it (below 720 selects dct-rend-v1). Default dct-v1."""
-    return _encode(cover, records, output, mode, profile, renditions)[0]
+    readable; without `profile` they pick it (below 720 selects dct-rend-v1). Default dct-v1.
+    `robust` rehearses a platform's 720p re-encode and softens and marks harder the
+    seconds that lose data (visible there, slower to write); MediaError if that cannot help."""
+    return _encode(cover, records, output, mode, profile, renditions, robust=robust)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
             mode: str = 'hybrid', profile: str | None = None, renditions=None,
-            version: int = 2):
+            version: int = 2, robust: bool = False):
     profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
@@ -50,7 +54,8 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     layout = build_snapshot(records, windows * PROFILES[profile].lanes, mode, version)
     layout = replace(layout, directory=replace(layout.directory, profile=profile))
     with _staged(output, layout, mode) as stage:
-        encode_media(cover, stage, layout.packets, fps, windows, profile=profile)
+        write = encode_robust if robust else encode_media
+        write(cover, stage, layout.packets, fps, windows, profile=profile)
     return output / 'video.m3u8', layout
 
 

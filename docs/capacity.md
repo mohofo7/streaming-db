@@ -161,5 +161,7 @@ What this shows:
 - So the claim that the code over-protects holds for low-detail covers. On high-detail
   covers through a platform re-encode, neither profile is reliable yet.
 
-Not done: per-window adaptive strength, a lower RS overhead (both need format signalling
-beyond the profile name), natural (non-synthetic) covers, YouTube.
+The `mandelbrot` losses above, including the writer's own at 60 fps, are addressed in
+[robust.md](robust.md).
+
+Not done: a lower RS overhead (needs format signalling beyond the profile name), YouTube.

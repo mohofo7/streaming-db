@@ -12,7 +12,6 @@ import numpy as np
 
 from .index import MAX_WINDOWS
 from .media import (
-    SAMPLES_PER_WINDOW,
     MediaError,
     UnsupportedRandomAccess,
     _BoundedSource,
@@ -633,9 +632,7 @@ class MP4Source(_BoundedSource):
             stream.extend(_annex_b(samples[index], [], [], self._track.length_size))
         frames = self._decode(bytes(stream), selected_positions, end - start + 1)
         self.stats.frames_decoded += end - start + 1
-        indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
-                              dtype=int)
         try:
-            return self.codec.decode([frames[index] for index in indices])
+            return self.codec.decode(frames)
         except ValueError as exc:
             raise MediaError(f'Window {slot} is undecodable or corrupt') from exc

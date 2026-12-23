@@ -190,7 +190,8 @@ def test_incremental_writes_match_the_records(cover, tmp_path, monkeypatch, mode
 
 def test_older_snapshots_upgrade_on_the_next_write(cover, tmp_path, monkeypatch):
     encode = store_module._encode
-    monkeypatch.setattr(dataset_module, '_encode', lambda *args, version: encode(*args))
+    monkeypatch.setattr(dataset_module, '_encode',
+                        lambda *args, version, **options: encode(*args, **options))
     dataset = Dataset.create(tmp_path / 'data', cover, {'a': b'alpha', 'b': b'beta'})
     monkeypatch.undo()
 
