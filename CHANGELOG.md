@@ -8,6 +8,12 @@ or the on-video format.
 
 ### Added
 
+- Clips that say where they came from: `encode(..., origin='title and URL')`,
+  `Dataset.create(origin=...)` and `streaming-db encode --origin` mark a short public text into
+  every frame. `read_origin(video)` and `streaming-db origin FILE` read it back from any piece
+  cut from the video, also after a re-encode or a 360p or 480p repost. It costs picture
+  quality, so it is off by default. A dataset created with an origin needs this version. See
+  [docs/clips.md](docs/clips.md).
 - Records tied to moments ([docs/moments.md](docs/moments.md)): `ModelSchema(..., moment='at')` stores
   each record so that a player has it when playback reaches the second in that field, and
   `ModelStore.between(start, end)` reads one stretch of the video. `encode`, `Dataset.create` and

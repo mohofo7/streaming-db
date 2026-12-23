@@ -39,6 +39,7 @@ directory; their `path`, `snapshot`, and `root_digest` fields are all `null`.
 | `head` | Latest version number |
 | `versions` | Contiguous version rows from `1` through `head` |
 | `checksum` | SHA-256 of the canonical catalog object with `checksum` omitted |
+| `origin` | Optional: the public text marked into every frame ([clips](clips.md)) |
 
 Each version row contains `version`, `parent`, `operation`, `path`, `snapshot`, `root_digest`,
 and `records`. `operation` is `create`, `apply`, or `rollback`; each parent is an earlier
