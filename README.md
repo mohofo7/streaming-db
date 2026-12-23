@@ -112,6 +112,10 @@ Only measured numbers are listed here. Each links to the run that produced it.
   re-encode, so PeerTube cannot pass it through and must run its own encoder; the job checks
   that no served frame is pixel-identical to the snapshot. All 54 reads (6 records × 3 index modes × 3 frame rates) come back exact
   through the ORM. ([docs/showcase.md](https://github.com/mohofo7/streaming-db/blob/main/docs/showcase.md#peertube-adapter-and-ci))
+- **Through Mux.** One run on 2026-12-21 (24 fps synthetic cover) uploaded a six-record catalog
+  to Mux and read it back from the live stream. All 18 reads (6 records × 3 index modes) were
+  exact. A cold read fetched about 14% of the snapshot's size with a local sidecar and about
+  28% with the embedded index. ([docs/showcase.md](https://github.com/mohofo7/streaming-db/blob/main/docs/showcase.md#mux))
 - **Re-encoding survival, synthetic cover.** 8 of 8 packets exact after H.264 CRF 18, 23 and
   28, three CRF 23 passes, and 30 fps CFR. Cropping plus rescaling fails (0 of 8). A cold read
   of the last record after CRF 23 fetched 393,085 bytes in 0.30 s with the sidecar, out of
@@ -126,8 +130,7 @@ Only measured numbers are listed here. Each links to the run that produced it.
 and results will be added after the test videos are uploaded and downloaded from YouTube
 Studio. YouTube offers no permitted way to stream a video's bytes to a third-party reader,
 so YouTube is a survival test, and streaming reads use platforms with documented HLS/DASH
-access (Mux, PeerTube). A real Mux run is also still to do; the Mux adapter is tested
-against a mock.
+access (Mux, PeerTube).
 
 ## Limits
 
