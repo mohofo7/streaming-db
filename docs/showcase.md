@@ -175,9 +175,8 @@ exact record (3,277,288 bytes, 5 requests, 4.09 s).
 ## Live page
 
 `showcase/public/mux.html` plays a video from Mux and reads its records in the visitor's browser
-while it plays. hls.js (vendored, Apache-2.0) fetches the 1280×720 rendition, `mux.js` averages
-the frames of each second and decodes them with `decoder.js`, and `stream.js` rebuilds the index
-and the records from those packets alone: there is no sidecar, and a record is shown only when its
+while it plays. hls.js (vendored, Apache-2.0) fetches the 1280×720 rendition, and the [browser library](../js/README.md)
+rebuilds the index and the records from the frames alone: there is no sidecar, and a record is shown only when its
 SHA-256 matches the index in the video. If Mux cannot be reached, the page says so and shows no
 data.
 
