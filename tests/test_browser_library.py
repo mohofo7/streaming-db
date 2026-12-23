@@ -86,8 +86,9 @@ def read(tmp_path, records, script, *, profile='dct-v1', version=3, windows=20, 
     job = tmp_path / 'job.json'
     job.write_text(json.dumps({'frames': list(map(str, files)), 'scale': scale,
                                'script': script}))
-    done = subprocess.run(['node', str(ROOT / 'tests/browser_reader.mjs'), str(job)],
-                          capture_output=True, text=True, timeout=120)
+    # Node can deadlock on exit while a background compile runs (nodejs/node#54918).
+    done = subprocess.run(['node', '--single-threaded', str(ROOT / 'tests/browser_reader.mjs'),
+                           str(job)], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
