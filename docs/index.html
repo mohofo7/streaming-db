@@ -363,7 +363,7 @@ python scripts/benchmark.py --cover cover.mp4 \
 <section id="limits">
   <div class="wrap">
     <h2>What it is, and what it isn't yet</h2>
-    <p class="sub">Alpha. Reads through a re-encoding video platform work in CI (self-hosted PeerTube). YouTube results are pending.</p>
+    <p class="sub">Alpha. Reads through a re-encoding video platform work in CI (self-hosted PeerTube), and one run on Mux read 18 of 18 records exactly. YouTube results are pending.</p>
     <div class="grid2">
       <div class="card"><h3 class="ok">Works today</h3><ul>
         <li>Byte-exact key/value reads from 1280×720 H.264 HLS VOD or HTTP MP4</li>
@@ -376,7 +376,7 @@ python scripts/benchmark.py --cover cover.mp4 \
         <li>Keys 1–32 bytes, values 0–4096 bytes, covers 1–600 seconds</li>
       </ul></div>
       <div class="card"><h3 class="bad">Not yet</h3><ul>
-        <li>YouTube survival test pending; real Mux run not done yet</li>
+        <li>YouTube survival test pending</li>
         <li>Rescaling and cropping break recovery</li>
         <li>No field indexes, joins or full-text search, and not a production database</li>
         <li>Invisibility is unproven: no human viewing study has been run</li>
