@@ -8,6 +8,8 @@ or the on-video format.
 
 ### Added
 
+- Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.
+  `showcase/build_mux.py` builds and uploads that video.
 - Detailed covers: `encode(..., robust=True)`, `Dataset.create(robust=True)` and
   `streaming-db encode --robust` rehearse a platform's bitrate-capped re-encode and soften the
   seconds that would lose data. Readers now try the clean frames of a damaged window, which
