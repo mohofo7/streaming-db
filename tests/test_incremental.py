@@ -216,3 +216,17 @@ def test_changed_encoder_settings_fall_back_to_a_full_encode(cover, tmp_path, mo
     assert dataset.records() == {'a': b'ALPHA', 'b': b'beta'}
     assert dataset.orphans() == [] and not list((tmp_path / 'data' / 'snapshots').glob('.*'))
     assert _hashes(old)['seg-000000.ts'] != _hashes(new)['seg-000000.ts']
+
+
+def test_a_v3_dataset_moves_to_v4_without_a_full_encode(cover, tmp_path, monkeypatch):
+    encode = store_module._encode
+    monkeypatch.setattr(dataset_module, '_encode',
+                        lambda *args, version, **options: encode(*args, version=3, **options))
+    dataset = Dataset.create(tmp_path / 'data', cover, {'a': b'alpha', 'b': b'beta'})
+    monkeypatch.setattr(dataset_module, '_encode', None)  # a full encode would fail here
+    dataset.apply({'c': b'gamma'}, moments={'c': 9})
+    old, new = (json.loads((tmp_path / 'data' / row['path'] / 'index.json').read_text())
+                for row in dataset.versions())
+    assert (old['version'], new['version']) == (3, 4)
+    assert dataset.records() == {'a': b'alpha', 'b': b'beta', 'c': b'gamma'}
+    assert dataset.moments() == {'c': 9}

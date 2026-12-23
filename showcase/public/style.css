@@ -190,6 +190,32 @@ code { font-family: var(--mono); font-size: 0.9em; }
 @keyframes arrive { from { background: var(--on-ultra); color: var(--ultra); } }
 @media (prefers-reduced-motion: reduce) { .records .got td { animation: none; } }
 
+/* Moments page: a card over the video, the steps on a timeline, and the same steps as a list */
+.moment-stage { position: relative; }
+.card { position: absolute; left: calc(var(--grid) * 3); bottom: calc(var(--grid) * 3); width: 42%; padding: calc(var(--grid) * 2);
+  background: var(--on-ultra); color: var(--ultra); display: flex; flex-direction: column; gap: 4px; line-height: 1.2; }
+.card[hidden] { display: none; }
+.card-name { font-size: 1.125rem; font-weight: 600; }
+.card b { font: 500 clamp(1.5rem, 2.6vw, 2.5rem)/1.1 var(--mono); }
+.card-tip { color: var(--ink); font-size: 0.9375rem; }
+.track { position: relative; height: 40px; border: 2px solid var(--on-ultra); background: var(--ultra-deep); }
+.track i { position: absolute; inset: 0; background: var(--on-ultra); opacity: .3; transform: scaleX(0); transform-origin: left; }
+.tick { position: absolute; top: 0; bottom: 0; width: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.tick::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border: 2px solid var(--on-ultra); background: var(--ultra); }
+.tick:hover::before, .tick.known::before { background: var(--on-ultra); }
+.tick[aria-current]::before { width: 16px; }
+.people { display: flex; align-items: center; gap: calc(var(--grid) * 2); margin-bottom: calc(var(--grid) * 4); }
+.people output { font: 500 1.5rem/1.1 var(--mono); min-width: 10ch; text-align: center; }
+.people .play { min-width: 48px; min-height: 48px; font-size: 1.5rem; line-height: 1; padding: 0; }
+.steps-read { list-style: none; margin: 0; padding: 0; gap: 2px; background: var(--on-ultra); border: 2px solid var(--on-ultra); }
+.steps-read li { background: var(--ultra); }
+.steps-read .wait { grid-column: 1 / -1; padding: calc(var(--grid) * 2); color: var(--on-ultra-dim); }
+.steps-read .pick { width: 100%; height: 100%; border: 0; }
+.steps-read .pick .s { font-family: var(--sans); font-size: 1rem; }
+.steps-read .pick:not(.known) .k { font-size: 1rem; font-weight: 400; letter-spacing: 0; color: var(--on-ultra-dim); }
+.steps-read .pick[aria-current] { background: var(--on-ultra); color: var(--ultra); }
+.steps-read .pick[aria-current] .s { color: var(--ultra); }
+
 @media (max-width: 960px) {
   .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .hero-copy { padding: calc(var(--grid) * 5) calc(var(--grid) * 3); gap: calc(var(--grid) * 3); }
@@ -222,6 +248,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .bar nav a:not(:last-child) { display: none; }
   .pipeline { grid-template-columns: 1fr; }
   .slots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .card { position: static; width: auto; min-height: 7rem; }
   .records thead th:nth-child(5), .records .sha { display: none; }
   .records tbody th { font-size: 1.125rem; }
   .records th, .records td { font-size: 0.875rem; }

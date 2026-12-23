@@ -189,3 +189,13 @@ The current video was uploaded through the Mux dashboard on 2026-12-23 (quality 
 same day from the live stream, 720p rendition: 8 of 8 records exact in Chromium during one
 playback (1.2 MB downloaded, no byte repaired), and 8 of 8 with the Python reader in `embedded`
 mode (561,671–603,783 bytes per cold read). Safari and Firefox have not been tested.
+
+## Recipe page
+
+`showcase/public/moments.html` plays `media/recipe.mp4` from its own site and shows each record when
+playback reaches its [moment](moments.md). `python showcase/build_moments.py OUT_DIR` draws and
+encodes that video (44 s, eight `Step` records, not encrypted) and checks that all of them read back.
+
+Measured on 2026-12-23 in headless Chromium: 8 of 8 records read during one playback, each card shown
+0.22 to 0.27 s after its moment. Jumping back and ahead showed the right card. Safari and Firefox
+have not been tested.
