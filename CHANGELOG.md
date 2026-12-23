@@ -4,12 +4,7 @@ All notable changes to this project are listed here. Versions follow
 [Semantic Versioning](https://semver.org/); before 1.0, a minor version may break the API
 or the on-video format.
 
-## [0.2.0] - unreleased
-
-Licensed under Apache-2.0. Not published to PyPI yet.
-
-First release meant for PyPI. streaming-db is now a typed Python ORM whose records live in
-video pixels and are read back from a stream.
+## [Unreleased]
 
 ### Added
 
@@ -20,6 +15,32 @@ video pixels and are read back from a stream.
   with `robust=True` needs this version. See [docs/robust.md](docs/robust.md).
 - Snapshots whose one-second segments exceed the reader's 8 MiB limit are written again under a
   rate cap, so very detailed 60 fps covers stay readable.
+- `ModelStore.query(where=None, *, version=None, **fields)` filters records by field equality, a
+  function of the record, or both. It reads every record of the model.
+- `hide_keys=True` on `ModelStore`, `ModelDatabase` and their `open` replaces primary keys and
+  schema names in the index with keyed tokens.
+- `ModelDatabase.rotate_key(new_key, hide_keys=None)` re-encrypts the dataset in one version.
+- CLI: `streaming-db model query` and `model rotate-key`, and `--hide-keys` on `model` commands.
+- `Dataset.records(version=None, match=None)` reads many records with one index lookup.
+
+### Changed
+
+- Dataset writes re-encode only the seconds of video that changed and copy the rest from the
+  previous snapshot ([docs/datasets.md](docs/datasets.md#io-cost)). Datasets now write index v3
+  for this. All existing videos stay readable, but older releases cannot read new snapshots.
+- `ModelStore.query` no longer raises `UnsupportedQuery`. Custom `ModelBackend` classes need
+  `records` for `query` and hidden keys, `rewrite` for `rotate_key`, and `keys` for encrypted
+  writes.
+
+## [0.2.0] - unreleased
+
+Licensed under Apache-2.0. Not published to PyPI yet.
+
+First release meant for PyPI. streaming-db is now a typed Python ORM whose records live in
+video pixels and are read back from a stream.
+
+### Added
+
 - `PeerTubeProvider(lossless_upload=True)` and `as_mp4(..., lossless=True)` upload a lossless
   re-encode, so PeerTube cannot stream-copy it. The PeerTube CI job uses it and checks that no
   served frame is identical to the snapshot (`examples/showcase/run.py --probe --lossless-upload`).

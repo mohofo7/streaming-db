@@ -25,6 +25,7 @@ with db.session() as session:
 # Later, from anywhere that can reach the files over HTTP(S):
 store = ModelStore.open('https://example.com/blog', posts, key=key)
 assert store.get(1).title == 'Hello from the pixels'
+assert len(store.query(lambda post: 'intro' in post.tags)) == 1
 ```
 
 Status: **alpha (0.2.0)**. It works and is tested end to end, but the on-video format may
@@ -40,7 +41,7 @@ data you cannot afford to lose, and do not rely on it in production.
 - Follow the terms of service of every platform you upload to or read from (YouTube, Mux, a PeerTube instance, or any other). Some platforms do not allow uploads whose purpose is to carry data. Check before you upload.
 - Read only through documented APIs and the stream URLs a platform gives you. Do not scrape, use undocumented endpoints, or get around access controls or DRM.
 - Do not use it to hide content from moderation, to evade a platform's rules, or to carry anything unlawful.
-- Hiding is not encryption, so the ORM encrypts. Give it a key and each record is sealed with AES-256-GCM before it goes into the video; without that key it reads as noise. Primary keys, record sizes and the record count stay visible. Records written with `key=None`, and the raw key/value layer, are readable by anyone who knows the format.
+- Hiding is not encryption, so the ORM encrypts. Give it a key and each record is sealed with AES-256-GCM before it goes into the video; without that key it reads as noise. Record sizes and the record count stay visible, and so do primary keys unless you pass `hide_keys=True`. Records written with `key=None`, and the raw key/value layer, are readable by anyone who knows the format.
 
 You are responsible for how you use it. It is provided as is, without any warranty.
 
@@ -138,11 +139,14 @@ against a mock.
 - A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
   with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
   ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).
-- Every write re-encodes the whole snapshot, so writes are slow and meant to be batched.
-- Lookups by primary key only: no filters, joins or full-text search.
-- Encryption covers record contents only. Primary keys, schema names, record count and
-  sizes, and version history are visible to anyone with the video. Lose the key and the
-  records are gone; there is no key rotation.
+- Every write re-encodes the seconds of video that changed, plus the index, so writes take
+  seconds and are meant to be batched. Large changes re-encode the whole video.
+- Field filters (`query`) read every record of the model; there is no field index. No joins
+  or full-text search.
+- Encryption covers record contents, and primary keys and schema names with `hide_keys=True`.
+  Record count and sizes, and version history are visible to anyone with the video. Lose the
+  key and the records are gone. `rotate_key` changes the key from the next version on; older
+  versions keep the old one until you delete them.
 - Invisibility is unproven. SSIM/PSNR are measured; no human viewing study has been run
   ([docs/visual-assessment.md](https://github.com/mohofo7/streaming-db/blob/main/docs/visual-assessment.md)).
 - No production durability or concurrency guarantees. Use only video you are authorized to

@@ -2,6 +2,7 @@
 
 import base64
 import inspect
+import json
 import re
 import struct
 import types
@@ -146,6 +147,31 @@ class ModelSchema(Generic[Model]):
                 return None
             return int(value)
         return value
+
+    def owns(self, data: bytes) -> bool:
+        """Whether a payload carries this schema's namespace, at any schema version."""
+        after = len(_MAGIC) + _VERSION.size
+        return (data[:len(_MAGIC)] == self._header[:len(_MAGIC)]
+                and data[after:len(self._header)] == self._header[after:])
+
+    def _field_kind(self, name: str) -> tuple:
+        try:
+            return dict(self._layout)[name]
+        except KeyError as exc:
+            raise InvalidModel(f'{self.model_type.__name__} has no field {name!r}') from exc
+
+    def check_field(self, name: str, value: Any) -> None:
+        """Raise ``InvalidModel`` unless `value` has exactly the field's declared type."""
+        _write(self._field_kind(name), value, bytearray(), MAX_VALUE, name)
+
+    def parse_field(self, name: str, text: str) -> Any:
+        """Parse command-line text: plain for str, bytes (base64) and datetime, else JSON."""
+        kind = self._field_kind(name)
+        if kind[0] == 'optional' and text == 'null':
+            return None
+        inner = kind[1] if kind[0] == 'optional' else kind
+        return _from_json(inner, text if inner[0] in (str, bytes, datetime) else json.loads(text),
+                          name)
 
     def encode(self, record: Model, *, max_size: int = MAX_VALUE) -> bytes:
         """Encode an exact instance of the declared model within the payload budget."""

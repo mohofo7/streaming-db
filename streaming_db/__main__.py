@@ -77,10 +77,16 @@ def _keygen(path: str) -> None:
 
 
 def _model_command(args) -> int:
+    from .crypto import parse_key
     from .model import ModelDatabase
 
     key = _model_key(args)
     schemas = load_schemas(args.schema)
+    if args.model_command == 'rotate-key':
+        new_key = parse_key(Path(args.new_key_file).read_text(encoding='ascii'))
+        database = ModelDatabase.open(args.dataset, schemas, key=key, hide_keys=args.hide_keys)
+        print(json.dumps({'version': database.rotate_key(new_key, hide_keys=args.new_hide_keys)}))
+        return 0
     if args.model is not None:
         schemas = [schema for schema in schemas if schema.name == args.model]
         if not schemas:
@@ -88,7 +94,7 @@ def _model_command(args) -> int:
     elif len(schemas) > 1:
         raise ValueError('Several schemas found; choose one with --model NAME')
     schema = schemas[0]
-    database = ModelDatabase.open(args.dataset, [schema], key=key)
+    database = ModelDatabase.open(args.dataset, [schema], key=key, hide_keys=args.hide_keys)
     store = database.store(schema.model_type)
     if args.model_command == 'get':
         primary_key = int(args.key) if schema._key_type is int else args.key
@@ -96,6 +102,17 @@ def _model_command(args) -> int:
         print(json.dumps(schema.to_json(record), ensure_ascii=False))
     elif args.model_command == 'list':
         print(json.dumps(store.keys(version=args.version), ensure_ascii=False))
+    elif args.model_command == 'query':
+        filters = {}
+        for item in args.where:
+            name, equals, text = item.partition('=')
+            if not equals or name in filters:
+                raise ValueError('--where must look like FIELD=VALUE, once per field')
+            filters[name] = schema.parse_field(name, text)
+        found = store.query(
+            lambda record: all(getattr(record, name) == value for name, value in filters.items()),
+            version=args.version)
+        print(json.dumps([schema.to_json(record) for record in found], ensure_ascii=False))
     else:
         with Path(args.records).open('rb') as source:
             raw = source.read(1024 * 1024 + 1)
@@ -147,18 +164,30 @@ def main(argv=None) -> int:
     keygen.add_argument('path', help='New file, created with mode 0600; never overwritten')
     model = sub.add_parser('model', help='Typed records through a ModelSchema (docs/models.md)')
     model_sub = model.add_subparsers(dest='model_command', required=True)
-    for command in ('get', 'put', 'list'):
+    for command in ('get', 'put', 'list', 'query', 'rotate-key'):
         action = model_sub.add_parser(command)
         action.add_argument('--schema', required=True,
                             help='package.module:ATTRIBUTE naming a ModelSchema or a list')
-        action.add_argument('--model', help='Schema name when the attribute lists several')
+        if command != 'rotate-key':
+            action.add_argument('--model', help='Schema name when the attribute lists several')
         action.add_argument('--key-file', help=f'Key file from keygen (or set ${KEY_ENV})')
         action.add_argument('--no-encryption', action='store_true',
                             help='Store or read records in the clear, readable by anyone')
-        action.add_argument('dataset', help='Dataset directory, or HTTP(S) URL for get/list')
+        action.add_argument('--hide-keys', action='store_true',
+                            help='The dataset hides its primary keys (always pass it, or never)')
+        action.add_argument('dataset', help='Dataset directory, or HTTP(S) URL for get/list/query')
         if command == 'get':
             action.add_argument('key', help='Primary key; parsed as int for int keys')
-        if command == 'put':
+        if command == 'query':
+            action.add_argument('--where', action='append', default=[], metavar='FIELD=VALUE',
+                                help='Keep records whose field equals VALUE: plain text for '
+                                     'text and dates, JSON otherwise; repeat to combine')
+        if command == 'rotate-key':
+            action.add_argument('--new-key-file', required=True,
+                                help='Key file from keygen that replaces the current key')
+            action.add_argument('--new-hide-keys', action=argparse.BooleanOptionalAction,
+                                help='Start or stop hiding primary keys (default: no change)')
+        elif command == 'put':
             action.add_argument('records', help='JSON file: one record object or an array')
         else:
             action.add_argument('--version', type=int, help='Pinned dataset version')

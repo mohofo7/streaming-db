@@ -39,6 +39,8 @@ step, `encode` raises `MediaError` and writes nothing.
   the cover fell from about 38.5 to 30 dB (`dct-v1`, 3 of 20 seconds) and from about 35 to
   28 dB (`dct-v2`, 9 of 20 seconds).
 - Every write takes longer: at least one extra encode and decode, and a full extra pass per retry.
+  Datasets created with `robust=True` re-encode the whole video on every write, not only the
+  seconds that changed.
 - Only the 720p rendition is rehearsed, and only against PeerTube-like settings. It is not a
   promise about another platform.
 - A dataset created with `robust=True` cannot be opened by earlier versions of this package.

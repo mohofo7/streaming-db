@@ -7,7 +7,8 @@ to one backend and publishes one dataset version per write. A `ModelDatabase` ho
 several named schemas over one backend and batches writes from all of them into one
 version through a `ModelSession`. `DatasetBackend` adapts a local or URL-opened
 `Dataset` to the backend contract. Stores serve direct primary-key lookups and key
-listings, and raise `UnsupportedQuery` for filters, joins, and full-text queries.
+listings, and filter records by field with `query`. Joins and full-text search do not
+exist.
 Every store takes a required `key`: a 32-byte key encrypts each record with
 AES-256-GCM before it reaches the video (see [Encryption](#encryption)), and
 `key=None` stores records in the clear.
@@ -20,8 +21,8 @@ runs as a test (`tests/test_docs_models.py`) from a folder holding `cover.mp4`.
 | Name | Purpose |
 | --- | --- |
 | `ModelSchema(model_type, primary_key, version=1, name=None)` | Declare a dataclass layout; `key`, `primary_key_of`, `encode`, `decode`, `to_json`, `from_json` |
-| `ModelStore(schema, backend, *, key)` / `ModelStore.open(location, schema, *, key)` | `get(pk, version=None)`, `keys(version=None)`, `create`, `update`, `delete`, `query` |
-| `ModelDatabase(backend, schemas, *, key)` / `ModelDatabase.open(location, schemas, *, key)` | `store(model_type)`, `session()`, `schemas` |
+| `ModelStore(schema, backend, *, key, hide_keys=False)` / `ModelStore.open(location, schema, *, key, hide_keys=False)` | `get(pk, version=None)`, `keys(version=None)`, `query(where=None, *, version=None, **fields)`, `create`, `update`, `delete` |
+| `ModelDatabase(backend, schemas, *, key, hide_keys=False)` / `ModelDatabase.open(location, schemas, *, key, hide_keys=False)` | `store(model_type)`, `session()`, `rotate_key(new_key, *, hide_keys=None)`, `schemas` |
 | `ModelSession` | `create(record)`, `update(record)`, `put(record)`, `delete(model_type, pk)`, `commit()`, `version` |
 | `DatasetBackend(dataset)` | Backend over `streaming_db.dataset.Dataset` |
 | `ModelBackend` | Protocol for custom backends |
@@ -142,11 +143,72 @@ key or altered ciphertext, and `EncryptedRecord` when a key is missing or given 
 plaintext record.
 
 What stays visible to anyone with the video: primary keys and schema names (the index
-maps them to video positions), the number of records, each record's approximate size,
-and the dataset's version history. Use opaque primary keys, such as random IDs, if the
-keys themselves are sensitive. The raw key/value layer (`streaming-db encode`/`get`,
-`VideoStore`) does not encrypt. There is no key rotation: re-encrypting means writing
-every record again under a new key. Losing the key loses the data.
+maps them to video positions) unless you [hide them](#hidden-primary-keys), the number of
+records, each record's approximate size, and the dataset's version history. The raw
+key/value layer (`streaming-db encode`/`get`, `VideoStore`) does not encrypt. Losing the
+key loses the data.
+
+### Hidden primary keys
+
+Pass `hide_keys=True` to keep primary keys and schema names out of the index. Each index
+key becomes `~` plus a 24-character token: the first 144 bits of an HMAC-SHA256 of
+`<name>:<pk>` under a key derived from the encryption key. Whoever holds the key can
+compute the token, so `get` costs the same as before. The primary key itself is stored only
+inside the encrypted record, so `keys()` has to read every record.
+
+Every reader and writer of the dataset must pass the same setting. Writes, `keys`, `query`
+and `rotate_key` raise `InvalidModel` on a mismatch; `get` raises `MissingRecord`, because
+it looks for one index key only. Equal primary keys give equal tokens across versions, so
+someone with several versions can see that a record changed, but not which one it is.
+
+### Key rotation
+
+`ModelDatabase.rotate_key(new_key)` re-encrypts every record in the dataset under a new key
+and publishes the result as one version. It also turns hidden primary keys on or off with
+`hide_keys=True` or `False`. If any record cannot be read with the current key, or another
+writer published in the meantime (`StaleHead`), nothing is published. The database object
+then uses the new key.
+
+```python
+from dataclasses import dataclass
+
+from streaming_db.dataset import Dataset
+from streaming_db.model import ModelDatabase, ModelSchema, ModelStore, generate_key
+
+@dataclass(frozen=True)
+class Patient:
+    id: str
+    ward: str
+    age: int
+
+patients = ModelSchema(Patient, 'id', name='patient')
+old_key, new_key = generate_key(), generate_key()
+dataset = Dataset.create('clinic', 'cover.mp4')
+db = ModelDatabase.open(dataset, [patients], key=old_key)
+with db.session() as session:
+    session.create(Patient('kim', 'east', 71))
+    session.create(Patient('lee', 'west', 34))
+assert dataset.keys() == ['patient:kim', 'patient:lee']         # anyone can read these
+
+version = db.rotate_key(new_key, hide_keys=True)
+assert not any('kim' in key for key in dataset.keys())
+store = ModelStore.open('clinic', patients, key=new_key, hide_keys=True)
+assert store.get('kim').ward == 'east'
+assert store.query(lambda patient: patient.age > 60) == [Patient('kim', 'east', 71)]
+
+past = ModelStore.open('clinic', patients, key=old_key)         # history keeps its old key
+assert past.get('kim', version=version - 1).age == 71
+```
+
+**After a leak, rotation alone is not enough.** Earlier versions stay in the dataset under
+the old key, with their visible primary keys. Delete the older folders under `snapshots/`
+wherever the dataset is stored or served; the current version does not need them, but pinned
+reads and rollback to those versions stop working. Nothing can take back a copy that someone
+has already downloaded.
+
+With visible primary keys, rotation covers every record in the dataset, including records of
+schemas that are not registered. With hidden primary keys, every schema must be registered,
+at the version its records were written with.
 
 ## Schema rules
 
@@ -232,7 +294,43 @@ record at its existing key. `delete(primary_key)` publishes a snapshot with the 
 removed. Both return the new catalog version and raise `MissingRecord` for an absent
 key. `keys(version=None)` lists the schema's primary keys in index order, skipping
 keys from other namespaces. An unnamed schema lists every key in the dataset that is
-a valid primary key for it. `query(...)` always raises `UnsupportedQuery`.
+a valid primary key for it.
+
+`query(where=None, *, version=None, **fields)` returns a list of this model's records, in
+index order. Each keyword is a field that must equal the given value, which must have the
+field's declared type. `where` is a function that takes a record and returns true to keep it,
+for everything equality cannot say. Conditions are combined with "and". An unknown field or a
+wrongly typed value raises `InvalidModel` before anything is read. Filter a field called
+`version` through `where`.
+
+```python
+from dataclasses import dataclass
+
+from streaming_db.dataset import Dataset
+from streaming_db.model import ModelDatabase, ModelSchema
+
+@dataclass(frozen=True)
+class Film:
+    id: int
+    genre: str
+    rating: float
+
+films = ModelSchema(Film, 'id', name='film')
+db = ModelDatabase.open(Dataset.create('films', 'cover.mp4'), [films], key=None)
+with db.session() as session:
+    for film in (Film(1, 'drama', 4.5), Film(2, 'war', 3.0), Film(3, 'drama', 2.5)):
+        session.create(film)
+
+store = db.store(Film)
+assert [film.id for film in store.query(genre='drama')] == [1, 3]
+assert [film.id for film in store.query(lambda film: film.rating >= 3)] == [1, 2]
+assert [film.id for film in store.query(lambda film: film.rating >= 3, genre='drama')] == [1]
+```
+
+There is no field index in the video. A query reads and decodes every record of the model,
+and every record in the dataset when primary keys are hidden, so its cost grows with the
+number of records. Use `get` when you know the primary key.
+
 `ModelStore.open(location, schema, key=...)` builds a `DatasetBackend` for `location`.
 
 Every `get` confirms the stored payload is `bytes` within the value budget, decodes
@@ -251,7 +349,7 @@ All model errors are importable from `streaming_db.model`.
 | `UnknownVersion` | `KeyError` | The dataset version is absent from the opened catalog |
 | `DuplicatePrimaryKey` | `ValueError` | `create` names an existing primary key |
 | `CapacityExceeded` | `ValueError` | A key, record, or catalog exceeds a bounded profile limit |
-| `UnsupportedQuery` | `NotImplementedError` | A call requests more than a direct primary-key lookup |
+| `UnsupportedQuery` | `NotImplementedError` | `get` is given field filters; use `query` |
 | `CorruptMedia` | `ValueError` | The catalog, snapshot, or model payload fails integrity or layout checks |
 | `InvalidKey` | `ValueError` | An encryption key is not exactly 32 bytes |
 | `WrongKey` | `ValueError` | An encrypted record fails authentication: wrong key, or altered data |
@@ -271,7 +369,7 @@ every model owns its own `<name>:` key prefix and keys cannot collide across mod
 The named payload header makes a record that lands under another model's key fail as
 `CorruptMedia` instead of decoding as the wrong type.
 
-Every write re-encodes the whole snapshot, so batch related writes in a session.
+Every write re-encodes the index and the seconds that changed, so batch related writes in a session.
 `ModelSession` stages `create`, `update`, `put` (create or replace, no
 precondition), and `delete` calls from any registered model, then publishes one
 dataset version on `commit()` or on a clean exit from its `with` block. The
@@ -337,9 +435,10 @@ assert videos.from_json(videos.to_json(clip)) == clip
 ## Snapshot constraints
 
 Each `create`, `update`, or `delete` is one atomic publish that appends a catalog
-version and returns its number. The writer reads every current record. When the
-result holds records, the writer also encodes the entire new snapshot and verifies
-every record by readback before advancing the catalog. An empty result publishes a
+version and returns its number. When the result holds records, the writer re-encodes the
+seconds of video that changed, or the whole video when most of them did, and verifies by
+readback every record in the re-encoded seconds before advancing the catalog
+([write cost](datasets.md#io-cost)). An empty result publishes a
 version with no snapshot directory. `get(version=N)` reads a pinned earlier snapshot
 through its catalog reference alone. Reopen the dataset to discover versions
 published after it was opened.
@@ -373,11 +472,17 @@ streaming-db keygen video.key
 streaming-db model put  --schema app.schemas:SCHEMAS --model video --key-file video.key DATASET records.json
 streaming-db model get  --schema app.schemas:SCHEMAS --model video --key-file video.key DATASET_OR_URL 7 [--version N]
 streaming-db model list --schema app.schemas:SCHEMAS --model video --key-file video.key DATASET_OR_URL [--version N]
+streaming-db model query --schema app.schemas:SCHEMAS --model video --key-file video.key --where channel=news --where rating=4.5 DATASET_OR_URL [--version N]
+streaming-db model rotate-key --schema app.schemas:SCHEMAS --key-file video.key --new-key-file new.key DATASET
 ```
 
 `put` takes one record object or an array, upserts all of them in one session, and
 prints `{"version": N, "records": COUNT}`. `get` prints the record as JSON. `list`
-prints the primary keys as a JSON array. Errors print one `streaming-db:` line and
+prints the primary keys as a JSON array. `query` prints matching records as a JSON array;
+each `--where FIELD=VALUE` takes plain text for `str`, `datetime` and `bytes` (base64) fields
+and JSON for the rest, with `null` for an empty optional field. `rotate-key` prints the new
+version; `--new-hide-keys` and `--no-new-hide-keys` turn hidden primary keys on and off.
+Pass `--hide-keys` to every command on a dataset that hides them. Errors print one `streaming-db:` line and
 exit with status 1.
 
 Every `model` command needs exactly one key source: `--key-file FILE`, the
@@ -392,8 +497,12 @@ command-line value, because other local users can read process arguments.
 `max_key_size` and `max_value_size`. Its `get(key, version=None)` returns bytes.
 Its `create(key, value)`, `update(key, value)`, and `delete(key)` enforce key
 existence checks atomically and return the published version number.
-`keys(version=None)` returns index keys and is needed only by `ModelStore.keys`.
+`keys(version=None)` returns index keys and is needed by `ModelStore.keys` and by encrypted
+writes, which check once that the dataset's primary keys are hidden or visible as expected.
 `apply(puts, deletes, absent, present)` publishes one version after checking that
 every `absent` key is missing and every `present` key exists, and is needed only by
-sessions. Backends raise the model errors above. `DatasetBackend` supplies this
+sessions. `records(version=None, match=None)` returns a dict of every record whose index key
+passes `match`, and is needed by `query` and hidden primary keys. `rewrite(change)` replaces
+all records with `change(records)` in one version, or raises if another write got in between,
+and is needed only by `rotate_key`. Backends raise the model errors above. `DatasetBackend` supplies this
 contract for `Dataset`.

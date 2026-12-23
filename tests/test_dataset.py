@@ -266,7 +266,7 @@ def test_writer_lock_stale_head_and_invalid_changes(cover, tmp_path):
 
 
 def test_encode_failure_does_not_publish_or_advance_head(cover, tmp_path, monkeypatch):
-    from streaming_db import store
+    from streaming_db import media, store
 
     folder = tmp_path / 'dataset'
     dataset = Dataset.create(folder, cover, {'a': b'alpha'})
@@ -276,6 +276,7 @@ def test_encode_failure_does_not_publish_or_advance_head(cover, tmp_path, monkey
         raise RuntimeError('injected encode failure')
 
     monkeypatch.setattr(store, 'encode_media', fail_encode)
+    monkeypatch.setattr(media, 'encode_media', fail_encode)  # used by incremental writes
     with pytest.raises(RuntimeError, match='injected encode failure'):
         dataset.update('a', b'changed')
     assert dataset.head == 1

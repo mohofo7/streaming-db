@@ -3,7 +3,7 @@ import json
 import struct
 import uuid
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .codec import PROFILES
 from .packet import MAX_PAYLOAD, IntegrityError, Packet, UnsupportedVersion
@@ -52,6 +52,20 @@ class Entry:
     count: int
     length: int
     digest: bytes
+
+
+def value_digest(value: bytes) -> bytes:
+    return hashlib.sha256(value).digest()
+
+
+def record_binding(entry: Entry, snapshot: bytes, root_digest: bytes,
+                   version: int) -> tuple[bytes, bytes]:
+    """The (packet snapshot, index ID) pair carried by a record's data packets.
+
+    v1 and v2 bind them to the whole snapshot. v3 binds them to the record's own SHA-256,
+    so an unchanged record keeps the same packets, and the same video, in later snapshots.
+    """
+    return (entry.digest[:16], entry.digest[16:]) if version == 3 else (snapshot, root_digest)
 
 
 def _entry_bytes(entry: Entry) -> bytes:
@@ -133,7 +147,7 @@ class DecodedPage:
 
 
 def decode_v2_page(kind: int, raw: bytes, expected_level: int,
-                   slots: int, minimum: int) -> DecodedPage:
+                   slots: int, minimum: int, ordered: bool = True) -> DecodedPage:
     if len(raw) > MAX_PAYLOAD:
         raise IntegrityError('Index page exceeds packet payload')
     cursor = _Cursor(raw)
@@ -149,7 +163,7 @@ def decode_v2_page(kind: int, raw: bytes, expected_level: int,
             start, chunks, length = struct.unpack('>HBH', cursor.read(5))
             entries.append(Entry(key, start, chunks, length, cursor.read(32)))
         cursor.finish()
-        _validate_entries(entries, slots, minimum)
+        _validate_entries(entries, slots, minimum, ordered)
         return DecodedPage(level, entries=entries)
     children = []
     for _ in range(count):
@@ -192,7 +206,14 @@ def decode_root(raw: bytes) -> list[tuple[str, int, bytes]]:
     return entries
 
 
-def _validate_entries(entries, slots, minimum):
+def _validate_entries(entries, slots, minimum, ordered=True):
+    """`ordered`: v1 and v2 place records in key order; v3 only forbids overlaps."""
+    if not ordered:
+        if any(a.key >= b.key for a, b in zip(entries, entries[1:])):
+            raise IntegrityError('Invalid record bounds, ordering or digest')
+        for entry in entries:
+            _integer(entry.start, minimum, slots - 1)
+        entries = sorted(entries, key=lambda entry: entry.start)
     previous_key, previous_end = None, minimum
     for entry in entries:
         key_bytes(entry.key)
@@ -202,7 +223,7 @@ def _validate_entries(entries, slots, minimum):
         if (type(entry.count) is not int or entry.count != expected
                 or entry.start < previous_end or entry.start + entry.count > slots
                 or len(entry.digest) != 32
-                or (previous_key is not None and entry.key <= previous_key)):
+                or (ordered and previous_key is not None and entry.key <= previous_key)):
             raise IntegrityError('Invalid record bounds, ordering or digest')
         previous_key, previous_end = entry.key, entry.start + entry.count
 
@@ -216,6 +237,9 @@ class Directory:
     root_digest: bytes
     version: int = 1
     profile: str = 'dct-v1'
+
+    def binding(self, entry: Entry) -> tuple[bytes, bytes]:
+        return record_binding(entry, self.snapshot, self.root_digest, self.version)
 
     def to_bytes(self) -> bytes:
         obj = dict(version=self.version, profile=self.profile, snapshot=self.snapshot.hex(),
@@ -234,7 +258,7 @@ class Directory:
             if not isinstance(obj, dict):
                 raise IntegrityError('Invalid sidecar directory')
             version = obj.get('version')
-            if type(version) is int and version not in (1, 2):
+            if type(version) is int and version not in (1, 2, 3):
                 raise UnsupportedVersion(f'Unsupported sidecar version {version}')
             if type(version) is not int:
                 raise IntegrityError('Invalid sidecar version')
@@ -264,14 +288,14 @@ class Directory:
                     raise IntegrityError('Sidecar directory digest mismatch')
                 return cls(snapshot, slots, obj['mode'], entries, digest, version=1,
                            profile=profile)
-            _validate_entries(entries, slots, 0)
+            _validate_entries(entries, slots, 0, version == 2)
             tree = _build_v2_tree(entries)
             if tree.height > MAX_HEIGHT:
                 raise IntegrityError('Directory tree exceeds maximum height')
-            _validate_entries(entries, slots, 2 + len(tree.pages))
+            _validate_entries(entries, slots, 2 + len(tree.pages), version == 2)
             if tree.root.digest != digest:
                 raise IntegrityError('Sidecar directory digest mismatch')
-            return cls(snapshot, slots, obj['mode'], entries, digest, version=2,
+            return cls(snapshot, slots, obj['mode'], entries, digest, version=version,
                        profile=profile)
         except UnsupportedVersion:
             raise
@@ -408,22 +432,23 @@ def _build_v1_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
     return Layout(directory, packets)
 
 
-def _build_v2_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layout:
+def _chunk_count(value: bytes) -> int:
+    if not isinstance(value, bytes) or len(value) > MAX_VALUE:
+        raise CapacityExceeded('Values must be bytes, at most 4096 per record')
+    return max(1, (len(value) + CHUNK_SIZE - 1) // CHUNK_SIZE)
+
+
+def _build_tree_snapshot(records: dict[str, bytes], slots: int, mode: str,
+                         version: int) -> Layout:
     if mode not in MODES:
         raise ValueError('Unknown index mode')
     if type(slots) is not int or not 1 <= slots <= MAX_SLOTS:
         raise CapacityExceeded(f'Cover must provide 1..{MAX_SLOTS} slots')
     if not 1 <= len(records) <= MAX_RECORDS_V2:
-        raise CapacityExceeded('V2 requires 1..600 records')
-    for key, value in records.items():
-        key_bytes(key)
-        if not isinstance(value, bytes) or len(value) > MAX_VALUE:
-            raise CapacityExceeded('Values must be bytes, at most 4096 per record')
-
+        raise CapacityExceeded(f'V{version} requires 1..600 records')
     keys = sorted(records)
-    counts = [max(1, (len(records[key]) + CHUNK_SIZE - 1) // CHUNK_SIZE)
-              for key in keys]
-    digests = [hashlib.sha256(records[key]).digest() for key in keys]
+    counts = [_chunk_count(records[key]) for key in keys]
+    digests = [value_digest(records[key]) for key in keys]
     placeholders = [Entry(key, 0, counts[i], len(records[key]), digests[i])
                     for i, key in enumerate(keys)]
     shape = _build_v2_tree(placeholders)
@@ -435,27 +460,86 @@ def _build_v2_snapshot(records: dict[str, bytes], slots: int, mode: str) -> Layo
         raise CapacityExceeded('Cover is too short for payload and indexes')
     entries, consumed = [], reserved
     for i, key in enumerate(keys):
-        start = consumed + (slack * i // (len(keys) - 1) if len(keys) > 1 else 0)
-        entries.append(Entry(key, start, counts[i], len(records[key]), digests[i]))
+        if version == 3:
+            gap = slack  # one free run between index and data, for later records and pages
+        else:
+            gap = slack * i // (len(keys) - 1) if len(keys) > 1 else 0
+        entries.append(Entry(key, consumed + gap, counts[i], len(records[key]), digests[i]))
         consumed += counts[i]
+    return seal_layout(entries, records, slots, mode, version)
+
+
+def seal_layout(entries: list[Entry], values: dict[str, bytes], slots: int, mode: str,
+                version: int) -> Layout:
+    """Index and data packets for placed `entries`; `values` may hold only some records."""
     tree = _build_v2_tree(entries)
     snapshot = uuid.uuid4().bytes
     digest = tree.root.digest
-    directory = Directory(snapshot, slots, mode, entries, digest, version=2)
+    directory = Directory(snapshot, slots, mode, entries, digest, version=version)
     packets = {}
     if mode != 'external':
-        bootstrap = BOOTSTRAP2.pack(2, MODES.index(mode), slots, len(tree.pages),
+        bootstrap = BOOTSTRAP2.pack(version, MODES.index(mode), slots, len(tree.pages),
                                     tree.height, digest)
         packets[0] = packets[1] = Packet(1, snapshot, bootstrap)
         for page in tree.pages:
             packets[page.slot] = Packet(3 if page.level == 0 else 2, snapshot, page.payload)
     for entry in entries:
+        if entry.key not in values:
+            continue
+        value = values[entry.key]
         key_id = hashlib.sha256(key_bytes(entry.key)).digest()[:8]
+        identity, index_id = record_binding(entry, snapshot, digest, version)
         for i in range(entry.count):
-            chunk = records[entry.key][i * CHUNK_SIZE:(i + 1) * CHUNK_SIZE]
-            payload = DATA_HEADER.pack(digest[:16], key_id, i, entry.count) + chunk
-            packets[entry.start + i] = Packet(4, snapshot, payload)
+            chunk = value[i * CHUNK_SIZE:(i + 1) * CHUNK_SIZE]
+            payload = DATA_HEADER.pack(index_id[:16], key_id, i, entry.count) + chunk
+            packets[entry.start + i] = Packet(4, identity, payload)
     return Layout(directory, packets, len(tree.pages), tree.height)
+
+
+def place_changes(previous: Directory, puts: dict[str, bytes],
+                  deletes) -> tuple[list[Entry], set[int]] | None:
+    """Fit changes around a v3 snapshot's unchanged records.
+
+    Returns the new entries and every slot whose content differs, including slots that
+    held deleted data, or None when the free space is too fragmented for a new record.
+    """
+    before = {entry.key: entry for entry in previous.entries}
+    after = {key: entry for key, entry in before.items() if key not in deletes}
+    for key, value in puts.items():
+        count, old = _chunk_count(value), before.get(key)
+        # Start 0 is inside the index region, so it marks a record without a place yet.
+        start = old.start if old is not None and old.count == count else 0
+        after[key] = Entry(key, start, count, len(value), value_digest(value))
+    if not 1 <= len(after) <= MAX_RECORDS_V2:
+        return None
+    tree = _build_v2_tree([after[key] for key in sorted(after)])
+    if tree.height > MAX_HEIGHT:
+        return None
+    reserved = 2 + len(tree.pages)
+    placed = sorted((e for e in after.values() if e.start >= reserved), key=lambda e: e.start)
+    waiting = sorted((e for e in after.values() if e.start < reserved),
+                     key=lambda e: (-e.count, e.key))
+    for entry in waiting:  # the last gap that fits, away from the growing index
+        end = previous.slots
+        for position in range(len(placed), -1, -1):
+            begin = (placed[position - 1].start + placed[position - 1].count if position
+                     else reserved)
+            if end - begin >= entry.count:
+                break
+            if position:
+                end = placed[position - 1].start
+        else:
+            return None
+        moved = replace(entry, start=end - entry.count)
+        placed.insert(position, moved)
+        after[entry.key] = moved
+    changed = set()
+    if previous.mode != 'external':
+        old_pages = len(_build_v2_tree(previous.entries).pages)
+        changed.update(range(max(reserved, 2 + old_pages)))
+    for entry in set(before.values()) ^ set(after.values()):
+        changed.update(range(entry.start, entry.start + entry.count))
+    return [after[key] for key in sorted(after)], changed
 
 
 def build_snapshot(records: dict[str, bytes], slots: int, mode: str,
@@ -464,6 +548,6 @@ def build_snapshot(records: dict[str, bytes], slots: int, mode: str,
         raise ValueError('Index version must be an integer')
     if version == 1:
         return _build_v1_snapshot(records, slots, mode)
-    if version == 2:
-        return _build_v2_snapshot(records, slots, mode)
+    if version in (2, 3):
+        return _build_tree_snapshot(records, slots, mode, version)
     raise UnsupportedVersion(f'Unsupported index version {version}')

@@ -14,7 +14,7 @@ from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes
 from .media import _BoundedSource, cover_profile
 from .packet import IntegrityError
-from .store import ExpectedIdentityMismatch, VideoStore, _encode
+from .store import ExpectedIdentityMismatch, VideoStore, _encode, _update
 
 MAX_CATALOG_BYTES = 1024 * 1024
 MAX_VERSIONS = 10_000
@@ -297,7 +297,7 @@ class Dataset:
                 snapshots.mkdir()
                 version_path = f'snapshots/v000001-{uuid.uuid4().hex}'
                 manifest, layout = _encode(cover_target, records, folder / version_path, mode,
-                                           profile, robust=robust)
+                                           profile, version=3, robust=robust)
                 _verify_snapshot(manifest, layout, records, mode)
                 path_value = version_path
                 snapshot = layout.directory.snapshot.hex()
@@ -388,7 +388,8 @@ class Dataset:
         except ExpectedIdentityMismatch as exc:
             raise CatalogError(f'stale catalog: {exc}') from exc
 
-    def _require_local(self):
+    def check_writable(self):
+        """Raise ``PermissionError`` for a dataset opened by URL."""
         if self._remote_base is not None:
             raise PermissionError('URL datasets are read-only')
 
@@ -402,11 +403,15 @@ class Dataset:
             raise CatalogError('Dataset cover SHA-256 mismatch')
         return cover
 
-    def _current_records(self, catalog):
-        current = Dataset(self._root, catalog)
-        row = current._resolve_version(None)
-        return {key: current.get(key) for key in current.keys()
-                } if row['records'] else {}
+    def records(self, version=None, match=None) -> dict[str, bytes]:
+        """Read every record, or those whose key passes `match`, in one pass."""
+        row = self._resolve_version(version)
+        if row['records'] == 0:
+            return {}
+        try:
+            return self._store(row).scan(match)
+        except ExpectedIdentityMismatch as exc:
+            raise CatalogError(f'stale catalog: {exc}') from exc
 
     def apply(self, puts: dict[str, bytes] = {},
               deletes: Iterable[str] = (), expected_head: int | None = None, *,
@@ -415,7 +420,7 @@ class Dataset:
         return self._apply(puts, deletes, expected_head, absent, present)
 
     def _apply(self, puts, deletes, expected_head, must_absent=(), must_present=()):
-        self._require_local()
+        self.check_writable()
         puts = dict(puts)
         deletes = tuple(deletes)
         must_absent, must_present = tuple(must_absent), tuple(must_present)
@@ -439,25 +444,35 @@ class Dataset:
             if version > MAX_VERSIONS:
                 raise CatalogCapacityExceeded('Catalog version limit reached')
             cover = self._verified_cover(catalog)
-            records = self._current_records(catalog)
+            current = Dataset(self._root, catalog)
+            keys = set(current.keys())
             for key in must_absent:
-                if key in records:
+                if key in keys:
                     raise DuplicateRecord(key)
             for key in must_present:
-                if key not in records:
+                if key not in keys:
                     raise KeyError(key)
-            for key in deletes:
-                records.pop(key, None)
-            records.update(puts)
+            count = len(keys.difference(deletes).union(puts))
 
             path_value = snapshot = root_digest = None
-            if records:
+            if count:
                 (self._root / 'snapshots').mkdir(exist_ok=True)
                 path_value = f'snapshots/v{version:06d}-{uuid.uuid4().hex}'
-                manifest, layout = _encode(
-                    cover, records, self._root / path_value, catalog['index_mode'],
-                    catalog.get('codec', 'dct-v1'), robust=catalog.get('robust', False))
-                _verify_snapshot(manifest, layout, records, catalog['index_mode'])
+                output, mode = self._root / path_value, catalog['index_mode']
+                codec = catalog.get('codec', 'dct-v1')
+                written = None
+                robust = catalog.get('robust', False)
+                if keys and not robust:  # robust rehearses, and may soften, the whole video
+                    written = _update(current._store(current._resolve_version(None)), cover,
+                                      puts, deletes, output, mode, codec)
+                if written is None:
+                    records = current.records(match=lambda key: key not in deletes
+                                              and key not in puts)
+                    records.update(puts)
+                    written = *_encode(cover, records, output, mode, codec, version=3,
+                                       robust=robust), records
+                manifest, layout, records = written
+                _verify_snapshot(manifest, layout, records, mode)
                 snapshot = layout.directory.snapshot.hex()
                 root_digest = layout.directory.root_digest.hex()
             row = {
@@ -467,7 +482,7 @@ class Dataset:
                 'path': path_value,
                 'snapshot': snapshot,
                 'root_digest': root_digest,
-                'records': len(records),
+                'records': count,
             }
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
@@ -478,22 +493,22 @@ class Dataset:
         return version
 
     def create_record(self, key: str, value: bytes) -> int:
-        self._require_local()
+        self.check_writable()
         key_bytes(key)
         return self._apply({key: value}, (), None, must_absent=(key,))
 
     def update(self, key: str, value: bytes) -> int:
-        self._require_local()
+        self.check_writable()
         key_bytes(key)
         return self._apply({key: value}, (), None, must_present=(key,))
 
     def delete(self, key: str) -> int:
-        self._require_local()
+        self.check_writable()
         key_bytes(key)
         return self._apply({}, (key,), None, must_present=(key,))
 
     def rollback(self, version: int) -> int:
-        self._require_local()
+        self.check_writable()
         with _writer_lock(self._root):
             catalog = _read_catalog(self._root / 'catalog.json')
             if type(version) is not int or not 1 <= version <= len(catalog['versions']):
@@ -514,7 +529,7 @@ class Dataset:
         return next_version
 
     def orphans(self) -> list[str]:
-        self._require_local()
+        self.check_writable()
         catalog = _read_catalog(self._root / 'catalog.json')
         referenced = {row['path'] for row in catalog['versions'] if row['path'] is not None}
         snapshots = self._root / 'snapshots'
