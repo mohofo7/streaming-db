@@ -8,6 +8,10 @@ or the on-video format.
 
 ### Added
 
+- Files as values ([docs/files.md](docs/files.md)): values are no longer limited to 4,096 bytes, only by
+  the length of the video. `ModelStore.fits(record)` and `Dataset.free_bytes(key)` say whether a
+  value has room, and a write that does not fit is refused before encoding, with the seconds of
+  video it needs. The browser library reads long values too. Older releases cannot.
 - Indexed fields: `ModelSchema(..., indexes=('genre',))` lets `query(genre='drama')` read only the
   matching records, in Python and in the browser library. Encrypted datasets reveal no values and
   not which records share one. See [docs/models.md](docs/models.md#indexed-fields).

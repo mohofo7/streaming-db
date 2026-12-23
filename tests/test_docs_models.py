@@ -1,4 +1,4 @@
-"""Run every Python example in docs/models.md and docs/moments.md against a real cover video."""
+"""Run every Python example in docs/models.md, docs/moments.md and docs/files.md against a real cover video."""
 
 import re
 import shutil
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 DOCS = Path(__file__).resolve().parent.parent / 'docs'
-EXAMPLES = [example for name in ('models.md', 'moments.md') for example in
+EXAMPLES = [example for name in ('models.md', 'moments.md', 'files.md') for example in
             re.findall(r'```python\n(.*?)```', (DOCS / name).read_text(), re.S)]
 
 

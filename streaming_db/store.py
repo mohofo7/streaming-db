@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 
 from .codec import PROFILES, profile_for
 from .index import (
-    BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, TREE_VERSIONS, Directory,
+    BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MAX_VALUE_V3, MODES,
+    TREE_VERSIONS, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
     place_changes, record_binding, seal_layout,
 )
@@ -43,8 +44,10 @@ def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     `moments` maps keys to seconds: such a record is readable once playback reaches it.
     `origin` is a short text marked into every frame, readable by anyone and from any clip
     (`read_origin`); it costs picture quality."""
+    long = any(isinstance(value, bytes) and len(value) > MAX_VALUE_V3
+               for value in records.values())
     return _encode(cover, records, output, mode, profile, renditions, robust=robust,
-                   version=4 if moments else 2, moments=moments, origin=origin)[0]
+                   version=4 if moments or long else 2, moments=moments, origin=origin)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
@@ -296,7 +299,7 @@ class VideoStore:
                         or hashlib.sha256(leaf.payload).digest()[:16] != leaf_digest):
                     raise IntegrityError('Leaf identity or digest mismatch')
                 entries = decode_leaf(leaf.payload)
-                _validate_entries(entries, slots, 3 + len(bounds))
+                _validate_entries(entries, slots, 3 + len(bounds), 1)
                 if entries[-1].key != last_key or (previous and entries[0].key <= previous):
                     raise IntegrityError('Leaf does not match root key range')
                 entry = next((e for e in entries if e.key == key), None)
@@ -487,13 +490,13 @@ class VideoStore:
                     or hashlib.sha256(leaf.payload).digest()[:16] != leaf_digest):
                 raise IntegrityError('Leaf identity or digest mismatch')
             leaf_entries = decode_leaf(leaf.payload)
-            _validate_entries(leaf_entries, slots, minimum)
+            _validate_entries(leaf_entries, slots, minimum, 1)
             if (leaf_entries[-1].key != last_key
                     or (previous is not None and leaf_entries[0].key <= previous)):
                 raise IntegrityError('Leaf does not match root key range')
             entries.extend(leaf_entries)
             previous = last_key
-        _validate_entries(entries, slots, minimum)
+        _validate_entries(entries, slots, minimum, 1)
         return Directory(bootstrap.snapshot, slots, MODES[mode], entries, digest)
 
     def _embedded_directory_v2(self, first, first_slot):
@@ -572,13 +575,14 @@ class VideoStore:
         _, _, entries = walk(root_page, 2, None)
         if len(visited) != pages:
             raise IntegrityError('Canonical tree page count mismatch')
-        _validate_entries(entries, slots, 2 + pages, profile == 2)
+        _validate_entries(entries, slots, 2 + pages, profile)
         return Directory(bootstrap.snapshot, slots, MODES[mode], entries, digest,
                          version=profile)
 
     def _record(self, entry, snapshot, digest):
         chunks = []
         key_id = hashlib.sha256(key_bytes(entry.key)).digest()[:8]
+        self.source.allow_windows(entry.count)
         for i in range(entry.count):
             packet = self.source.packet(entry.start + i)
             if (packet.kind != 4 or packet.snapshot != snapshot

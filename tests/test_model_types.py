@@ -113,7 +113,7 @@ def test_wrong_types_are_rejected(changes):
 def test_list_and_payload_limits():
     schema = ModelSchema(Item, 'id')
     with pytest.raises(CapacityExceeded):
-        schema.encode(Item('a', ['x' * 1000] * 5))
+        schema.encode(Item('a', ['x' * 1000] * 5), max_size=4096)
     assert schema.decode(schema.encode(Item('a', ['x'] * 1000))).tags == ['x'] * 1000
 
 

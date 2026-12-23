@@ -12,7 +12,8 @@ from urllib.parse import urljoin, urlsplit
 
 from .codec import PROFILES, profile_for
 from .index import (
-    MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes, moment_extras,
+    MAX_SLOTS, MODES, CapacityExceeded, Entry, _chunk_count, check_room, key_bytes,
+    largest_value, moment_extras, put_extras,
 )
 from .media import _BoundedSource, cover_profile
 from .origin import origin_codeword
@@ -404,12 +405,38 @@ class Dataset:
         return {entry.key: entry.moment for entry in self._entries(version)
                 if entry.moment is not None}
 
+    def free_bytes(self, key: str, moments: dict[str, float | None] = {},
+                   tokens: dict[str, bytes] = {}) -> int:
+        """The longest value that `key` could hold in the next version, in bytes.
+
+        Counts the index too, and for a key that exists, the room its old value gives up.
+        ``moments`` and ``tokens`` are those the write would pass to ``apply``.
+        """
+        self.check_writable()
+        key_bytes(key)
+        directory = self._directory(None)
+        entries = directory.entries if directory else []
+        old = next((entry for entry in entries if entry.key == key), None)
+        return largest_value(entries, key, put_extras(key, old, moments, tokens),
+                             *self._space(self._catalog, directory))
+
+    def _space(self, catalog, directory):
+        """Slots in the video, and slots per second."""
+        lanes = PROFILES[catalog.get('codec', 'dct-v1')].lanes
+        if directory is not None:
+            return directory.slots, lanes
+        return cover_profile(self._root / catalog['cover']['path'])[1] * lanes, lanes
+
     def _entries(self, version):
+        directory = self._directory(version)
+        return [] if directory is None else directory.entries
+
+    def _directory(self, version):
         row = self._resolve_version(version)
         if row['records'] == 0:
-            return []
+            return None
         try:
-            return self._store(row).directory().entries
+            return self._store(row).directory()
         except ExpectedIdentityMismatch as exc:
             raise CatalogError(f'stale catalog: {exc}') from exc
 
@@ -463,8 +490,7 @@ class Dataset:
             raise ValueError('At least one record change is required')
         for key, value in puts.items():
             key_bytes(key)
-            if not isinstance(value, bytes) or len(value) > MAX_VALUE:
-                raise CapacityExceeded('Values must be bytes, at most 4096 per record')
+            _chunk_count(value)
         for key in deletes + must_absent + must_present:
             key_bytes(key)
         for seconds in moments.values():
@@ -484,7 +510,8 @@ class Dataset:
                 raise CatalogCapacityExceeded('Catalog version limit reached')
             cover = self._verified_cover(catalog)
             current = Dataset(self._root, catalog)
-            entries = {entry.key: entry for entry in current._entries(None)}
+            directory = current._directory(None)
+            entries = {entry.key: entry for entry in (directory.entries if directory else [])}
             keys = set(entries)
             for key in must_absent:
                 if key in keys:
@@ -493,6 +520,13 @@ class Dataset:
                 if key not in keys:
                     raise KeyError(key)
             count = len(keys.difference(deletes).union(puts))
+            if count:  # refuse what cannot fit before minutes of reading and encoding
+                after = {key: entry for key, entry in entries.items() if key not in deletes}
+                for key, value in puts.items():
+                    after[key] = Entry(key, 0, _chunk_count(value), len(value), bytes(32),
+                                       put_extras(key, entries.get(key), moments, tokens))
+                check_room([after[key] for key in sorted(after)],
+                           *current._space(catalog, directory))
 
             path_value = snapshot = root_digest = None
             if count:
