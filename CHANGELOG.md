@@ -8,6 +8,12 @@ or the on-video format.
 
 ### Added
 
+- Clips that say where they came from: `encode(..., origin='title and URL')`,
+  `Dataset.create(origin=...)` and `streaming-db encode --origin` mark a short public text into
+  every frame. `read_origin(video)` and `streaming-db origin FILE` read it back from any piece
+  cut from the video, also after a re-encode or a 360p or 480p repost. It costs picture
+  quality, so it is off by default. A dataset created with an origin needs this version. See
+  [docs/clips.md](docs/clips.md).
 - YouTube survival results (`docs/youtube-results.md`): all 5 test videos that YouTube Studio
   returned at 720p decoded exactly with `dct-v1`. A sixth came back at 360p only and is untested.
 - Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.

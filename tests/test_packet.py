@@ -22,7 +22,7 @@ def test_uncorrectable_packet_is_never_returned():
 
 
 @pytest.mark.parametrize('kind,snapshot,payload', [
-    (0, bytes(16), b'x'), (5, bytes(16), b'x'), (4, bytes(15), b'x'),
+    (0, bytes(16), b'x'), (6, bytes(16), b'x'), (4, bytes(15), b'x'),
     (4, bytes(16), b'x' * (MAX_PAYLOAD + 1)),
 ])
 def test_invalid_packet_inputs(kind, snapshot, payload):

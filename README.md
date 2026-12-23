@@ -140,8 +140,10 @@ access (Mux, PeerTube).
 - Covers must be 1280×720 with an integer frame rate (1–60 fps), 1–600 seconds long.
   Keys are 1–32 UTF-8 bytes; encoded records are at most 4096 bytes. Each occupied second
   holds at most 167 value bytes.
-- Rescaling, cropping and timeline changes break recovery. The platform rendition must keep
-  1280×720.
+- Rescaling, cropping and timeline changes break recovery of records. The platform rendition must
+  keep 1280×720. A short public text written with `origin='...'` does survive cutting and
+  downscaling, but not cropping
+  ([docs/clips.md](https://github.com/mohofo7/streaming-db/blob/main/docs/clips.md)).
 - A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
   with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
   ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).

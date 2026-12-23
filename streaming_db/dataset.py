@@ -13,6 +13,7 @@ from urllib.parse import urljoin, urlsplit
 from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MAX_VALUE, MODES, CapacityExceeded, key_bytes
 from .media import _BoundedSource, cover_profile
+from .origin import origin_codeword
 from .packet import IntegrityError
 from .store import ExpectedIdentityMismatch, VideoStore, _encode, _update
 
@@ -100,12 +101,17 @@ def _parse_catalog(raw):
         raise CatalogError(f'Unsupported catalog version {version!r}')
     fields = {'format', 'version', 'dataset', 'index_mode', 'cover', 'head',
               'versions', 'checksum'}
-    if set(catalog) - {'codec', 'robust'} != fields:
+    if set(catalog) - {'codec', 'robust', 'origin'} != fields:
         raise CatalogError('Invalid catalog fields')
     if 'codec' in catalog and (catalog['codec'] not in PROFILES or catalog['codec'] == 'dct-v1'):
         raise CatalogError('Invalid codec profile')
     if catalog.get('robust', True) is not True:
         raise CatalogError('Invalid robust flag')
+    if 'origin' in catalog:
+        try:
+            origin_codeword(catalog['origin'])
+        except ValueError as exc:
+            raise CatalogError('Invalid origin') from exc
     checksum = catalog['checksum']
     if not isinstance(checksum, str) or not _SHA256.fullmatch(checksum):
         raise CatalogError('Invalid catalog checksum')
@@ -230,7 +236,8 @@ def _publish_catalog(folder, catalog):
             pass
 
 
-def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False):
+def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False,
+                 origin=None):
     value = {
         'format': 'streaming-db-catalog',
         'version': 1,
@@ -244,6 +251,8 @@ def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False
         value['codec'] = codec
     if robust:
         value['robust'] = True
+    if origin is not None:
+        value['origin'] = origin
     return _catalog_with_checksum(value)
 
 
@@ -270,15 +279,18 @@ class Dataset:
 
     @classmethod
     def create(cls, path, cover, records: dict[str, bytes] = {}, mode='hybrid',
-               profile=None, renditions=None, robust=False):
+               profile=None, renditions=None, robust=False, origin=None):
         """`renditions`: stream heights that must stay readable; they pick the profile.
-        `robust`: every version is written to survive a detailed cover (see `encode`)."""
+        `robust`: every version is written to survive a detailed cover (see `encode`).
+        `origin`: public text marked into every frame of every version (see `encode`)."""
         folder = Path(path).absolute()
         if folder.exists() or folder.is_symlink():
             raise FileExistsError(folder)
         if mode not in MODES:
             raise ValueError('Unknown index mode')
         profile = profile_for(profile, renditions)
+        if origin is not None:
+            origin_codeword(origin)
         folder.mkdir()
         with _writer_lock(folder):
             source_cover = Path(cover).resolve(strict=True)
@@ -297,7 +309,7 @@ class Dataset:
                 snapshots.mkdir()
                 version_path = f'snapshots/v000001-{uuid.uuid4().hex}'
                 manifest, layout = _encode(cover_target, records, folder / version_path, mode,
-                                           profile, version=3, robust=robust)
+                                           profile, version=3, robust=robust, origin=origin)
                 _verify_snapshot(manifest, layout, records, mode)
                 path_value = version_path
                 snapshot = layout.directory.snapshot.hex()
@@ -314,7 +326,7 @@ class Dataset:
             catalog = _new_catalog(uuid.uuid4().hex, mode, {
                 'path': f'cover/{cover_digest}.mp4',
                 'sha256': cover_digest,
-            }, versions, profile, robust)
+            }, versions, profile, robust, origin)
             _publish_catalog(folder, catalog)
         return cls(folder, catalog)
 
@@ -461,16 +473,16 @@ class Dataset:
                 output, mode = self._root / path_value, catalog['index_mode']
                 codec = catalog.get('codec', 'dct-v1')
                 written = None
-                robust = catalog.get('robust', False)
+                robust, origin = catalog.get('robust', False), catalog.get('origin')
                 if keys and not robust:  # robust rehearses, and may soften, the whole video
                     written = _update(current._store(current._resolve_version(None)), cover,
-                                      puts, deletes, output, mode, codec)
+                                      puts, deletes, output, mode, codec, origin)
                 if written is None:
                     records = current.records(match=lambda key: key not in deletes
                                               and key not in puts)
                     records.update(puts)
                     written = *_encode(cover, records, output, mode, codec, version=3,
-                                       robust=robust), records
+                                       robust=robust, origin=origin), records
                 manifest, layout, records = written
                 _verify_snapshot(manifest, layout, records, mode)
                 snapshot = layout.directory.snapshot.hex()
@@ -487,7 +499,7 @@ class Dataset:
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
                 catalog['versions'] + [row], catalog.get('codec', 'dct-v1'),
-                catalog.get('robust', False))
+                catalog.get('robust', False), catalog.get('origin'))
             _publish_catalog(self._root, updated)
         self._catalog = updated
         return version
@@ -523,7 +535,7 @@ class Dataset:
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
                 catalog['versions'] + [row], catalog.get('codec', 'dct-v1'),
-                catalog.get('robust', False))
+                catalog.get('robust', False), catalog.get('origin'))
             _publish_catalog(self._root, updated)
         self._catalog = updated
         return next_version
