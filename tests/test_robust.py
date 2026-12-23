@@ -74,8 +74,9 @@ def test_oversized_segments_are_re_encoded_under_the_readers_limit(detailed, tmp
                                                                    monkeypatch):
     encode(detailed, {'a': b'x' * 100}, tmp_path / 'free')
     largest = max(p.stat().st_size for p in (tmp_path / 'free').glob('*.ts'))
-    monkeypatch.setattr(media, 'MAX_SEGMENT_BYTES', largest - 1)
-    monkeypatch.setattr(media, 'SEGMENT_CAP', ('-maxrate', '4M', '-bufsize', '4M'))
+    monkeypatch.setattr(media, 'MAX_SEGMENT_BYTES', largest // 2)
+    # Rate-capped x264 output varies from run to run; much below 12M the noisy record can be lost.
+    monkeypatch.setattr(media, 'SEGMENT_CAP', ('-maxrate', '12M', '-bufsize', '12M'))
     manifest = encode(detailed, {'a': b'x' * 100}, tmp_path / 'capped')
     assert max(p.stat().st_size for p in manifest.parent.glob('*.ts')) < largest
     assert VideoStore(manifest).get('a') == b'x' * 100
