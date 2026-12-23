@@ -3,6 +3,7 @@ import os
 import shutil
 import tempfile
 import time
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -11,15 +12,19 @@ from .codec import PROFILES, profile_for
 from .index import (
     BOOTSTRAP, BOOTSTRAP2, DATA_HEADER, MAX_HEIGHT, MAX_SIDECAR_V2, MODES, Directory,
     _validate_entries, build_snapshot, decode_leaf, decode_root, decode_v2_page, key_bytes,
+    place_changes, record_binding, seal_layout,
 )
 from .media import (
     MAX_MANIFEST_BYTES,
     HLSSource,
     ProfiledSource,
+    SpliceUnsupported,
     UnsupportedRandomAccess,
     _BoundedSource,
     cover_profile,
     encode_media,
+    locate,
+    splice_media,
 )
 from .mp4 import MP4Source
 from .packet import IntegrityError, UnsupportedVersion
@@ -34,18 +39,27 @@ def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
-            mode: str = 'hybrid', profile: str | None = None, renditions=None):
+            mode: str = 'hybrid', profile: str | None = None, renditions=None,
+            version: int = 2):
     profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     cover = Path(cover).resolve(strict=True)
     fps, windows = cover_profile(cover)
-    layout = build_snapshot(records, windows * PROFILES[profile].lanes, mode)
+    layout = build_snapshot(records, windows * PROFILES[profile].lanes, mode, version)
     layout = replace(layout, directory=replace(layout.directory, profile=profile))
+    with _staged(output, layout, mode) as stage:
+        encode_media(cover, stage, layout.packets, fps, windows, profile=profile)
+    return output / 'video.m3u8', layout
+
+
+@contextmanager
+def _staged(output: Path, layout, mode: str):
+    """A scratch folder that becomes `output`, with its sidecar, on a clean exit."""
     with tempfile.TemporaryDirectory(prefix='.video-db-', dir=output.parent) as scratch:
         stage = Path(scratch)
-        encode_media(cover, stage, layout.packets, fps, windows, profile=profile)
+        yield stage
         if mode != 'embedded':
             (stage / 'index.json').write_bytes(layout.directory.to_bytes())
         output.mkdir()
@@ -55,7 +69,41 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
         except OSError:
             shutil.rmtree(output)
             raise
-    return output / 'video.m3u8', layout
+
+
+def _update(previous: 'VideoStore', cover: Path, puts: dict[str, bytes], deletes,
+            output: Path, mode: str, profile: str):
+    """Write `previous` plus changes by re-encoding only the seconds that differ.
+
+    Returns (manifest, layout, records in the re-encoded seconds), or None when a full
+    encode is needed: an older snapshot format, no room in place, or most seconds differ.
+    """
+    directory = previous.directory()
+    if directory.version != 3:
+        return None
+    placed = place_changes(replace(directory, mode=mode), puts, deletes)
+    if placed is None:
+        return None
+    entries, slots = placed
+    fps, windows = cover_profile(cover)
+    lanes = PROFILES[profile].lanes
+    dirty = {locate(slot, lanes, windows)[0] for slot in slots}
+    if directory.slots != windows * lanes or len(dirty) * 2 > windows:
+        return None
+    shared = {entry.key for entry in entries
+              if any(locate(slot, lanes, windows)[0] in dirty
+                     for slot in range(entry.start, entry.start + entry.count))}
+    values = previous.scan(lambda key: key in shared and key not in puts)
+    values.update((key, value) for key, value in puts.items() if key in shared)
+    layout = seal_layout(entries, values, directory.slots, mode, 3)
+    layout = replace(layout, directory=replace(layout.directory, profile=profile))
+    try:
+        with _staged(output, layout, mode) as stage:
+            splice_media(cover, Path(previous.source.manifest).parent, stage, layout.packets,
+                         fps, windows, sorted(dirty), profile)
+    except SpliceUnsupported:
+        return None
+    return output / 'video.m3u8', layout, values
 
 
 def open_source(manifest: str | Path, profile: str | None = None,
@@ -113,9 +161,9 @@ class VideoStore:
                     entry = next((e for e in directory.entries if e.key == key), None)
                     if entry is None:
                         # An absent key needs media identity validation too.
-                        self._record(directory.entries[0], directory.snapshot, directory.root_digest)
+                        self._check_media(directory)
                         raise KeyError(key)
-                    return self._record(entry, directory.snapshot, directory.root_digest)
+                    return self._record(entry, *directory.binding(entry))
                 except UnsupportedVersion:
                     raise
                 except IntegrityError:
@@ -148,6 +196,20 @@ class VideoStore:
         self._check_expected(directory.snapshot, directory.root_digest)
         return directory
 
+    def _check_media(self, directory):
+        """Reject a sidecar that belongs to another video."""
+        if directory.version == 3 and directory.mode != 'external':
+            # v3 records can be shared between snapshots; only index packets name one.
+            for slot in (0, 1):
+                try:
+                    if self.source.packet(slot).snapshot == directory.snapshot:
+                        return
+                except IntegrityError:
+                    continue
+            raise IntegrityError('Sidecar and media belong to different snapshots')
+        entry = directory.entries[0]
+        self._record(entry, *directory.binding(entry))
+
     def _check_expected(self, snapshot, root_digest):
         if self.expected is not None and self.expected != (snapshot, root_digest):
             raise ExpectedIdentityMismatch('Snapshot does not match expected identity')
@@ -161,7 +223,7 @@ class VideoStore:
             profile = first.payload[0]
             if profile == 1:
                 return self._embedded_v1(key, first, 0)
-            if profile == 2:
+            if profile in (2, 3):
                 return self._embedded_v2(key, first, 0)
             raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
         try:
@@ -173,7 +235,7 @@ class VideoStore:
         profile = second.payload[0]
         if profile == 1:
             return self._embedded_v1(key, second, 1)
-        if profile == 2:
+        if profile in (2, 3):
             return self._embedded_v2(key, second, 1)
         raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
 
@@ -186,7 +248,7 @@ class VideoStore:
                 if packet.kind != 1 or len(packet.payload) != BOOTSTRAP.size:
                     raise IntegrityError('Not a bootstrap packet')
                 profile, mode, slots, root_slot, digest = BOOTSTRAP.unpack(packet.payload)
-                if profile not in (1, 2):
+                if profile not in (1, 2, 3):
                     raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
                 if (profile != 1 or mode not in (1, 2) or slots != self.source.slots
                         or root_slot != 2):
@@ -239,9 +301,9 @@ class VideoStore:
                 if packet.kind != 1 or len(packet.payload) != BOOTSTRAP2.size:
                     raise IntegrityError('Not a v2 bootstrap packet')
                 profile, mode, slots, pages, height, digest = BOOTSTRAP2.unpack(packet.payload)
-                if profile not in (1, 2):
+                if profile not in (1, 2, 3):
                     raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
-                if (profile != 2 or mode not in (1, 2) or slots != self.source.slots
+                if (profile not in (2, 3) or mode not in (1, 2) or slots != self.source.slots
                         or not 1 <= height <= MAX_HEIGHT
                         or not 1 <= pages <= slots - 2):
                     raise IntegrityError('Invalid v2 bootstrap or duration mismatch')
@@ -255,7 +317,7 @@ class VideoStore:
                     expected_mismatch = True
                     continue
                 root_page = decode_v2_page(root.kind, root.payload, height - 1, slots,
-                                           2 + pages)
+                                           2 + pages, profile == 2)
                 bootstrap = packet
                 break
             except UnsupportedVersion:
@@ -288,7 +350,7 @@ class VideoStore:
                     or hashlib.sha256(packet.payload).digest()[:16] != child.digest):
                 raise IntegrityError('Child page identity or digest mismatch')
             page = decode_v2_page(packet.kind, packet.payload, page.level - 1, slots,
-                                  2 + pages)
+                                  2 + pages, profile == 2)
             if page.last_key != child.last_key:
                 raise IntegrityError('Child last key does not match its separator')
             if (lower_bound is not None
@@ -301,26 +363,45 @@ class VideoStore:
         entry = next((candidate for candidate in page.entries if candidate.key == key), None)
         if entry is None:
             raise KeyError(key)
-        return entry, bootstrap.snapshot, digest
+        return entry, *record_binding(entry, bootstrap.snapshot, digest, profile)
 
     def entries(self) -> list[str]:
+        return [entry.key for entry in self.directory().entries]
+
+    def scan(self, match=None) -> dict[str, bytes]:
+        """Read every record, or those whose key passes `match`, with one index lookup."""
+        directory = self.directory()
+        found = {}
+        for entry in sorted(directory.entries, key=lambda entry: entry.start):
+            if match is not None and not match(entry.key):
+                continue
+            self.source.next_record()
+            try:
+                found[entry.key] = self._record(entry, *directory.binding(entry))
+            except IntegrityError:
+                if self.mode != 'hybrid':
+                    raise
+                found[entry.key] = self.get(entry.key)  # hybrid falls back to the video's index
+        return found
+
+    def directory(self) -> Directory:
         self.source.begin_read()
         start = time.monotonic()
         try:
             if self.mode != 'embedded':
                 try:
-                    return [entry.key for entry in self._external().entries]
+                    return self._external()
                 except UnsupportedVersion:
                     raise
                 except IntegrityError:
                     if self.mode == 'external':
                         raise
                     self.source.set_profile(None)  # a bad sidecar must not pin the codec
-            return self._embedded_entries()
+            return self._embedded_directory()
         finally:
             self.stats.elapsed_seconds += time.monotonic() - start
 
-    def _embedded_entries(self):
+    def _embedded_directory(self):
         try:
             first = self.source.packet(0)
         except IntegrityError:
@@ -328,9 +409,9 @@ class VideoStore:
         if first is not None and first.kind == 1 and first.payload:
             profile = first.payload[0]
             if profile == 1:
-                return self._embedded_entries_v1(first, 0)
-            if profile == 2:
-                return self._embedded_entries_v2(first, 0)
+                return self._embedded_directory_v1(first, 0)
+            if profile in (2, 3):
+                return self._embedded_directory_v2(first, 0)
             raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
         try:
             second = self.source.packet(1)
@@ -340,12 +421,12 @@ class VideoStore:
             raise IntegrityError('Both bootstrap copies are unavailable or corrupt')
         profile = second.payload[0]
         if profile == 1:
-            return self._embedded_entries_v1(second, 1)
-        if profile == 2:
-            return self._embedded_entries_v2(second, 1)
+            return self._embedded_directory_v1(second, 1)
+        if profile in (2, 3):
+            return self._embedded_directory_v2(second, 1)
         raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
 
-    def _embedded_entries_v1(self, first, first_slot):
+    def _embedded_directory_v1(self, first, first_slot):
         bootstrap = root = digest = slots = None
         expected_mismatch = False
         for slot in range(first_slot, 2):
@@ -354,7 +435,7 @@ class VideoStore:
                 if packet.kind != 1 or len(packet.payload) != BOOTSTRAP.size:
                     raise IntegrityError('Not a bootstrap packet')
                 profile, mode, slots, root_slot, digest = BOOTSTRAP.unpack(packet.payload)
-                if profile not in (1, 2):
+                if profile not in (1, 2, 3):
                     raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
                 if (profile != 1 or mode not in (1, 2) or slots != self.source.slots
                         or root_slot != 2):
@@ -395,9 +476,9 @@ class VideoStore:
             entries.extend(leaf_entries)
             previous = last_key
         _validate_entries(entries, slots, minimum)
-        return [entry.key for entry in entries]
+        return Directory(bootstrap.snapshot, slots, MODES[mode], entries, digest)
 
-    def _embedded_entries_v2(self, first, first_slot):
+    def _embedded_directory_v2(self, first, first_slot):
         bootstrap = root_page = root = digest = None
         slots = pages = height = 0
         expected_mismatch = False
@@ -407,9 +488,9 @@ class VideoStore:
                 if packet.kind != 1 or len(packet.payload) != BOOTSTRAP2.size:
                     raise IntegrityError('Not a v2 bootstrap packet')
                 profile, mode, slots, pages, height, digest = BOOTSTRAP2.unpack(packet.payload)
-                if profile not in (1, 2):
+                if profile not in (1, 2, 3):
                     raise UnsupportedVersion(f'Unsupported bootstrap version {profile}')
-                if (profile != 2 or mode not in (1, 2) or slots != self.source.slots
+                if (profile not in (2, 3) or mode not in (1, 2) or slots != self.source.slots
                         or not 1 <= height <= MAX_HEIGHT
                         or not 1 <= pages <= slots - 2):
                     raise IntegrityError('Invalid v2 bootstrap or duration mismatch')
@@ -423,7 +504,7 @@ class VideoStore:
                     expected_mismatch = True
                     continue
                 root_page = decode_v2_page(root.kind, root.payload, height - 1, slots,
-                                           2 + pages)
+                                           2 + pages, profile == 2)
                 bootstrap = packet
                 break
             except UnsupportedVersion:
@@ -457,7 +538,7 @@ class VideoStore:
                         or hashlib.sha256(packet.payload).digest()[:16] != child.digest):
                     raise IntegrityError('Child page identity or digest mismatch')
                 child_page = decode_v2_page(packet.kind, packet.payload, page.level - 1, slots,
-                                            2 + pages)
+                                            2 + pages, profile == 2)
                 child_first, child_last, child_entries = walk(
                     child_page, child.slot, previous)
                 if child_last != child.last_key:
@@ -473,8 +554,9 @@ class VideoStore:
         _, _, entries = walk(root_page, 2, None)
         if len(visited) != pages:
             raise IntegrityError('Canonical tree page count mismatch')
-        _validate_entries(entries, slots, 2 + pages)
-        return [entry.key for entry in entries]
+        _validate_entries(entries, slots, 2 + pages, profile == 2)
+        return Directory(bootstrap.snapshot, slots, MODES[mode], entries, digest,
+                         version=profile)
 
     def _record(self, entry, snapshot, digest):
         chunks = []

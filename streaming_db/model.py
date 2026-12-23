@@ -1,9 +1,9 @@
 """Primary-key access to typed records in immutable video datasets."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Generic, NoReturn, Protocol, TypeVar
+from typing import Generic, Protocol, TypeVar
 
 from . import crypto
 from .dataset import Dataset, DuplicateRecord, StaleHead, UnknownDatasetVersion, WriterBusy
@@ -40,7 +40,8 @@ class ModelBackend(Protocol):
 
     Implementations report missing records, duplicate keys, and unknown versions
     using the corresponding model errors. Mutations return the published version.
-    ``keys`` is needed only for ``ModelStore.keys`` and ``apply`` only for sessions.
+    ``keys`` is needed for ``ModelStore.keys`` and encrypted writes, ``apply`` for sessions,
+    ``records`` for ``query`` and hidden primary keys, and ``rewrite`` for ``rotate_key``.
     """
 
     @property
@@ -61,6 +62,11 @@ class ModelBackend(Protocol):
 
     def apply(self, puts: dict[str, bytes], deletes: Iterable[str],
               absent: Iterable[str], present: Iterable[str]) -> int: ...
+
+    def records(self, version: int | None = None,
+                match: Callable[[str], bool] | None = None) -> dict[str, bytes]: ...
+
+    def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None: ...
 
 
 @contextmanager
@@ -113,6 +119,26 @@ class DatasetBackend:
         with _dataset_errors(None):
             return self.dataset.apply(puts, deletes, absent=absent, present=present)
 
+    def records(self, version: int | None = None,
+                match: Callable[[str], bool] | None = None) -> dict[str, bytes]:
+        with _dataset_errors(None, version):
+            return self.dataset.records(version=version, match=match)
+
+    def check_writable(self) -> None:
+        self.dataset.check_writable()
+
+    def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None:
+        """Replace every record in one version; ``StaleHead`` if another writer got in between."""
+        self.check_writable()
+        head = self.dataset.head
+        with _dataset_errors(None):
+            before = self.dataset.records()
+        after = change(before)
+        if not before and not after:
+            return None
+        with _dataset_errors(None):
+            return self.dataset.apply(after, before.keys() - after.keys(), expected_head=head)
+
 
 def _open_dataset(location: str | Path | Rendition | Dataset) -> Dataset:
     if isinstance(location, Dataset):
@@ -120,6 +146,30 @@ def _open_dataset(location: str | Path | Rendition | Dataset) -> Dataset:
     if isinstance(location, Rendition):
         location = location.url
     return Dataset.open(location)
+
+
+def _unseal(secret: bytes | None, key: str, data: bytes) -> bytes:
+    if secret is not None:
+        return crypto.open_sealed(secret, key, data)
+    if crypto.is_sealed(data):
+        raise EncryptedRecord('Record is encrypted; open the dataset with its key')
+    return data
+
+
+def _check_hiding(keys: Iterable[str], hidden: bool) -> None:
+    """Refuse to mix hidden and visible primary keys, which would leak or duplicate records."""
+    for key in keys:
+        if crypto.is_hidden_key(key) != hidden:
+            raise InvalidModel(
+                'This dataset has visible primary keys; open it without hide_keys' if hidden else
+                'This dataset hides its primary keys; open it with its key and hide_keys=True')
+
+
+def _check_secret(key: bytes | None, hide_keys: bool) -> None:
+    if key is not None:
+        crypto.check_key(key)
+    elif hide_keys:
+        raise InvalidModel('hide_keys needs an encryption key')
 
 
 def _check_version(version: int | None) -> None:
@@ -132,44 +182,73 @@ class ModelStore(Generic[T]):
 
     ``key`` is required: a 32-byte AES-256 key (see ``generate_key``) seals every record
     with AES-256-GCM before it is embedded, or ``None`` stores records in the clear,
-    readable by anyone who has the video.
+    readable by anyone who has the video. ``hide_keys=True`` also hides primary keys and
+    schema names; every reader and writer of the dataset must then pass it.
     """
 
-    def __init__(self, schema: ModelSchema[T], backend: ModelBackend, *, key: bytes | None):
-        if key is not None:
-            crypto.check_key(key)
+    def __init__(self, schema: ModelSchema[T], backend: ModelBackend, *, key: bytes | None,
+                 hide_keys: bool = False):
+        _check_secret(key, hide_keys)
         self.schema = schema
         self.backend = backend
         self._secret = key
+        self._hide = hide_keys
+        self._hiding_checked = False
 
     @classmethod
     def open(cls, location: str | Path | Rendition | Dataset,
-             schema: ModelSchema[T], *, key: bytes | None) -> 'ModelStore[T]':
+             schema: ModelSchema[T], *, key: bytes | None,
+             hide_keys: bool = False) -> 'ModelStore[T]':
         """Open a dataset path, HTTP(S) URL, provider rendition, or Dataset.
 
         URL and rendition datasets are read-only: writes raise ``PermissionError``.
         """
-        return cls(schema, DatasetBackend(_open_dataset(location)), key=key)
+        return cls(schema, DatasetBackend(_open_dataset(location)), key=key, hide_keys=hide_keys)
 
     def _key(self, primary_key: str | int) -> str:
-        return self.schema.key(primary_key, max_size=self.backend.max_key_size)
+        key = self.schema.key(primary_key, max_size=self.backend.max_key_size)
+        return crypto.hide_key(self._secret, key) if self._hide else key
+
+    @contextmanager
+    def _writing(self, primary_key: str | int):
+        """Check the dataset's key hiding once, and name the record in key errors."""
+        getattr(self.backend, 'check_writable', lambda: None)()  # before any remote read
+        if self._secret is not None and not self._hiding_checked:
+            _check_hiding(self.backend.keys(), self._hide)
+            self._hiding_checked = True
+        with self._naming({self._key(primary_key): primary_key}):
+            yield
+
+    @contextmanager
+    def _naming(self, names: dict[str, str | int]):
+        """Report a hidden key's record by its primary key instead of its token."""
+        try:
+            yield
+        except (MissingRecord, DuplicatePrimaryKey) as exc:
+            if not self._hide or not exc.args or exc.args[0] not in names:
+                raise
+            raise type(exc)(names[exc.args[0]]) from exc
 
     def get(self, primary_key: str | int | None = None, version: int | None = None,
             **filters: object) -> T:
         """Read one primary key at the opened head or an explicit dataset version."""
         if filters:
-            raise UnsupportedQuery('Only a direct primary key is supported')
+            raise UnsupportedQuery('get takes only a primary key; use query for field filters')
         if primary_key is None:
             raise InvalidModel('A primary key is required')
         _check_version(version)
         key = self._key(primary_key)
-        data = self.backend.get(key, version=version)
+        with self._naming({key: primary_key}):
+            data = self.backend.get(key, version=version)
+        return self._decode(key, data)
+
+    def _decode(self, key: str, data: bytes, foreign: bool = False) -> T | None:
+        """Decrypt, decode and check one record; None for another schema's if `foreign`."""
         if type(data) is not bytes or len(data) > self.backend.max_value_size:
             raise CorruptMedia('Stored payload violates the active profile')
-        if self._secret is not None:
-            data = crypto.open_sealed(self._secret, key, data)
-        elif crypto.is_sealed(data):
-            raise EncryptedRecord('Record is encrypted; open the dataset with its key')
+        data = _unseal(self._secret, key, data)
+        if foreign and not self.schema.owns(data):
+            return None
         record = self.schema.decode(data)
         try:
             stored_key = self._key(getattr(record, self.schema.primary_key))
@@ -190,39 +269,76 @@ class ModelStore(Generic[T]):
     def create(self, record: T) -> int:
         """Publish a snapshot adding a new primary key and return its version."""
         key, data = self._encode(record)
-        return self.backend.create(key, data)
+        with self._writing(getattr(record, self.schema.primary_key)):
+            return self.backend.create(key, data)
 
     def update(self, record: T) -> int:
         """Publish a snapshot replacing the record at its existing primary key."""
         key, data = self._encode(record)
-        return self.backend.update(key, data)
+        with self._writing(getattr(record, self.schema.primary_key)):
+            return self.backend.update(key, data)
 
     def delete(self, primary_key: str | int) -> int:
         """Publish a snapshot removing the primary key and return its version."""
-        return self.backend.delete(self._key(primary_key))
+        key = self._key(primary_key)
+        with self._writing(primary_key):
+            return self.backend.delete(key)
 
     def keys(self, version: int | None = None) -> list[str | int]:
-        """List this model's primary keys at the head or a pinned dataset version."""
+        """List this model's primary keys at the head or a pinned dataset version.
+
+        Hidden keys exist only inside the encrypted records, so listing them reads them all.
+        """
+        if self._hide:
+            return [getattr(record, self.schema.primary_key) for record in self._scan(version)]
         _check_version(version)
-        found = (self.schema.primary_key_of(key) for key in self.backend.keys(version=version))
+        keys = self.backend.keys(version=version)
+        _check_hiding(keys, False)
+        found = (self.schema.primary_key_of(key) for key in keys)
         return [primary_key for primary_key in found if primary_key is not None]
 
-    def query(self, *args: object, **kwargs: object) -> NoReturn:
-        """Reject filters, joins, and full-text queries before accessing storage."""
-        raise UnsupportedQuery('Field filters, joins, and full-text queries are unsupported')
+    def _scan(self, version: int | None) -> list[T]:
+        """Read all of this model's records, in primary-key index order."""
+        _check_version(version)
+
+        def match(key: str) -> bool:
+            _check_hiding([key], self._hide)
+            return self._hide or self.schema.primary_key_of(key) is not None
+
+        found = {}
+        for key, data in self.backend.records(version=version, match=match).items():
+            record = self._decode(key, data, foreign=self._hide)
+            if record is not None:
+                found[self.schema.key(getattr(record, self.schema.primary_key))] = record
+        return [found[key] for key in sorted(found)]
+
+    def query(self, where: Callable[[T], object] | None = None, /, *,
+              version: int | None = None, **fields: object) -> list[T]:
+        """Return the records whose fields equal ``fields`` and for which ``where`` is true.
+
+        ``store.query(channel='news')`` or ``store.query(lambda video: video.rating > 4)``.
+        There is no field index: every query reads all of this model's records.
+        """
+        if where is not None and not callable(where):
+            raise InvalidModel('query takes a function of one record, or field=value filters')
+        for name, value in fields.items():
+            self.schema.check_field(name, value)
+        return [record for record in self._scan(version)
+                if all(getattr(record, name) == value for name, value in fields.items())
+                and (where is None or where(record))]
 
 
 class ModelDatabase:
     """Several named schemas sharing one backend, plus batched writes.
 
-    ``key`` is required and applies to every model, as for ``ModelStore``.
+    ``key`` is required and applies to every model, as for ``ModelStore``; so does ``hide_keys``.
 
     Every schema needs a distinct ``name`` when more than one is registered, so
     each model owns the ``<name>:`` key prefix and cannot collide with another.
     """
 
     def __init__(self, backend: ModelBackend, schemas: Iterable[ModelSchema], *,
-                 key: bytes | None):
+                 key: bytes | None, hide_keys: bool = False):
         schemas = tuple(schemas)
         if not schemas or not all(isinstance(schema, ModelSchema) for schema in schemas):
             raise InvalidModel('At least one ModelSchema is required')
@@ -234,14 +350,17 @@ class ModelDatabase:
         if len({schema.model_type for schema in schemas}) != len(schemas):
             raise InvalidModel('Each model type may be registered once')
         self.backend = backend
-        self._stores = {schema.model_type: ModelStore(schema, backend, key=key)
+        self._stores = {schema.model_type: ModelStore(schema, backend, key=key,
+                                                      hide_keys=hide_keys)
                         for schema in schemas}
 
     @classmethod
     def open(cls, location: str | Path | Rendition | Dataset,
-             schemas: Iterable[ModelSchema], *, key: bytes | None) -> 'ModelDatabase':
+             schemas: Iterable[ModelSchema], *, key: bytes | None,
+             hide_keys: bool = False) -> 'ModelDatabase':
         """Open like ``ModelStore.open``; URL and rendition datasets are read-only."""
-        return cls(DatasetBackend(_open_dataset(location)), schemas, key=key)
+        return cls(DatasetBackend(_open_dataset(location)), schemas, key=key,
+                   hide_keys=hide_keys)
 
     @property
     def schemas(self) -> list[ModelSchema]:
@@ -257,6 +376,44 @@ class ModelDatabase:
     def session(self) -> 'ModelSession':
         """Stage writes for several models and publish them as one dataset version."""
         return ModelSession(self)
+
+    def rotate_key(self, new_key: bytes | None, *, hide_keys: bool | None = None) -> int | None:
+        """Re-encrypt every record under ``new_key`` as one new version, and switch to it.
+
+        Covers the whole dataset, including records of schemas not registered here. Hidden
+        primary keys need every schema registered, since only the records hold their keys.
+        ``hide_keys`` also turns hiding on or off. Returns the version, or None when empty.
+        Earlier versions keep the old key: see docs/models.md before relying on this
+        after a leak.
+        """
+        stores = list(self._stores.values())
+        secret, hidden = stores[0]._secret, stores[0]._hide
+        hide = hidden if hide_keys is None else hide_keys
+        _check_secret(new_key, hide)
+
+        def change(records: dict[str, bytes]) -> dict[str, bytes]:
+            _check_hiding(records, hidden)
+            result = {}
+            for key, data in records.items():
+                plain = _unseal(secret, key, data)
+                if hidden:
+                    owner = next((store for store in stores if store.schema.owns(plain)), None)
+                    if owner is None:
+                        raise InvalidModel('Register every schema in the dataset to rotate '
+                                           'the key of hidden primary keys')
+                    record = owner._decode(key, data)
+                    key = owner.schema.key(getattr(record, owner.schema.primary_key))
+                if hide:
+                    key = crypto.hide_key(new_key, key)
+                result[key] = plain if new_key is None else crypto.seal(new_key, key, plain)
+                if len(result[key]) > self.backend.max_value_size:
+                    raise CapacityExceeded('An encrypted record exceeds the payload byte limit')
+            return result
+
+        version = self.backend.rewrite(change)
+        for store in stores:
+            store._secret, store._hide = new_key, hide
+        return version
 
 
 class ModelSession:
@@ -274,6 +431,7 @@ class ModelSession:
         self._deletes: list[str] = []
         self._absent: list[str] = []
         self._present: list[str] = []
+        self._names: dict[str, str | int] = {}
         self._done = False
 
     def __enter__(self) -> 'ModelSession':
@@ -285,15 +443,19 @@ class ModelSession:
         else:
             self._done = True
 
-    def _stage(self, key: str) -> None:
+    def _stage(self, store: ModelStore, key: str, primary_key: str | int) -> None:
         if self._done:
             raise InvalidModel('Session is already closed')
         if key in self._puts or key in self._deletes:
-            raise InvalidModel(f'Key {key!r} is already staged in this session')
+            raise InvalidModel(f'Key {store.schema.key(primary_key)!r} is already staged '
+                               'in this session')
+        with store._writing(primary_key):  # refuses a dataset with the other key hiding
+            self._names[key] = primary_key
 
     def _put(self, record: object) -> str:
-        key, data = self.database.store(type(record))._encode(record)
-        self._stage(key)
+        store = self.database.store(type(record))
+        key, data = store._encode(record)
+        self._stage(store, key, getattr(record, store.schema.primary_key))
         self._puts[key] = data
         return key
 
@@ -307,8 +469,9 @@ class ModelSession:
         self._put(record)
 
     def delete(self, model_type: type, primary_key: str | int) -> None:
-        key = self.database.store(model_type)._key(primary_key)
-        self._stage(key)
+        store = self.database.store(model_type)
+        key = store._key(primary_key)
+        self._stage(store, key, primary_key)
         self._deletes.append(key)
         self._present.append(key)
 
@@ -318,6 +481,8 @@ class ModelSession:
             raise InvalidModel('Session is already closed')
         self._done = True
         if self._puts or self._deletes:
-            self.version = self.database.backend.apply(
-                self._puts, self._deletes, self._absent, self._present)
+            store = next(iter(self.database._stores.values()))
+            with store._naming(self._names):
+                self.version = self.database.backend.apply(
+                    self._puts, self._deletes, self._absent, self._present)
         return self.version

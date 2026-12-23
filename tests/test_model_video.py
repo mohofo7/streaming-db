@@ -90,8 +90,9 @@ def test_model_crud_and_cold_pinned_http_read(cover, tmp_path, mode):
         reopened.get(other.id, version=6)
 
     pinned = dataset.versions()[2]['path']
-    # Two short records fit in one leaf. The higher key occupies the last HLS segment.
-    slots = (0, 2, 17) if mode == 'embedded' else (17,)
+    # Two short records fit in one leaf. The first write took the last HLS segment, and the
+    # second record sits right before it.
+    slots = (0, 2, 16) if mode == 'embedded' else (16,)
     allowed = {'/catalog.json', f'/{pinned}/video.m3u8'}
     allowed.update(f'/{pinned}/seg-{slot:06d}.ts' for slot in slots)
     sidecar = f'/{pinned}/index.json'
@@ -114,7 +115,7 @@ def test_model_crud_and_cold_pinned_http_read(cover, tmp_path, mode):
     full_media = sum(part.stat().st_size for part in (folder / pinned).glob('*.ts'))
     assert 0 < transferred < full_media / 2
 
-    (folder / pinned / 'seg-000017.ts').unlink()
+    (folder / pinned / 'seg-000016.ts').unlink()
     with pytest.raises(CorruptMedia):
         reopened.get(original.id, version=3)
 

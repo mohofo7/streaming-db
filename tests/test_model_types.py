@@ -215,6 +215,21 @@ class MemoryBackend:
     def create(self, key, value):
         return self.apply({key: value}, (), (key,), ())
 
+    def update(self, key, value):
+        return self.apply({key: value}, (), (), (key,))
+
+    def delete(self, key):
+        return self.apply({}, (key,), (), (key,))
+
+    def records(self, version=None, match=None):
+        return {key: self.get(key, version) for key in self.keys(version)
+                if match is None or match(key)}
+
+    def rewrite(self, change):
+        before = self.records()
+        after = change(before)
+        return self.apply(after, before.keys() - after.keys(), (), ()) if before else None
+
 
 def test_database_sessions_publish_one_version_and_check_preconditions():
     backend = MemoryBackend()

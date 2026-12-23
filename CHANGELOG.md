@@ -4,6 +4,27 @@ All notable changes to this project are listed here. Versions follow
 [Semantic Versioning](https://semver.org/); before 1.0, a minor version may break the API
 or the on-video format.
 
+## [Unreleased]
+
+### Added
+
+- `ModelStore.query(where=None, *, version=None, **fields)` filters records by field equality, a
+  function of the record, or both. It reads every record of the model.
+- `hide_keys=True` on `ModelStore`, `ModelDatabase` and their `open` replaces primary keys and
+  schema names in the index with keyed tokens.
+- `ModelDatabase.rotate_key(new_key, hide_keys=None)` re-encrypts the dataset in one version.
+- CLI: `streaming-db model query` and `model rotate-key`, and `--hide-keys` on `model` commands.
+- `Dataset.records(version=None, match=None)` reads many records with one index lookup.
+
+### Changed
+
+- Dataset writes re-encode only the seconds of video that changed and copy the rest from the
+  previous snapshot ([docs/datasets.md](docs/datasets.md#io-cost)). Datasets now write index v3
+  for this. All existing videos stay readable, but older releases cannot read new snapshots.
+- `ModelStore.query` no longer raises `UnsupportedQuery`. Custom `ModelBackend` classes need
+  `records` for `query` and hidden keys, `rewrite` for `rotate_key`, and `keys` for encrypted
+  writes.
+
 ## [0.2.0] - unreleased
 
 Licensed under Apache-2.0. Not published to PyPI yet.
