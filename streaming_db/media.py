@@ -2,6 +2,7 @@ import functools
 import json
 import math
 import re
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
@@ -225,7 +226,8 @@ def probe(path: Path, cover: bool = True) -> dict:
         result = subprocess.run([
             'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
             '-select_streams', 'v:0', '-show_entries',
-            'stream=width,height,avg_frame_rate,duration:format=duration', '-of', 'json', str(path),
+            'stream=width,height,avg_frame_rate,duration,start_time:format=duration',
+            '-of', 'json', str(path),
         ], capture_output=True, check=True, timeout=20)
         obj = json.loads(result.stdout)
         stream = obj['streams'][0]
@@ -418,6 +420,10 @@ class ProfiledSource:
         self._windows.clear()
         self.inner.begin_read()
 
+    def next_record(self):
+        """A fresh request budget that keeps decoded windows, for scans over many records."""
+        self.inner.begin_read()
+
     def _decoded(self, window: int):
         if window not in self._windows:
             try:
@@ -454,8 +460,22 @@ class ProfiledSource:
 
 
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
-                 slots: int, crf: int = 18, profile: str = 'dct-v1'):
-    """Encode `slots` one-second windows; `packets` is keyed by index slot."""
+                 slots: int, crf: int = 18, profile: str = 'dct-v1',
+                 part: range | None = None):
+    """Encode `slots` one-second windows; `packets` is keyed by index slot.
+
+    `part` encodes only that run of windows, without audio, from the same cover frames a
+    full encode uses. Its timestamps start at zero; see `splice_media`.
+    """
+    seek, audio = [], ['-i', str(cover), '-map', '0:v:0', '-map', '1:a?']
+    if part is not None:  # decode from a second earlier, on the cover's own clock
+        seek = ['-ss', str(max(0, part.start - 1)), '-copyts', '-start_at_zero']
+        audio = ['-map', '0:v:0']
+    else:
+        part = range(slots)
+    # A fixed start keeps one frame grid for full and partial encodes, also when the cover's
+    # video starts after its audio: the first frame then fills the gap.
+    rate = f'fps={fps}:start_time={part.start}'
     codec = DCTCodec(profile)
     lanes = codec.lanes
     filler = bytes(CODEWORD_SIZE)  # all-zero RS codeword: decodes, then fails the header check
@@ -468,7 +488,7 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
     with tempfile.TemporaryFile() as decode_log, tempfile.TemporaryFile() as encode_log:
         decoder = subprocess.Popen([
             'ffmpeg', '-v', 'error', '-threads', '1', '-protocol_whitelist', 'file,pipe',
-            '-i', str(cover), '-an', '-vf', f'fps={fps}', '-t', str(slots),
+            *seek, '-i', str(cover), '-an', '-vf', rate, '-frames:v', str(fps * len(part)),
             '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-threads', '1', 'pipe:1',
         ], stdout=subprocess.PIPE, stderr=decode_log)
         encoder = None
@@ -476,19 +496,19 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
             encoder = subprocess.Popen([
                 'ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p',
                 '-s', f'{WIDTH}x{HEIGHT}', '-r', str(fps), '-i', 'pipe:0',
-                '-protocol_whitelist', 'file,pipe', '-i', str(cover),
-                '-map', '0:v:0', '-map', '1:a?', '-t', str(slots),
+                '-protocol_whitelist', 'file,pipe', *audio, '-t', str(len(part)),
                 '-c:v', 'libx264', '-preset', 'fast', '-crf', str(crf), '-threads', '2',
                 '-g', str(fps), '-keyint_min', str(fps), '-sc_threshold', '0',
                 '-c:a', 'aac', '-b:a', '128k', '-f', 'hls', '-hls_time', '1',
-                '-hls_playlist_type', 'vod', '-hls_flags', 'independent_segments',
+                '-hls_playlist_type', 'vod', '-start_number', str(part.start),
+                '-hls_flags', 'independent_segments',
                 '-hls_segment_filename', str(folder / 'seg-%06d.ts'), str(folder / 'video.m3u8'),
             ], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=encode_log)
-            for frame_no in range(fps * slots):
+            for frame_no in range(fps * len(part)):
                 raw = decoder.stdout.read(frame_size)
                 if len(raw) != frame_size:
                     raise MediaError('Cover ended before its declared duration')
-                slot = frame_no // fps
+                slot = part.start + frame_no // fps
                 if slot in codewords:
                     luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT)
                     window = codewords[slot]
@@ -512,3 +532,106 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
                 encoder.wait()
                 if not encoder.stdin.closed:
                     encoder.stdin.close()
+
+
+class SpliceUnsupported(MediaError):
+    """New segments cannot stand in for the old ones; encode the whole video instead."""
+
+
+def splice_media(cover: Path, previous: Path, folder: Path, packets: dict[int, Packet],
+                 fps: int, slots: int, windows: list[int], profile: str):
+    """Copy the snapshot in `previous`, re-encoding only `windows` (sorted, one second each).
+
+    New segments keep the old ones' timestamps and audio packets, so the playlist and
+    every other segment are reused byte for byte.
+    """
+    names = [f'seg-{window:06d}.ts' for window in range(slots)]
+    try:
+        for name in ['video.m3u8', *names]:
+            shutil.copyfile(previous / name, folder / name)
+    except OSError as exc:
+        raise SpliceUnsupported('Previous snapshot is incomplete') from exc
+    runs = []
+    for window in windows:
+        if runs and runs[-1].stop == window:
+            runs[-1] = range(runs[-1].start, window + 1)
+        else:
+            runs.append(range(window, window + 1))
+    for run in runs:
+        with tempfile.TemporaryDirectory(prefix='.run-', dir=folder.parent) as scratch:
+            encode_media(cover, Path(scratch), packets, fps, slots, profile=profile, part=run)
+            shift = None
+            for window in run:
+                target, fresh = folder / names[window], Path(scratch) / names[window]
+                old = target.read_bytes()
+                if _parameter_sets(fresh.read_bytes()) != _parameter_sets(old):
+                    raise SpliceUnsupported('Encoder settings changed since the last snapshot')
+                if shift is None:
+                    shift = _video_start(target) - _video_start(fresh)
+                mixed = Path(scratch) / 'mixed.ts'
+                try:
+                    subprocess.run([
+                        'ffmpeg', '-v', 'error', '-y', '-protocol_whitelist', 'file,pipe',
+                        '-copyts', '-itsoffset', f'{shift:.6f}', '-i', str(fresh),
+                        '-i', str(target), '-map', '0:v:0', '-map', '1:a?', '-c', 'copy',
+                        '-muxdelay', '0', '-muxpreload', '0', '-mpegts_copyts', '1',
+                        '-f', 'mpegts', str(mixed),
+                    ], capture_output=True, check=True, timeout=60)
+                except (OSError, subprocess.SubprocessError) as exc:
+                    raise MediaError('FFmpeg remux failed') from exc
+                target.write_bytes(_align_counters(mixed.read_bytes(), old))
+
+
+def _video_start(path: Path) -> float:
+    try:
+        return float(probe(path)['streams'][0]['start_time'])
+    except (KeyError, ValueError) as exc:
+        raise MediaError('Segment has no video start time') from exc
+
+
+def _parameter_sets(segment: bytes) -> list[bytes]:
+    """The H.264 SPS and PPS at the start of a segment."""
+    found = re.findall(rb'\x00\x00\x01([\x67\x68].*?)(?=\x00\x00\x01)', segment[:4096], re.S)
+    return [unit.rstrip(b'\0') for unit in found[:2]]  # start codes vary in length
+
+
+TS_PACKET = 188
+
+
+def _align_counters(segment: bytes, old: bytes) -> bytes:
+    """Give `segment` the first and last MPEG-TS continuity counters of `old`, per stream.
+
+    Players and FFmpeg report a counter jump between segments as a corrupt packet. Packets
+    are split in two (or whole tables repeated) until each stream's count matches.
+    """
+    def pid(packet):
+        return (packet[1] & 0x1f) << 8 | packet[2]
+
+    def split(raw):
+        found = [raw[i:i + TS_PACKET] for i in range(0, len(raw), TS_PACKET)]
+        if any(len(packet) != TS_PACKET or packet[0] != 0x47 for packet in found):
+            raise MediaError('Invalid MPEG-TS segment')
+        return found
+
+    first, count = {}, {}
+    for packet in split(old):
+        first.setdefault(pid(packet), packet[3] & 15)
+        count[pid(packet)] = count.get(pid(packet), 0) + (packet[3] >> 4 & 1)
+    packets = split(segment)
+    for packet in packets:
+        count[pid(packet)] = count.get(pid(packet), 0) - (packet[3] >> 4 & 1)
+    counter, output = dict(first), bytearray()
+    for packet in packets:
+        key, parts = pid(packet), [packet]
+        if count[key] % 16 and packet[3] >> 4 & 3 == 1:  # payload only
+            if not packet[1] & 0x40:  # the middle of a frame: two halves, padded
+                parts = [packet[:3] + bytes([packet[3] | 0x20, 91, 0]) + b'\xff' * 90 + half
+                         for half in (packet[4:96], packet[96:])]
+            elif packet[4:7] != b'\0\0\1':  # a one-packet table, not a frame start
+                parts = [packet, packet]
+            count[key] -= len(parts) - 1
+        for part in parts:
+            value = counter.get(key, 0)
+            output += part[:3] + bytes([part[3] & 0xf0 | value]) + part[4:]
+            counter[key] = (value + (part[3] >> 4 & 1)) % 16
+    return bytes(output)

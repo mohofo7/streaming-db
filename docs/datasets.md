@@ -3,7 +3,8 @@
 A dataset is a catalog over immutable `streaming-db` snapshots. `Dataset.create(path, cover,
 records, mode)` copies the original unmarked cover and writes the initial version. Later
 `apply`, `create_record`, `update`, and `delete` operations publish new snapshot directories;
-they never edit a published snapshot or cover. `rollback(version)` appends a catalog version
+they never edit a published snapshot or cover. A new snapshot copies the segments of the
+previous one that did not change. `rollback(version)` appends a catalog version
 that points to the selected earlier snapshot without re-encoding it.
 
 ```text
@@ -66,8 +67,9 @@ leaves a stale lock, inspect it and remove it manually only after confirming its
 longer active.
 
 While holding the lock, a writer reloads the catalog, checks `expected_head` when supplied,
-verifies the copied cover hash, and reads the current records. Non-empty results are encoded
-into a new directory and every record is read back and compared before publication. The new
+verifies the copied cover hash, and reads the current index. Non-empty results are encoded
+into a new directory, and every record in a re-encoded second is read back and compared before
+publication. The new
 canonical catalog is written to a unique temporary file, flushed and `fsync`ed, atomically
 replaced, then the dataset directory is `fsync`ed. Until replacement, readers continue to see
 the old head. Failed pre-publication writes do not advance the catalog; any snapshot directory
@@ -80,6 +82,25 @@ does not delete or collect them.
 ## I/O cost
 
 Opening a dataset reads its catalog once; a `get` then performs one indexed snapshot lookup.
-A write reads all current records, fully re-encodes the resulting mapping, and fully reads it
-back for verification. This deliberate full-snapshot cost is why multiple changes should be
-batched into one `apply` call rather than issued as separate CRUD operations.
+
+A write re-encodes only the seconds of video that differ: the index, the changed or deleted
+records, and records that share those seconds. The other segments are copied byte for byte
+from the previous snapshot, and the original audio is kept throughout. Copied segments are not
+read back again. The whole video is encoded, and every record read and verified, when:
+
+- the dataset is empty, or its latest snapshot was written by an older release (once);
+- more than half of the seconds differ;
+- a new record does not fit in one free run of seconds, which also repacks the records;
+- the installed FFmpeg or x264 produces different H.264 stream parameters than before.
+
+Adding one 150-byte record to a dataset of 20 took 6.7 to 6.8 s on a 60 s, 24 fps cover, against
+32.7 to 32.8 s when every write encoded the whole video. On a 240 s cover it took 6.9 to 7.4 s: the
+cost follows the number of changed seconds and index pages, not the length of the video. (Synthetic
+`testsrc2` cover with audio, two writes each, 4 CPU cores.)
+
+The index is rewritten on every write, so batching changes into one `apply` call or one session
+is still much cheaper than separate CRUD operations.
+
+Datasets use [index v3](index-v2.md#index-v3) for this. Releases that only know v1 and v2 cannot
+read snapshots written by this one, and report an unsupported version. This release reads all
+three.

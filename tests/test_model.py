@@ -171,13 +171,12 @@ def test_get_with_keyword_filters_raises_unsupported_query(store, backend):
     assert backend.calls == [("create", "u1", backend.records["u1"])]
 
 
-def test_query_always_raises_unsupported_query(store, backend):
-    with pytest.raises(UnsupportedQuery):
-        store.query()
-    with pytest.raises(UnsupportedQuery):
-        store.query("u1", active=True)
-    with pytest.raises(UnsupportedQuery):
-        store.query("id == u1")
+def test_query_rejects_bad_filters_before_storage(store, backend):
+    for bad in (lambda: store.query("id == u1"), lambda: store.query(nope=1),
+                lambda: store.query(age="36"), lambda: store.query(active=1),
+                lambda: store.query(version=0)):
+        with pytest.raises(InvalidModel):
+            bad()
     assert backend.calls == []
 
 

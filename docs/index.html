@@ -216,7 +216,7 @@ ds.get(<span class="s">"user:1"</span>, version=<span class="o">1</span>)       
 ds.rollback(<span class="o">1</span>)                     <span class="c"># appends v3 pointing at v1's snapshot, no re-encode</span>
 ds.get(<span class="s">"user:1"</span>)                   <span class="c"># b'v1'
 
-# Batch changes: every write re-encodes the whole snapshot and reads it back</span>
+# Batch changes: every write re-encodes the index and the seconds that changed</span>
 ds.apply(puts={<span class="s">"user:2"</span>: <span class="s">b"..."</span>}, deletes=[<span class="s">"user:1"</span>])</code></pre>
       <p class="note">Single local writer with an exclusive lock file and atomic catalog publication. Readers can also
         open a dataset over HTTP (read-only). Details in <a href="https://github.com/mohofo7/streaming-db/blob/main/docs/datasets.md">docs/datasets.md</a>.</p>
@@ -354,7 +354,7 @@ python scripts/benchmark.py --cover cover.mp4 \
         <li>Follow the terms of service of every platform you upload to or read from (YouTube, Mux, a PeerTube instance, or any other). Some platforms do not allow uploads whose purpose is to carry data. Check before you upload.</li>
         <li>Read only through documented APIs and the stream URLs a platform gives you. Do not scrape, use undocumented endpoints, or get around access controls or DRM.</li>
         <li>Do not use it to hide content from moderation, to evade a platform&#39;s rules, or to carry anything unlawful.</li>
-        <li>Hiding is not encryption, so the ORM encrypts. Give it a key and each record is sealed with AES-256-GCM before it goes into the video; without that key it reads as noise. Primary keys, record sizes and the record count stay visible. Records written with <code>key=None</code>, and the raw key/value layer, are readable by anyone who knows the format.</li>
+        <li>Hiding is not encryption, so the ORM encrypts. Give it a key and each record is sealed with AES-256-GCM before it goes into the video; without that key it reads as noise. Record sizes and the record count stay visible, and so do primary keys unless you pass <code>hide_keys=True</code>. Records written with <code>key=None</code>, and the raw key/value layer, are readable by anyone who knows the format.</li>
     </ul>
     <p class="note">You are responsible for how you use it. It is provided as is, without any warranty.</p></div>
   </div>
@@ -370,16 +370,17 @@ python scripts/benchmark.py --cover cover.mp4 \
         <li>Bounded random access: only the needed segments are fetched</li>
         <li>Survives H.264 CRF 18–28, up to three re-encodes, 30 fps CFR, closed-GOP HEVC</li>
         <li>Typed Python ORM: dataclass models, batched sessions, pinned versions</li>
-        <li>Records encrypted with AES-256-GCM: no key, no data</li>
+        <li>Field filters with <code>query</code>, which reads every record of the model</li>
+        <li>Records encrypted with AES-256-GCM, with key rotation and optional hidden primary keys</li>
         <li>Immutable, versioned datasets with pinned reads and rollback</li>
         <li>Keys 1–32 bytes, values 0–4096 bytes, covers 1–600 seconds</li>
       </ul></div>
       <div class="card"><h3 class="bad">Not yet</h3><ul>
         <li>YouTube survival test pending; real Mux run not done yet</li>
         <li>Rescaling and cropping break recovery</li>
-        <li>Primary-key lookups only, and not a production database</li>
+        <li>No field indexes, joins or full-text search, and not a production database</li>
         <li>Invisibility is unproven: no human viewing study has been run</li>
-        <li>Primary keys and record sizes are not encrypted</li>
+        <li>Record sizes and the record count are not hidden</li>
       </ul></div>
     </div>
   </div>

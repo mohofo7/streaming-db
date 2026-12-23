@@ -116,3 +116,20 @@ not more bits per window.
 
 End-to-end HLS tests cover 10 records (height 2) and 33 records (height 3). Larger trees are
 covered by builder and fake-source traversal tests, not by encoded video.
+
+## Index v3
+
+`Dataset` writes index v3, which lets a new snapshot reuse the video of unchanged records. Pages,
+bootstraps, sidecars, limits and capacity are those of v2, with `3` as the bootstrap profile and
+sidecar version. `streaming_db.store.encode` still writes v2. Two rules differ:
+
+- **Data packets name their record, not their snapshot.** The packet's 16-byte snapshot field holds
+  the first half of the value's SHA-256, and the 16-byte index field of `DATA_HEADER` the second
+  half. v2 stores the snapshot ID and root digest there, which changes every packet on every write.
+  The key identifier, fragment sequence, count and full value digest are checked as in v2. Index
+  packets still carry the snapshot ID, so a sidecar that belongs to another video is detected from
+  the bootstrap.
+- **Records can sit in any order.** v2 requires data slots to follow key order. v3 only forbids
+  overlaps and starts inside the index prefix. A full encode packs the records at the end of the
+  video and leaves one free run after the index. A later write keeps unchanged records in place,
+  puts new ones in the last free run that fits, and blanks the seconds of deleted ones.
