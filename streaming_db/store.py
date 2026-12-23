@@ -29,27 +29,29 @@ from .media import (
 )
 from .mp4 import MP4Source
 from .packet import IntegrityError, UnsupportedVersion
+from .signature import SignedOrigin
 from .segmented import DASHSource, HLSPlaylistSource
 
 
 def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
            mode: str = 'hybrid', profile: str | None = None, renditions=None,
            robust: bool = False, moments: dict[str, float] | None = None,
-           origin: str | None = None) -> Path:
+           origin: str | SignedOrigin | None = None) -> Path:
     """Embed `records`. `renditions` are stream heights (e.g. 360, 480, 720) that must stay
     readable; without `profile` they pick it (below 720 selects dct-rend-v1). Default dct-v1.
     `robust` rehearses a platform's 720p re-encode and softens and marks harder the
     seconds that lose data (visible there, slower to write); MediaError if that cannot help.
     `moments` maps keys to seconds: such a record is readable once playback reaches it.
     `origin` is a short text marked into every frame, readable by anyone and from any clip
-    (`read_origin`); it costs picture quality."""
+    (`read_origin`); it costs picture quality. A `SignedOrigin` also signs it (docs/signing.md)."""
     return _encode(cover, records, output, mode, profile, renditions, robust=robust,
                    version=4 if moments else 2, moments=moments, origin=origin)[0]
 
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
             mode: str = 'hybrid', profile: str | None = None, renditions=None,
-            version: int = 2, robust: bool = False, moments=None, origin: str | None = None):
+            version: int = 2, robust: bool = False, moments=None,
+            origin: str | SignedOrigin | None = None):
     profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():

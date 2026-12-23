@@ -150,6 +150,9 @@ access (Mux, PeerTube).
   keep 1280×720. A short public text written with `origin='...'` does survive cutting and
   downscaling, but not cropping
   ([docs/clips.md](https://github.com/mohofo7/streaming-db/blob/main/docs/clips.md)).
+- A signed origin shows that the text and a coarse picture came from the key's owner. It is not
+  proof that a video is genuine: we forged captions, faces and whole scenes that still passed
+  ([docs/signing.md](https://github.com/mohofo7/streaming-db/blob/main/docs/signing.md)).
 - A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
   with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
   ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).

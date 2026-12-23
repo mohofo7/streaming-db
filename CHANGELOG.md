@@ -8,6 +8,12 @@ or the on-video format.
 
 ### Added
 
+- Signed origins: `encode(..., origin=SignedOrigin(text, key))` and `streaming-db encode
+  --signing-key-file` sign the origin text, the time and a coarse picture into every two
+  seconds. `check_signature(video, public_key)` and `streaming-db origin FILE --public-key KEY`
+  check a video or a clip of it. This stops a signature being copied onto another video as it
+  is, but not a skilled forger; read [docs/signing.md](docs/signing.md) before relying on it.
+  `streaming-db signing-key PATH` makes a key. Datasets cannot sign yet.
 - Clips that say where they came from: `encode(..., origin='title and URL')`,
   `Dataset.create(origin=...)` and `streaming-db encode --origin` mark a short public text into
   every frame. `read_origin(video)` and `streaming-db origin FILE` read it back from any piece

@@ -10,6 +10,13 @@ from pathlib import Path
 from .codec import PROFILES, profile_for
 from .index import MAX_SLOTS, MODES
 from .origin import read_origin
+from .signature import (
+    SignedOrigin,
+    check_signature,
+    generate_signing_key,
+    parse_key,
+    public_key,
+)
 from .store import VideoStore, encode
 
 
@@ -69,12 +76,33 @@ def _model_key(args) -> bytes | None:
     return parse_key(os.environ[KEY_ENV])
 
 
-def _keygen(path: str) -> None:
-    from .crypto import generate_key
-
-    # 0600 and never overwritten: a lost or clobbered key makes every record unreadable.
+def _write_key(path: str, key: bytes) -> None:
+    # 0600 and never overwritten: a lost or clobbered key cannot be made again.
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as output:
-        output.write(base64.b64encode(generate_key()).decode() + '\n')
+        output.write(base64.b64encode(key).decode() + '\n')
+
+
+def _clock(seconds: float) -> str:
+    return f'{int(seconds // 60)}:{seconds % 60:04.1f}'
+
+
+def _check(video: str, key: str) -> int:
+    """Print what the signature fits; 0 only when that is the whole file."""
+    result = check_signature(video, parse_key(key))
+    for part in result.matched:
+        length = part.end - part.start
+        print(f'{_clock(part.start)}-{_clock(part.end)} signature fits: '
+              f'{_clock(part.original)}-{_clock(part.original + length)} of "{part.text}"')
+    for at in result.changed:
+        print(f'{_clock(at)} signed by this key, but for a different picture')
+    if result.other_key:
+        print('Some of this video is signed with another key')
+    if not result.unbroken:
+        print('Not one unbroken signed piece: the signature says nothing about the rest')
+    if result.matched:
+        print('Only the text, the time and the coarse picture are signed. Small details, colours '
+              'and sound can still be faked: compare with the original')
+    return 0 if result.unbroken else 1
 
 
 def _model_command(args) -> int:
@@ -149,8 +177,12 @@ def main(argv=None) -> int:
     writer.add_argument('--origin', metavar='TEXT',
                         help='Public text marked into every frame, e.g. a title and URL, so '
                              'that any clip still says where it came from')
+    writer.add_argument('--signing-key-file',
+                        help='Key file from signing-key; signs the --origin text into the video')
     origin = sub.add_parser('origin', help='Print the origin text of a video or a clip of it')
     origin.add_argument('video', help='Local video file, in any format FFmpeg reads')
+    origin.add_argument('--public-key', metavar='BASE64',
+                        help='Also check the signature against the creator\'s public key')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -168,6 +200,9 @@ def main(argv=None) -> int:
             reader.add_argument('--records', required=True, help='Expected key/base64-value pairs')
     keygen = sub.add_parser('keygen', help='Write a new AES-256 key (base64) to a new file')
     keygen.add_argument('path', help='New file, created with mode 0600; never overwritten')
+    signing = sub.add_parser('signing-key', help='Write a new private signing key to a new file '
+                                                  'and print its public key')
+    signing.add_argument('path', help='New file, created with mode 0600; never overwritten')
     model = sub.add_parser('model', help='Typed records through a ModelSchema (docs/models.md)')
     model_sub = model.add_subparsers(dest='model_command', required=True)
     for command in ('get', 'put', 'list', 'query', 'rotate-key'):
@@ -202,18 +237,32 @@ def main(argv=None) -> int:
         if args.command == 'model':
             return _model_command(args)
         if args.command == 'keygen':
-            _keygen(args.path)
+            from .crypto import generate_key
+
+            _write_key(args.path, generate_key())
             print(json.dumps({'key_file': args.path}))
             return 0
         if args.command == 'origin':
+            if args.public_key:
+                return _check(args.video, args.public_key)
             print(read_origin(args.video))
+            return 0
+        if args.command == 'signing-key':
+            key = generate_signing_key()
+            _write_key(args.path, key)
+            print(json.dumps({'signing_key_file': args.path,
+                              'public_key': base64.b64encode(public_key(key)).decode()}))
             return 0
         if args.command == 'encode':
             renditions = ([int(h) for h in args.renditions.split(',')]
                           if args.renditions else None)
             profile = profile_for(args.profile, renditions)
+            origin = args.origin
+            if args.signing_key_file:
+                origin = SignedOrigin(origin, parse_key(
+                    Path(args.signing_key_file).read_text(encoding='ascii')))
             manifest = encode(args.cover, load_records(args.records), args.output,
-                              args.index_mode, profile, robust=args.robust, origin=args.origin)
+                              args.index_mode, profile, robust=args.robust, origin=origin)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode,
                               'profile': profile}))
             return 0

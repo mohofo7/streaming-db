@@ -17,6 +17,7 @@ from .index import (
 from .media import _BoundedSource, cover_profile
 from .origin import origin_codeword
 from .packet import IntegrityError
+from .signature import SignedOrigin
 from .store import ExpectedIdentityMismatch, VideoStore, _encode, _update
 
 MAX_CATALOG_BYTES = 1024 * 1024
@@ -293,6 +294,8 @@ class Dataset:
         if mode not in MODES:
             raise ValueError('Unknown index mode')
         profile = profile_for(profile, renditions)
+        if isinstance(origin, SignedOrigin):
+            raise ValueError('A dataset cannot sign its origin yet; use encode')
         if origin is not None:
             origin_codeword(origin)
         folder.mkdir()

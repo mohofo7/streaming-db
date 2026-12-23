@@ -23,7 +23,8 @@ local file in any format FFmpeg reads and raises `NoOrigin` when it finds no mar
 - The text is printable, at most 195 UTF-8 bytes. It is the same for the whole video, so it does
   not say which second a clip starts at.
 - **Anyone can read it**, also when the records are encrypted.
-- **It proves nothing.** It is not signed, so anyone can write any origin into their own video.
+- **It proves nothing.** Anyone can write any origin into their own video. A
+  [signed origin](signing.md) is harder to fake.
 
 ## How it works
 

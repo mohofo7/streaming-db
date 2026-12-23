@@ -2,6 +2,7 @@ import functools
 import itertools
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -22,6 +23,7 @@ from .index import MAX_WINDOWS
 from .origin import CODEC as ORIGIN_CODEC
 from .origin import origin_codeword
 from .packet import CODEWORD_SIZE, IntegrityError, Packet, encode_packet
+from .signature import SPAN, SignedOrigin
 
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
 MAX_MANIFEST_BYTES = 128 * 1024
@@ -474,15 +476,17 @@ class ProfiledSource:
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
                  slots: int, crf: int = 18, profile: str = 'dct-v1',
                  part: range | None = None, blurs: dict[int, float] | None = None,
-                 rate_cap: tuple[str, ...] = (), origin: str | None = None):
+                 rate_cap: tuple[str, ...] = (), origin: str | SignedOrigin | None = None):
     """Encode `slots` one-second windows; `packets` is keyed by index slot.
 
     `part` encodes only that run of windows, without audio, from the same cover frames a
     full encode uses. Its timestamps start at zero; see `splice_media`.
     `blurs` softens some windows by that sigma and marks them with ROBUST_STRENGTH.
-    `origin` is a short text marked into every frame; see origin.py.
+    `origin` is a short text marked into every frame; see origin.py and signature.py.
     """
-    origin_mark = None if origin is None else origin_codeword(origin)
+    signed = isinstance(origin, SignedOrigin)
+    origin_mark = None if origin is None or signed else origin_codeword(origin)
+    video = os.urandom(8)
     requested = part
     seek, audio = [], ['-i', str(cover), '-map', '0:v:0', '-map', '1:a?']
     if part is not None:  # decode from a second earlier, on the cover's own clock
@@ -521,25 +525,30 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
                 '-hls_flags', 'independent_segments',
                 '-hls_segment_filename', str(folder / 'seg-%06d.ts'), str(folder / 'video.m3u8'),
             ], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=encode_log)
-            for frame_no in range(fps * len(part)):
-                raw = decoder.stdout.read(frame_size)
-                if len(raw) != frame_size:
-                    raise MediaError('Cover ended before its declared duration')
-                slot = part.start + frame_no // fps
-                blur = (blurs or {}).get(slot)
-                if blur:
-                    raw = _soften(raw, blur)
-                if slot in codewords or origin_mark:
-                    luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT).reshape(
-                        HEIGHT, WIDTH)
+            # A signature covers whole spans, so the frames of a span are read before marking.
+            span = SPAN if signed else 1
+            for start in range(part.start, part.stop, span):
+                frames = []
+                for slot in range(start, min(start + span, part.stop)):
+                    blur = (blurs or {}).get(slot)
+                    for _ in range(fps):
+                        raw = decoder.stdout.read(frame_size)
+                        if len(raw) != frame_size:
+                            raise MediaError('Cover ended before its declared duration')
+                        raw = _soften(raw, blur) if blur else raw
+                        frames.append((slot, raw, np.frombuffer(
+                            raw, dtype=np.uint8, count=WIDTH * HEIGHT).reshape(HEIGHT, WIDTH)))
+                if signed:  # a last lone second stays unsigned
+                    origin_mark = origin.codeword(video, start // span, slots // span, [
+                        luma for _, _, luma in frames]) if len(frames) == span * fps else None
+                for slot, raw, luma in frames:
                     if origin_mark:  # before the records, so that they keep their full margin
                         luma = ORIGIN_CODEC.embed(luma, origin_mark)
                     if slot in codewords:
                         window = codewords[slot]
-                        luma = codec.embed(luma, window[0] if lanes == 1 else window,
-                                           ROBUST_STRENGTH if blur else None)
-                    raw = luma.tobytes() + raw[WIDTH * HEIGHT:]
-                encoder.stdin.write(raw)
+                        strength = ROBUST_STRENGTH if (blurs or {}).get(slot) else None
+                        luma = codec.embed(luma, window[0] if lanes == 1 else window, strength)
+                    encoder.stdin.write(luma.tobytes() + raw[WIDTH * HEIGHT:])
             encoder.stdin.close()
             if encoder.wait(timeout=60) != 0 or decoder.wait(timeout=30) != 0:
                 raise MediaError('FFmpeg encoding failed')
@@ -614,7 +623,7 @@ def starved_windows(manifest: Path, packets: dict[int, Packet], fps: int, slots:
 
 
 def encode_robust(cover: Path, folder: Path, packets: dict[int, Packet], fps: int, slots: int,
-                  profile: str = 'dct-v1', origin: str | None = None):
+                  profile: str = 'dct-v1', origin: str | SignedOrigin | None = None):
     """encode_media, then soften only the windows a rehearsed platform re-encode loses."""
     levels = {}
     while True:
