@@ -1,14 +1,12 @@
 // Reads one record out of the playing data video, in the browser, using the sidecar index (hybrid snapshot).
-import { scores, lumaFromRGBA, packBits, rsDecode, parsePacket, hex, CODEWORD } from './decoder.js';
+import { Codec, lumaFromRGBA, packBits, rsDecode, parsePacket, hex, CODEWORD } from './vendor/streaming-db.js';
 
+const codec = new Codec('dct-v1');
 const FRAMES_PER_SLOT = 3; // measured: one frame already decodes with 0 byte errors in Chromium; 3 adds margin
 
 export async function loadSnapshot(base = 'media/') {
-  const [index, indices] = await Promise.all([
-    fetch(base + 'index.json').then((r) => r.json()),
-    fetch(base + 'indices.json').then((r) => r.json()),
-  ]);
-  return { index, indices: Int32Array.from(indices) };
+  const index = await fetch(base + 'index.json').then((r) => r.json());
+  return { index, indices: codec.positions };
 }
 
 const seek = (video, t) => new Promise((resolve) => {
@@ -34,8 +32,8 @@ export async function readRecord({ video, canvas, snapshot, key, fps = 24, onSte
     for (let k = 0; k < FRAMES_PER_SLOT; k++) {
       await seek(video, slot + (k * Math.floor(fps / FRAMES_PER_SLOT) + 0.5) / fps);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const s = scores(lumaFromRGBA(ctx.getImageData(0, 0, canvas.width, canvas.height).data), snapshot.indices);
-      for (let j = 0; j < s.length; j++) total[j] += s[j] / FRAMES_PER_SLOT;
+      const { mean } = codec.scores(lumaFromRGBA(ctx.getImageData(0, 0, canvas.width, canvas.height).data));
+      for (let j = 0; j < mean.length; j++) total[j] += mean[j] / FRAMES_PER_SLOT;
       frames++;
       onStep('frame', { slot, frame: k, time: video.currentTime });
     }
@@ -46,7 +44,7 @@ export async function readRecord({ video, canvas, snapshot, key, fps = 24, onSte
     const packet = parsePacket(data);
     const dv = new DataView(packet.payload.buffer, packet.payload.byteOffset);
     const header = {
-      kind: packet.kind, snapshot: hex(packet.snapshot),
+      kind: packet.kind, snapshot: packet.snapshot,
       indexId: hex(packet.payload.slice(0, 16)), keyId: hex(packet.payload.slice(16, 24)),
       sequence: dv.getUint16(24), count: dv.getUint16(26),
     };

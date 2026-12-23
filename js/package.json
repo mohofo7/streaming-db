@@ -1,0 +1,10 @@
+{
+  "name": "streaming-db",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Read typed records out of the pixels of a playing video, in the browser",
+  "type": "module",
+  "exports": "./streaming-db.js",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/mohofo7/streaming-db.git", "directory": "js" }
+}

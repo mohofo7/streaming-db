@@ -8,6 +8,9 @@ or the on-video format.
 
 ### Added
 
+- Browser library, `js/streaming-db.js`: reads typed records out of a `<video>` element, by primary
+  key or as the video plays. It reads index v2 to v4, every codec profile, encrypted records and
+  hidden primary keys. See [js/README.md](js/README.md). It is not on npm.
 - YouTube survival results (`docs/youtube-results.md`): all 5 test videos that YouTube Studio
   returned at 720p decoded exactly with `dct-v1`. A sixth came back at 360p only and is untested.
 - Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.

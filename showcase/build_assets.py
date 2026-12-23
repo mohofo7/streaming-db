@@ -2,7 +2,7 @@
 
     python showcase/build_assets.py
 
-Writes showcase/public/media/: original.mp4, data.mp4, index.json, indices.json,
+Writes showcase/public/media/: original.mp4, data.mp4, index.json,
 delta.png and stats.json. Every number the page shows comes from stats.json.
 """
 import base64
@@ -105,7 +105,6 @@ def main():
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '1280x720',
                         '-i', '-', str(OUT / 'delta.png')], input=img.tobytes(), check=True)
 
-        (OUT / 'indices.json').write_text(json.dumps(codec.indices.tolist()))
         with range_server(OUT) as base:
             for key, value in RECORDS.items():
                 reader = VideoStore(f'{base}/data.mp4', mode='embedded')
