@@ -134,6 +134,9 @@ class _PacketSource:
     def begin_read(self):
         pass
 
+    def allow_windows(self, count):
+        pass
+
 
 def _records(count=10):
     return {f'k{index:02}': bytes([index]) for index in range(count)}

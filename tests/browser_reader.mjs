@@ -51,11 +51,12 @@ async function play(video) {
     onFrame();
     await new Promise((resolve) => setTimeout(resolve, 1));
   }
+  await new Promise((resolve) => setTimeout(resolve, 500)); // the last seconds decode on after they were shown
   video.pause();
 }
 const caught = async (task) => { try { await task(); return 'no error'; } catch (e) { return e.code ?? String(e); } };
 
 const run = new Function('lib', 'video', 'play', 'caught', `return (async () => { ${job.script} })()`);
 const result = await run(lib, new Video(), play, caught);
-console.log(JSON.stringify(result, (_, v) => (typeof v === 'bigint' ? `${v}n` : v instanceof Uint8Array ? [...v] : v)));
-process.exit(0);
+const text = JSON.stringify(result, (_, v) => (typeof v === 'bigint' ? `${v}n` : v instanceof Uint8Array ? [...v] : v));
+process.stdout.write(text, () => process.exit(0)); // a pipe takes long results in pieces

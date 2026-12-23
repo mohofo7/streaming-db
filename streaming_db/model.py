@@ -43,6 +43,7 @@ class ModelBackend(Protocol):
     ``keys`` is needed for ``ModelStore.keys`` and encrypted writes, ``apply`` for sessions,
     ``records`` for ``query`` and hidden primary keys, and ``rewrite`` for ``rotate_key``,
     whose ``change`` returns one record per record it was given, in the same order.
+    ``free_bytes`` is needed for ``fits``: the longest value a key could hold in the next version.
     Schemas with a ``moment`` need ``moments`` and pass ``moments`` to ``apply``. Schemas with
     ``indexes`` pass ``tokens`` to ``apply`` and ``rewrite``, and ``where`` to ``records``.
     """
@@ -72,6 +73,9 @@ class ModelBackend(Protocol):
     def moments(self, version: int | None = None) -> dict[str, float]: ...
 
     def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None: ...
+
+    def free_bytes(self, key: str, moments: dict[str, float | None] = {},
+                   tokens: dict[str, bytes] = {}) -> int: ...
 
 
 @contextmanager
@@ -139,6 +143,11 @@ class DatasetBackend:
 
     def check_writable(self) -> None:
         self.dataset.check_writable()
+
+    def free_bytes(self, key: str, moments: dict[str, float | None] = {},
+                   tokens: dict[str, bytes] = {}) -> int:
+        with _dataset_errors(key):
+            return self.dataset.free_bytes(key, moments, tokens)
 
     def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]],
                 tokens: dict[str, bytes] = {}) -> int | None:
@@ -293,6 +302,18 @@ class ModelStore(Generic[T]):
         if self._secret is not None:
             data = crypto.seal(self._secret, key, data)
         return key, data
+
+    def fits(self, record: T) -> bool:
+        """Whether the video has room for this record, next to what it already holds.
+
+        Reads only the index. A write that does not fit raises ``CapacityExceeded``, which
+        says how many seconds of video the records need.
+        """
+        try:
+            key, data = self._encode(record)
+        except CapacityExceeded:
+            return False
+        return len(data) <= self.backend.free_bytes(key, **self._index_data(key, data, record))
 
     def _index_data(self, key: str, data: bytes, record: T) -> dict[str, dict]:
         """What the index holds besides the key, as arguments for the backend's ``apply``."""

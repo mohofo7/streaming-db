@@ -92,12 +92,17 @@ class _BoundedSource:
         if not self.remote:
             self.manifest = str(Path(self.manifest).resolve())
         self.stats = ReadStats()
-        self._request_base = 0
+        self._request_base, self._allowance = 0, 64
         self._ranged = {}
         self.codec = DCTCodec()
 
     def begin_read(self):
         self._request_base = len(self.stats.requests)
+        self._allowance = 64
+
+    def allow_windows(self, count: int):
+        """Grow this lookup's request budget for a record stored in `count` windows."""
+        self._allowance += 2 * count
 
     def _check_origin(self, location: str):
         original, target = urlsplit(self.manifest), urlsplit(location)
@@ -109,7 +114,7 @@ class _BoundedSource:
         raise MediaError('Cross-origin playlist resources are not supported')
 
     def fetch(self, location: str, limit: int) -> bytes:
-        if len(self.stats.requests) - self._request_base >= 64:
+        if len(self.stats.requests) - self._request_base >= self._allowance:
             raise MediaError('Per-lookup request budget exceeded')
         self.stats.requests.append(urlsplit(location).path if self.remote else Path(location).name)
         try:
@@ -142,7 +147,7 @@ class _BoundedSource:
             raise MediaError('Range starts beyond resource')
         if total_size is not None and end > total_size - 1:
             raise MediaError('Range ends beyond resource')
-        if len(self.stats.requests) - self._request_base >= 64:
+        if len(self.stats.requests) - self._request_base >= self._allowance:
             raise MediaError('Per-lookup request budget exceeded')
         if not self.remote:
             return self._local_range(location, start, end)

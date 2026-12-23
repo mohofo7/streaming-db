@@ -136,8 +136,8 @@ sidecar version. `streaming_db.store.encode` still writes v2. Two rules differ:
 
 ## Index v4
 
-`Dataset` writes index v4, and so does `streaming_db.store.encode` when it is given `moments`. Data
-packets, internal pages and placement freedom are those of v3, with `4` as the bootstrap profile and
+`Dataset` writes index v4, and so does `streaming_db.store.encode` when it is given `moments` or a
+value over 4,096 bytes. Data packets, internal pages and placement freedom are those of v3, with `4` as the bootstrap profile and
 sidecar version. Only the leaf entry differs:
 
 `key_length (B), UTF-8 key, start (H), value_length (LEB128), extras_length (B), extras, SHA-256 (32
@@ -145,7 +145,10 @@ bytes)`
 
 - **The chunk count is not stored.** It is always `max(1, ceil(value_length / 167))`. Together with
   the variable-length value length this keeps an entry without extras at the size it had in v3 (for
-  values of 128 to 4,096 bytes; shorter values save a byte), and leaves room for longer values.
+  values of 128 to 4,096 bytes; shorter values save a byte).
+- **Values have no limit of their own.** v1 to v3 stop at 4,096 bytes. In v4 a value may take every
+  slot the index leaves free, up to 9,600 slots. `encode` writes v4 for a longer value. A reader's
+  request budget grows with the number of windows the record takes. See [files.md](files.md).
 - **Extras** are `tag (B), size (B), bytes`, in increasing tag order. Tag `1` is the record's
   [moment](moments.md): four bytes, big-endian milliseconds. Tag `2` holds the
   [field-filter tokens](#field-filter-tokens). Readers skip unknown tags below 128, and

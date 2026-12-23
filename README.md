@@ -89,6 +89,9 @@ as well as from the source tree.
 - **Records tied to moments** ([docs/moments.md](https://github.com/mohofo7/streaming-db/blob/main/docs/moments.md)). A record
   can belong to a second of the video, and a player has it when playback gets there.
   [Watch a recipe do it](https://streaming-db.vercel.app/moments.html).
+- **Files as values** ([docs/files.md](https://github.com/mohofo7/streaming-db/blob/main/docs/files.md)). A record can
+  hold a thumbnail, subtitles or a small document. `store.fits(record)` says whether the video has
+  room for it.
 - **Streaming reads** ([docs/transports.md](https://github.com/mohofo7/streaming-db/blob/main/docs/transports.md)). Readers fetch only the
   needed segments from HLS (MPEG-TS or fMP4), static DASH or an HTTP MP4 with byte ranges,
   with byte, request and decode limits.
@@ -144,8 +147,8 @@ access (Mux, PeerTube).
 ## Limits
 
 - Covers must be 1280×720 with an integer frame rate (1–60 fps), 1–600 seconds long.
-  Keys are 1–32 UTF-8 bytes; encoded records are at most 4096 bytes. Each occupied second
-  holds at most 167 value bytes.
+  Keys are 1–32 UTF-8 bytes; each occupied second holds at most 167 value
+  bytes, or 1,169 with `dct-v2`. That and the video's length limit how large a record can be.
 - Rescaling, cropping and timeline changes break recovery of records. The platform rendition must
   keep 1280×720. A short public text written with `origin='...'` does survive cutting and
   downscaling, but not cropping
