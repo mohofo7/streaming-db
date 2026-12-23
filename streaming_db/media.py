@@ -226,7 +226,7 @@ def probe(path: Path, cover: bool = True) -> dict:
         result = subprocess.run([
             'ffprobe', '-v', 'error', '-max_alloc', '67108864', '-protocol_whitelist', 'file,pipe',
             '-select_streams', 'v:0', '-show_entries',
-            'stream=width,height,avg_frame_rate,duration,start_time:format=duration,start_time',
+            'stream=width,height,avg_frame_rate,duration,start_time:format=duration',
             '-of', 'json', str(path),
         ], capture_output=True, check=True, timeout=20)
         obj = json.loads(result.stdout)
@@ -467,16 +467,15 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
     `part` encodes only that run of windows, without audio, from the same cover frames a
     full encode uses. Its timestamps start at zero; see `splice_media`.
     """
-    seek, rate, audio = [], f'fps={fps}', ['-i', str(cover), '-map', '0:v:0', '-map', '1:a?']
-    if part is not None:
-        obj = probe(cover)
-        start = part.start + (float(obj['streams'][0].get('start_time', 0))
-                              - float(obj['format'].get('start_time', 0)))
-        # Decode from a second earlier; start_time keeps the full encode's frame grid.
-        seek = ['-ss', f'{max(0.0, start - 1):.6f}', '-copyts', '-start_at_zero']
-        rate, audio = f'fps={fps}:start_time={start:.6f}', ['-map', '0:v:0']
+    seek, audio = [], ['-i', str(cover), '-map', '0:v:0', '-map', '1:a?']
+    if part is not None:  # decode from a second earlier, on the cover's own clock
+        seek = ['-ss', str(max(0, part.start - 1)), '-copyts', '-start_at_zero']
+        audio = ['-map', '0:v:0']
     else:
         part = range(slots)
+    # A fixed start keeps one frame grid for full and partial encodes, also when the cover's
+    # video starts after its audio: the first frame then fills the gap.
+    rate = f'fps={fps}:start_time={part.start}'
     codec = DCTCodec(profile)
     lanes = codec.lanes
     filler = bytes(CODEWORD_SIZE)  # all-zero RS codeword: decodes, then fails the header check

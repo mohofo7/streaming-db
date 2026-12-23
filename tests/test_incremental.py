@@ -89,14 +89,15 @@ def test_v3_rejects_overlapping_records_and_a_foreign_sidecar():
 
 @pytest.fixture(scope='module')
 def talking_cover(tmp_path_factory):
-    """24 fps with B-frames, and audio that starts 0.3 s before the video."""
+    """24 fps with B-frames, and video that starts 0.3 s after the audio."""
     path = tmp_path_factory.mktemp('talking') / 'cover.mp4'
     subprocess.run([
         'ffmpeg', '-v', 'error', '-itsoffset', '0.3', '-f', 'lavfi', '-i',
         'testsrc2=size=1280x720:rate=24:duration=16', '-f', 'lavfi', '-i',
         'sine=frequency=440:duration=16', '-c:v', 'libx264', '-preset', 'ultrafast', '-bf', '2',
-        '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(path)],
-        check=True, timeout=60, stdin=subprocess.DEVNULL)
+        '-crf', '18', '-pix_fmt', 'yuv420p', '-fps_mode', 'passthrough', '-c:a', 'aac',
+        str(path)], check=True, timeout=60, stdin=subprocess.DEVNULL)
+    assert float(media.probe(path)['streams'][0]['start_time']) > 0.2
     return path
 
 
