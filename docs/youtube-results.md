@@ -1,8 +1,8 @@
 # YouTube transcode survival (Phase 4)
 
-**Status: kit ready, YouTube results pending.** The upload and download are manual steps
-done by the channel owner. This page gets the measured YouTube numbers and a go/no-go for
-`dct-v1` once the downloads are analyzed.
+**Status: measured 2026-12-23. Go for `dct-v1` on YouTube Studio 720p downloads.** All 5
+videos that came back at 1280×720 decoded exactly: every window, every record, both read
+modes. The sixth (flat gray) came back at 640×360 only and was not testable.
 
 ## What is tested
 
@@ -75,5 +75,41 @@ resynchronisation (see the crop-and-rescale failure in
 
 ## YouTube results
 
-Pending the uploads. If windows fail here, Phase 5 (a more robust `dct-v2` profile) is
-needed before YouTube can carry data.
+Uploaded unlisted to the owner's channel and downloaded from YouTube Studio > Download on
+2026-12-23. Analyzed with the kit made on 2026-12-14 (written before the opt-in
+`robust=True` writer existed, so these videos use the plain `dct-v1` writer).
+
+**The files are YouTube's own encodes.** Each has the encoder tag `Google` and the handler
+`ISO Media file produced by Google Inc.`, a different SHA-256 from its upload, and a silent
+AAC track the uploads did not have. Luma PSNR against the upload is 44.3 dB (testsrc 24 fps)
+and 34.2 dB (mandelbrot full), so the pixels were re-encoded, not copied.
+
+| Video | YouTube rendition | Windows exact | Raw bit errors per window, max / mean (of 2,040) | Records, external / embedded |
+|---|---|---|---|---|
+| gray 24 fps | H.264 Main **640×360**, 24 fps, 12 kb/s, keyframes every 6 s | not tested | — | — |
+| testsrc 24 fps | H.264 High 1280×720, 24 fps, 3,080 kb/s, keyframes 1–2.5 s | 8/8 | 0 / 0.0 | 3/3, 3/3 |
+| mandelbrot 24 fps | H.264 High 1280×720, 24 fps, 3,147 kb/s, keyframes 1–2.5 s | 8/8 | 0 / 0.0 | 3/3, 3/3 |
+| testsrc 30 fps | H.264 High 1280×720, 30 fps, 3,152 kb/s, keyframes 2 s | 8/8 | 0 / 0.0 | 3/3, 3/3 |
+| testsrc 60 fps | H.264 High 1280×720, **30 fps** (600 of 1,200 frames), 3,152 kb/s, keyframes 2 s | 8/8 | 0 / 0.0 | 3/3, 3/3 |
+| mandelbrot 24 fps full | H.264 High 1280×720, 24 fps, 3,146 kb/s, keyframes 1–2.5 s | 20/20 | 2 / 0.1 | 13/13, 13/13 |
+
+Records were read with the production MP4 reader over HTTP byte ranges, so its handling of
+YouTube's non-1 s keyframe spacing is covered too.
+
+What this shows and what it does not:
+
+- `dct-v1` survives YouTube's 720p H.264 encode with a wide margin: Reed–Solomon can fix
+  up to 16 wrong bytes per packet, and the worst window had 2 wrong bits.
+- YouTube dropped the 60 fps upload to 30 fps in the Studio download. Every second still
+  has frames, so the data survived. 60 fps material should not be assumed to keep 60 fps.
+- The gray video was only available at 360p when it was downloaded. The videos were still
+  drafts a few minutes before the downloads, so its HD version was probably not ready yet.
+  It needs a fresh download once 720p exists before it counts.
+- This covers the Studio download only. What the YouTube player streams (other bitrates,
+  VP9 or AV1, adaptive resolution) is not tested, and YouTube offers no permitted way to
+  read those bytes.
+- One upload per video, generated covers only. Natural footage is still untested on
+  YouTube.
+
+Phase 5 is not needed for this route. Raw report: `check --report` output, kept with the
+kit outside the repository.
