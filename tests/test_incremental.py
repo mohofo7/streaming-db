@@ -1,4 +1,4 @@
-"""Index v3 and writes that re-encode only the seconds that changed."""
+"""Index v3 and v4, and writes that re-encode only the seconds that changed."""
 
 import hashlib
 import json
@@ -29,11 +29,12 @@ def _slots(entry):
     return set(range(entry.start, entry.start + entry.count))
 
 
-def test_v3_placement_keeps_unchanged_records_and_reports_every_difference():
+@pytest.mark.parametrize('version', [3, 4])
+def test_placement_keeps_unchanged_records_and_reports_every_difference(version):
     rng = random.Random(7)
     slots = 120
     records = {f'k{i:02}': rng.randbytes(rng.randrange(400)) for i in range(12)}
-    layout = build_snapshot(records, slots, 'hybrid', version=3)
+    layout = build_snapshot(records, slots, 'hybrid', version=version)
     placed_count = 0
     for _ in range(150):
         puts = {f'k{rng.randrange(40):02}': rng.randbytes(rng.randrange(900))
@@ -45,14 +46,14 @@ def test_v3_placement_keeps_unchanged_records_and_reports_every_difference():
         placed = place_changes(layout.directory, puts, deletes)
         if placed is None:
             try:
-                layout = build_snapshot(result, slots, 'hybrid', version=3)
+                layout = build_snapshot(result, slots, 'hybrid', version=version)
             except CapacityExceeded:
                 continue
         else:
             placed_count += 1
             entries, changed = placed
             before = layout
-            layout = seal_layout(entries, result, slots, 'hybrid', 3)
+            layout = seal_layout(entries, result, slots, 'hybrid', version)
             for slot in set(range(slots)) - changed:
                 assert before.packets.get(slot) == layout.packets.get(slot)
             for key in deletes:
@@ -69,18 +70,19 @@ def test_v3_placement_keeps_unchanged_records_and_reports_every_difference():
 
 
 def test_place_changes_gives_up_when_nothing_fits_in_one_piece():
-    layout = build_snapshot({'a': b'x', 'b': b'y'}, 20, 'hybrid', version=3)
+    layout = build_snapshot({'a': b'x', 'b': b'y'}, 20, 'hybrid', version=4)
     assert place_changes(layout.directory, {'c': bytes(CHUNK_SIZE * 14)}, ()) is not None
     assert place_changes(layout.directory, {'c': bytes(CHUNK_SIZE * 16)}, ()) is None
 
 
-def test_v3_rejects_overlapping_records_and_a_foreign_sidecar():
-    layout = build_snapshot({'a': b'x', 'b': b'y'}, 20, 'hybrid', version=3)
+@pytest.mark.parametrize('version', [3, 4])
+def test_rejects_overlapping_records_and_a_foreign_sidecar(version):
+    layout = build_snapshot({'a': b'x', 'b': b'y'}, 20, 'hybrid', version=version)
     raw = json.loads(layout.directory.to_bytes())
     raw['entries'][0]['start'] = raw['entries'][1]['start']
     with pytest.raises(IntegrityError):
         Directory.from_bytes(json.dumps(raw).encode())
-    other = seal_layout(layout.directory.entries, {'a': b'x', 'b': b'y'}, 20, 'hybrid', 3)
+    other = seal_layout(layout.directory.entries, {'a': b'x', 'b': b'y'}, 20, 'hybrid', version)
     reader = _embedded_reader(layout.packets, 20)
     reader._check_media(layout.directory)
     with pytest.raises(IntegrityError, match='different snapshots'):
@@ -200,7 +202,7 @@ def test_older_snapshots_upgrade_on_the_next_write(cover, tmp_path, monkeypatch)
         return json.loads((path / 'index.json').read_text())['version']
 
     dataset.update('a', b'ALPHA')
-    assert [version(1), version(2)] == [2, 3]
+    assert [version(1), version(2)] == [2, 4]
     assert dataset.records(version=1) == {'a': b'alpha', 'b': b'beta'}
     assert dataset.records() == {'a': b'ALPHA', 'b': b'beta'}
 

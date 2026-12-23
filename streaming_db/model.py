@@ -41,7 +41,9 @@ class ModelBackend(Protocol):
     Implementations report missing records, duplicate keys, and unknown versions
     using the corresponding model errors. Mutations return the published version.
     ``keys`` is needed for ``ModelStore.keys`` and encrypted writes, ``apply`` for sessions,
-    ``records`` for ``query`` and hidden primary keys, and ``rewrite`` for ``rotate_key``.
+    ``records`` for ``query`` and hidden primary keys, and ``rewrite`` for ``rotate_key``,
+    whose ``change`` returns one record per record it was given, in the same order.
+    Schemas with a ``moment`` need ``moments`` and pass ``moments`` to ``apply``.
     """
 
     @property
@@ -65,6 +67,8 @@ class ModelBackend(Protocol):
 
     def records(self, version: int | None = None,
                 match: Callable[[str], bool] | None = None) -> dict[str, bytes]: ...
+
+    def moments(self, version: int | None = None) -> dict[str, float]: ...
 
     def rewrite(self, change: Callable[[dict[str, bytes]], dict[str, bytes]]) -> int | None: ...
 
@@ -115,9 +119,15 @@ class DatasetBackend:
             return self.dataset.keys(version=version)
 
     def apply(self, puts: dict[str, bytes], deletes: Iterable[str],
-              absent: Iterable[str], present: Iterable[str]) -> int:
+              absent: Iterable[str], present: Iterable[str],
+              moments: dict[str, float | None] = {}) -> int:
         with _dataset_errors(None):
-            return self.dataset.apply(puts, deletes, absent=absent, present=present)
+            return self.dataset.apply(puts, deletes, absent=absent, present=present,
+                                      moments=moments)
+
+    def moments(self, version: int | None = None) -> dict[str, float]:
+        with _dataset_errors(None, version):
+            return self.dataset.moments(version=version)
 
     def records(self, version: int | None = None,
                 match: Callable[[str], bool] | None = None) -> dict[str, bytes]:
@@ -133,11 +143,14 @@ class DatasetBackend:
         head = self.dataset.head
         with _dataset_errors(None):
             before = self.dataset.records()
+            moments = self.dataset.moments()
         after = change(before)
         if not before and not after:
             return None
         with _dataset_errors(None):
-            return self.dataset.apply(after, before.keys() - after.keys(), expected_head=head)
+            return self.dataset.apply(after, before.keys() - after.keys(), expected_head=head,
+                                      moments={new: moments.get(old)
+                                               for old, new in zip(before, after, strict=True)})
 
 
 def _open_dataset(location: str | Path | Rendition | Dataset) -> Dataset:
@@ -261,6 +274,8 @@ class ModelStore(Generic[T]):
     def _encode(self, record: T) -> tuple[str, bytes]:
         budget = self.backend.max_value_size - (crypto.OVERHEAD if self._secret else 0)
         data = self.schema.encode(record, max_size=max(budget, 0))
+        if self.schema.moment is not None:
+            self.schema.moment_of(record)  # refuse a bad moment before anything is staged
         key = self._key(getattr(record, self.schema.primary_key))
         if self._secret is not None:
             data = crypto.seal(self._secret, key, data)
@@ -270,12 +285,18 @@ class ModelStore(Generic[T]):
         """Publish a snapshot adding a new primary key and return its version."""
         key, data = self._encode(record)
         with self._writing(getattr(record, self.schema.primary_key)):
+            if self.schema.moment is not None:
+                return self.backend.apply({key: data}, (), (key,), (),
+                                          moments={key: self.schema.moment_of(record)})
             return self.backend.create(key, data)
 
     def update(self, record: T) -> int:
         """Publish a snapshot replacing the record at its existing primary key."""
         key, data = self._encode(record)
         with self._writing(getattr(record, self.schema.primary_key)):
+            if self.schema.moment is not None:
+                return self.backend.apply({key: data}, (), (), (key,),
+                                          moments={key: self.schema.moment_of(record)})
             return self.backend.update(key, data)
 
     def delete(self, primary_key: str | int) -> int:
@@ -297,11 +318,25 @@ class ModelStore(Generic[T]):
         found = (self.schema.primary_key_of(key) for key in keys)
         return [primary_key for primary_key in found if primary_key is not None]
 
-    def _scan(self, version: int | None) -> list[T]:
-        """Read all of this model's records, in primary-key index order."""
+    def between(self, start: float, end: float, version: int | None = None) -> list[T]:
+        """Return the records whose moment is in ``start <= moment < end``, in moment order.
+
+        Only those records are read, so a player can ask for each stretch as it plays.
+        """
+        if self.schema.moment is None:
+            raise InvalidModel('between needs a schema with a moment field')
+        _check_version(version)
+        wanted = {key for key, seconds in self.backend.moments(version=version).items()
+                  if start <= seconds < end}
+        return sorted(self._scan(version, wanted) if wanted else (), key=self.schema.moment_of)
+
+    def _scan(self, version: int | None, wanted: set[str] | None = None) -> list[T]:
+        """Read this model's records, or those in `wanted`, in primary-key index order."""
         _check_version(version)
 
         def match(key: str) -> bool:
+            if wanted is not None and key not in wanted:
+                return False
             _check_hiding([key], self._hide)
             return self._hide or self.schema.primary_key_of(key) is not None
 
@@ -432,6 +467,7 @@ class ModelSession:
         self._absent: list[str] = []
         self._present: list[str] = []
         self._names: dict[str, str | int] = {}
+        self._moments: dict[str, float | None] = {}
         self._done = False
 
     def __enter__(self) -> 'ModelSession':
@@ -457,6 +493,8 @@ class ModelSession:
         key, data = store._encode(record)
         self._stage(store, key, getattr(record, store.schema.primary_key))
         self._puts[key] = data
+        if store.schema.moment is not None:
+            self._moments[key] = store.schema.moment_of(record)
         return key
 
     def create(self, record: object) -> None:
@@ -484,5 +522,6 @@ class ModelSession:
             store = next(iter(self.database._stores.values()))
             with store._naming(self._names):
                 self.version = self.database.backend.apply(
-                    self._puts, self._deletes, self._absent, self._present)
+                    self._puts, self._deletes, self._absent, self._present,
+                    **({'moments': self._moments} if self._moments else {}))
         return self.version
