@@ -198,7 +198,7 @@ def sweep_records(args, scratch):
         for name in args.profiles:
             records = fill_records(args.record_seconds, PROFILES[name].lanes)
             out = scratch / f'snap-{kind}-{fps}-{name}'
-            manifest, _ = _encode(cover, records, out, 'hybrid', name)
+            manifest, _ = _encode(cover, records, out, 'hybrid', name, robust=args.robust)
             payload = sum(map(len, records.values()))
             base = {'profile': name, 'cover': cover.name, 'fps': fps,
                     'seconds': args.record_seconds, 'record_bytes': RECORD_BYTES,
@@ -277,6 +277,8 @@ def main(argv=None):
     parser.add_argument('--record-seconds', type=int, default=20)
     parser.add_argument('--peertube', action='store_true',
                         help='also upload each snapshot to PEERTUBE_URL and read it back')
+    parser.add_argument('--robust', action='store_true',
+                        help='write the records part with encode(robust=True)')
     args = parser.parse_args(argv)
     if args.output.exists():
         parser.error(f'{args.output} exists; results are never overwritten')

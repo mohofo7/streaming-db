@@ -100,10 +100,12 @@ def _parse_catalog(raw):
         raise CatalogError(f'Unsupported catalog version {version!r}')
     fields = {'format', 'version', 'dataset', 'index_mode', 'cover', 'head',
               'versions', 'checksum'}
-    if set(catalog) - {'codec'} != fields:
+    if set(catalog) - {'codec', 'robust'} != fields:
         raise CatalogError('Invalid catalog fields')
     if 'codec' in catalog and (catalog['codec'] not in PROFILES or catalog['codec'] == 'dct-v1'):
         raise CatalogError('Invalid codec profile')
+    if catalog.get('robust', True) is not True:
+        raise CatalogError('Invalid robust flag')
     checksum = catalog['checksum']
     if not isinstance(checksum, str) or not _SHA256.fullmatch(checksum):
         raise CatalogError('Invalid catalog checksum')
@@ -228,7 +230,7 @@ def _publish_catalog(folder, catalog):
             pass
 
 
-def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1'):
+def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1', robust=False):
     value = {
         'format': 'streaming-db-catalog',
         'version': 1,
@@ -240,6 +242,8 @@ def _new_catalog(dataset_id, mode, cover, versions, codec='dct-v1'):
     }
     if codec != 'dct-v1':  # dct-v1 catalogs stay byte-identical to older releases
         value['codec'] = codec
+    if robust:
+        value['robust'] = True
     return _catalog_with_checksum(value)
 
 
@@ -266,8 +270,9 @@ class Dataset:
 
     @classmethod
     def create(cls, path, cover, records: dict[str, bytes] = {}, mode='hybrid',
-               profile=None, renditions=None):
-        """`renditions`: stream heights that must stay readable; they pick the profile."""
+               profile=None, renditions=None, robust=False):
+        """`renditions`: stream heights that must stay readable; they pick the profile.
+        `robust`: every version is written to survive a detailed cover (see `encode`)."""
         folder = Path(path).absolute()
         if folder.exists() or folder.is_symlink():
             raise FileExistsError(folder)
@@ -292,7 +297,7 @@ class Dataset:
                 snapshots.mkdir()
                 version_path = f'snapshots/v000001-{uuid.uuid4().hex}'
                 manifest, layout = _encode(cover_target, records, folder / version_path, mode,
-                                           profile)
+                                           profile, robust=robust)
                 _verify_snapshot(manifest, layout, records, mode)
                 path_value = version_path
                 snapshot = layout.directory.snapshot.hex()
@@ -309,7 +314,7 @@ class Dataset:
             catalog = _new_catalog(uuid.uuid4().hex, mode, {
                 'path': f'cover/{cover_digest}.mp4',
                 'sha256': cover_digest,
-            }, versions, profile)
+            }, versions, profile, robust)
             _publish_catalog(folder, catalog)
         return cls(folder, catalog)
 
@@ -451,7 +456,7 @@ class Dataset:
                 path_value = f'snapshots/v{version:06d}-{uuid.uuid4().hex}'
                 manifest, layout = _encode(
                     cover, records, self._root / path_value, catalog['index_mode'],
-                    catalog.get('codec', 'dct-v1'))
+                    catalog.get('codec', 'dct-v1'), robust=catalog.get('robust', False))
                 _verify_snapshot(manifest, layout, records, catalog['index_mode'])
                 snapshot = layout.directory.snapshot.hex()
                 root_digest = layout.directory.root_digest.hex()
@@ -466,7 +471,8 @@ class Dataset:
             }
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
-                catalog['versions'] + [row], catalog.get('codec', 'dct-v1'))
+                catalog['versions'] + [row], catalog.get('codec', 'dct-v1'),
+                catalog.get('robust', False))
             _publish_catalog(self._root, updated)
         self._catalog = updated
         return version
@@ -501,7 +507,8 @@ class Dataset:
             row.update(version=next_version, parent=catalog['head'], operation='rollback')
             updated = _new_catalog(
                 catalog['dataset'], catalog['index_mode'], catalog['cover'],
-                catalog['versions'] + [row], catalog.get('codec', 'dct-v1'))
+                catalog['versions'] + [row], catalog.get('codec', 'dct-v1'),
+                catalog.get('robust', False))
             _publish_catalog(self._root, updated)
         self._catalog = updated
         return next_version

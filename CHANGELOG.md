@@ -13,6 +13,13 @@ video pixels and are read back from a stream.
 
 ### Added
 
+- Detailed covers: `encode(..., robust=True)`, `Dataset.create(robust=True)` and
+  `streaming-db encode --robust` rehearse a platform's bitrate-capped re-encode and soften the
+  seconds that would lose data. Readers now try the clean frames of a damaged window, which
+  also recovers more from existing videos. The video format is unchanged; a dataset created
+  with `robust=True` needs this version. See [docs/robust.md](docs/robust.md).
+- Snapshots whose one-second segments exceed the reader's 8 MiB limit are written again under a
+  rate cap, so very detailed 60 fps covers stay readable.
 - `PeerTubeProvider(lossless_upload=True)` and `as_mp4(..., lossless=True)` upload a lossless
   re-encode, so PeerTube cannot stream-copy it. The PeerTube CI job uses it and checks that no
   served frame is identical to the snapshot (`examples/showcase/run.py --probe --lossless-upload`).

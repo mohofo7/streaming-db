@@ -33,9 +33,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from scripts.benchmark import provenance  # noqa: E402
-from streaming_db.codec import PROFILES, DCTCodec, profile_for_renditions  # noqa: E402
+from streaming_db.codec import (  # noqa: E402
+    PROFILES, SAMPLES_PER_WINDOW, DCTCodec, profile_for_renditions)
 from streaming_db.index import build_snapshot  # noqa: E402
-from streaming_db.media import SAMPLES_PER_WINDOW, cover_profile, luma_filter  # noqa: E402
+from streaming_db.media import cover_profile, luma_filter  # noqa: E402
 from streaming_db.packet import CODEWORD_SIZE, IntegrityError, decode_packet, encode_packet  # noqa: E402
 from streaming_db.store import VideoStore, _encode  # noqa: E402
 

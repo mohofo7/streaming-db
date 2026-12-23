@@ -135,6 +135,9 @@ against a mock.
   holds at most 167 value bytes.
 - Rescaling, cropping and timeline changes break recovery. The platform rendition must keep
   1280×720.
+- A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
+  with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
+  ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).
 - Every write re-encodes the whole snapshot, so writes are slow and meant to be batched.
 - Lookups by primary key only: no filters, joins or full-text search.
 - Encryption covers record contents only. Primary keys, schema names, record count and

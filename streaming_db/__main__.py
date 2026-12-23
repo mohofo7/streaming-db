@@ -125,6 +125,9 @@ def main(argv=None) -> int:
     writer.add_argument('--profile', choices=sorted(PROFILES),
                         help='Codec profile (default dct-v1); dct-v2 carries 7 codewords '
                              'per second')
+    writer.add_argument('--robust', action='store_true',
+                        help='Rehearse a platform re-encode; soften and mark harder the '
+                             'seconds that would lose data (slower)')
     for command in ('get', 'verify'):
         reader = sub.add_parser(command)
         reader.add_argument(
@@ -172,7 +175,7 @@ def main(argv=None) -> int:
                           if args.renditions else None)
             profile = profile_for(args.profile, renditions)
             manifest = encode(args.cover, load_records(args.records), args.output,
-                              args.index_mode, profile)
+                              args.index_mode, profile, robust=args.robust)
             print(json.dumps({'manifest': str(manifest), 'index_mode': args.index_mode,
                               'profile': profile}))
             return 0
