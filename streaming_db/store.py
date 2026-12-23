@@ -46,7 +46,7 @@ def encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
 
 def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
             mode: str = 'hybrid', profile: str | None = None, renditions=None,
-            version: int = 2, robust: bool = False, moments=None):
+            version: int = 2, robust: bool = False, moments=None, tokens=None):
     profile = profile_for(profile, renditions)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
@@ -54,7 +54,8 @@ def _encode(cover: str | Path, records: dict[str, bytes], output: str | Path,
     cover = Path(cover).resolve(strict=True)
     fps, windows = cover_profile(cover)
     lanes = PROFILES[profile].lanes
-    layout = build_snapshot(records, windows * lanes, mode, version, moments or {}, lanes)
+    layout = build_snapshot(records, windows * lanes, mode, version, moments or {}, lanes,
+                            tokens or {})
     layout = replace(layout, directory=replace(layout.directory, profile=profile))
     with _staged(output, layout, mode) as stage:
         write = encode_robust if robust else encode_media
@@ -80,7 +81,8 @@ def _staged(output: Path, layout, mode: str):
 
 
 def _update(previous: 'VideoStore', cover: Path, puts: dict[str, bytes], deletes,
-            output: Path, mode: str, profile: str, moments: dict[str, float | None]):
+            output: Path, mode: str, profile: str, moments: dict[str, float | None],
+            tokens: dict[str, bytes]):
     """Write `previous` plus changes by re-encoding only the seconds that differ.
 
     Returns (manifest, layout, records in the re-encoded seconds), or None when a full
@@ -90,7 +92,8 @@ def _update(previous: 'VideoStore', cover: Path, puts: dict[str, bytes], deletes
     if directory.version < 3:
         return None
     lanes = PROFILES[profile].lanes
-    placed = place_changes(replace(directory, mode=mode), puts, deletes, moments, lanes)
+    placed = place_changes(replace(directory, mode=mode), puts, deletes, moments, lanes,
+                           tokens)
     if placed is None:
         return None
     entries, slots = placed
@@ -376,12 +379,15 @@ class VideoStore:
     def entries(self) -> list[str]:
         return [entry.key for entry in self.directory().entries]
 
-    def scan(self, match=None) -> dict[str, bytes]:
-        """Read every record, or those whose key passes `match`, with one index lookup."""
+    def scan(self, match=None, where=None) -> dict[str, bytes]:
+        """Read every record, or those whose key passes `match` and index entry `where`, with one
+        index lookup."""
         directory = self.directory()
         found = {}
         for entry in sorted(directory.entries, key=lambda entry: entry.start):
             if match is not None and not match(entry.key):
+                continue
+            if where is not None and not where(entry):
                 continue
             self.source.next_record()
             try:

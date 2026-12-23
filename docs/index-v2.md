@@ -147,8 +147,25 @@ bytes)`
   the variable-length value length this keeps an entry without extras at the size it had in v3 (for
   values of 128 to 4,096 bytes; shorter values save a byte), and leaves room for longer values.
 - **Extras** are `tag (B), size (B), bytes`, in increasing tag order. Tag `1` is the record's
-  [moment](moments.md): four bytes, big-endian milliseconds. Readers skip unknown tags below 128, and
+  [moment](moments.md): four bytes, big-endian milliseconds. Tag `2` holds the
+  [field-filter tokens](#field-filter-tokens). Readers skip unknown tags below 128, and
   raise `UnsupportedVersion` for unknown tags from 128 up.
 
 Sidecar entries with extras carry the same bytes as hexadecimal text in `extras`. The first write to
 a v3 dataset publishes a v4 snapshot and still copies the segments that did not change.
+
+### Field-filter tokens
+
+A record whose schema has [`indexes`](models.md#indexed-fields) carries `signature (4 bytes)`, then
+one 2-byte token per indexed field, in the order of `indexes`. Each is the start of an HMAC-SHA256:
+
+- key: `HMAC-SHA256(dataset key, "streaming-db field index v1")`, with 32 zero bytes as the dataset
+  key of unencrypted records;
+- signature message: the entry's 32-byte SHA-256, `00`, the record header of the schema (`SDBM` or
+  `SDBN`, version, name), then `00` and the name of each indexed field;
+- token message: the entry's SHA-256, `01`, the field name, `00`, and the value: nothing for `None`,
+  else `s` and the text, `i` and signed lowercase hexadecimal, `b` and `0` or `1`, or `t` and the ISO
+  8601 text of Python's `isoformat()`.
+
+A reader skips a record only if the signature matches its own schema and a token differs. It checks
+the fields of every record it does read, because one wrong record in 65,536 passes a token.

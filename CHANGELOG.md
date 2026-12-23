@@ -8,6 +8,10 @@ or the on-video format.
 
 ### Added
 
+- Indexed fields: `ModelSchema(..., indexes=('genre',))` lets `query(genre='drama')` read only the
+  matching records, in Python and in the browser library. Encrypted datasets reveal no values and
+  not which records share one. See [docs/models.md](docs/models.md#indexed-fields).
+- `query` in the browser library also takes an object of field values.
 - Records tied to moments ([docs/moments.md](docs/moments.md)): `ModelSchema(..., moment='at')` stores
   each record so that a player has it when playback reaches the second in that field, and
   `ModelStore.between(start, end)` reads one stretch of the video. `encode`, `Dataset.create` and

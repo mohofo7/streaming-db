@@ -370,7 +370,7 @@ python scripts/benchmark.py --cover cover.mp4 \
         <li>Bounded random access: only the needed segments are fetched</li>
         <li>Survives H.264 CRF 18–28, up to three re-encodes, 30 fps CFR, closed-GOP HEVC</li>
         <li>Typed Python ORM: dataclass models, batched sessions, pinned versions</li>
-        <li>Field filters with <code>query</code>, which reads every record of the model</li>
+        <li>Field filters with <code>query</code>, which reads only the matches when the field is indexed</li>
         <li>Records encrypted with AES-256-GCM, with key rotation and optional hidden primary keys</li>
         <li>Immutable, versioned datasets with pinned reads and rollback</li>
         <li>Keys 1–32 bytes, values 0–4096 bytes, covers 1–600 seconds</li>

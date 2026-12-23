@@ -153,8 +153,8 @@ access (Mux, PeerTube).
   ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).
 - Every write re-encodes the seconds of video that changed, plus the index, so writes take
   seconds and are meant to be batched. Large changes re-encode the whole video.
-- Field filters (`query`) read every record of the model; there is no field index. No joins
-  or full-text search.
+- Field filters (`query`) read every record of the model, unless the filter names a field listed in
+  the schema's `indexes`. No joins or full-text search.
 - Encryption covers record contents, and primary keys and schema names with `hide_keys=True`.
   Record count and sizes, and version history are visible to anyone with the video. Lose the
   key and the records are gone. `rotate_key` changes the key from the next version on; older
