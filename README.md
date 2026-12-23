@@ -94,6 +94,9 @@ as well as from the source tree.
   the platform's 720p rendition: a mock platform, [Mux](https://www.mux.com) and a
   self-hosted [PeerTube](https://joinpeertube.org).
 
+- **In the browser** ([js/README.md](https://github.com/mohofo7/streaming-db/blob/main/js/README.md)). One
+  JavaScript file reads the same records out of a `<video>` element on your own page.
+
 Command line, for a schema module on the import path:
 
 ```sh
