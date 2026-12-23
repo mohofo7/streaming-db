@@ -78,20 +78,25 @@ def draw(t):
     return image.resize((WIDTH, HEIGHT), Image.LANCZOS)
 
 
-def build(out):
-    out.mkdir(parents=True)
-    cover, video = out / 'cover.mp4', out / 'planets.mp4'
+def render(draw, seconds, cover):
+    """Write `draw(t)` for every frame as a BT.709 H.264 cover."""
     ffmpeg = subprocess.Popen(
         ['ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{WIDTH}x{HEIGHT}',
          '-r', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
          '-c:v', 'libx264', '-crf', '12', '-preset', 'fast', '-pix_fmt', 'yuv420p',
          '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', str(cover)],
         stdin=subprocess.PIPE)
-    for n in range(SECONDS * FPS):
+    for n in range(seconds * FPS):
         ffmpeg.stdin.write(draw(n / FPS).tobytes())
     ffmpeg.stdin.close()
     if ffmpeg.wait():
         raise SystemExit('ffmpeg failed')
+
+
+def build(out):
+    out.mkdir(parents=True)
+    cover, video = out / 'cover.mp4', out / 'planets.mp4'
+    render(draw, SECONDS, cover)
     with as_mp4(encode(cover, RECORDS, out / 'snapshot')) as remuxed:
         video.write_bytes(Path(remuxed).read_bytes())
     return video
