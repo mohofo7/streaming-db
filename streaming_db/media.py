@@ -1,4 +1,5 @@
 import functools
+import itertools
 import json
 import math
 import re
@@ -14,6 +15,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
 
 from .codec import HEIGHT, PROFILES, WIDTH, DCTCodec
 from .index import MAX_WINDOWS
@@ -21,7 +23,14 @@ from .packet import CODEWORD_SIZE, IntegrityError, Packet, encode_packet
 
 MAX_SEGMENT_BYTES = 8 * 1024 * 1024
 MAX_MANIFEST_BYTES = 128 * 1024
-SAMPLES_PER_WINDOW = 8
+# One second at the cap plus a full buffer is 7.5 MB, under MAX_SEGMENT_BYTES with overhead.
+SEGMENT_CAP = ('-maxrate', '30M', '-bufsize', '30M')
+# PeerTube caps 720p at 101 kbit/s per frame per second; rehearse 25% below that for margin.
+REHEARSAL_KBPS_PER_FPS = 76
+# A starved second gets a harder mark and a softer picture (luma blur sigma, per retry): the
+# blur frees the bits. Harder marks alone need more bits and starve the next second instead.
+ROBUST_STRENGTH = 48.0
+ROBUST_BLURS = (1.0, 2.0, 4.0, 8.0)
 
 _CONTENT_RANGE = re.compile(r'bytes (\d+)-(\d+)/(\d+)\Z')
 
@@ -313,9 +322,7 @@ class HLSSource(_BoundedSource):
                 self.stats.frames_decoded += len(frames)
                 if not len(frames):
                     raise MediaError('Window contains no video frames')
-                indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
-                                      dtype=int)
-                return self.codec.decode(frames[indices])
+                return self.codec.decode(frames)
             except (subprocess.SubprocessError, OSError, ValueError) as exc:
                 raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
 
@@ -356,10 +363,13 @@ class _LaneDecoder:
             return _codec(self.owner.profile).decode_lanes(frames)
         failure = None  # frames are native 720p or a scale-2 grid; see planes()
         shape = frames[0].shape if frames else None
-        for name in DETECT_ORDER:
+        # Every profile gets its cheap attempt before any gets the thorough one.
+        for thorough, name in itertools.product((False, True), DETECT_ORDER):
             if frames and shape not in (_codec(name).base[::-1], (HEIGHT, WIDTH)):
                 continue  # a scaled grid only a scale-2 profile reads
-            lanes = _codec(name).decode_lanes(frames)
+            if thorough and PROFILES[name].sync:
+                continue  # locating the pilot again takes seconds; uncropped, dct-v1 reads it
+            lanes = _codec(name).decode_lanes(frames, thorough)
             if any(isinstance(item, Packet) for item in lanes):
                 self.owner.profile = name
                 return lanes
@@ -461,12 +471,15 @@ class ProfiledSource:
 
 def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int,
                  slots: int, crf: int = 18, profile: str = 'dct-v1',
-                 part: range | None = None):
+                 part: range | None = None, blurs: dict[int, float] | None = None,
+                 rate_cap: tuple[str, ...] = ()):
     """Encode `slots` one-second windows; `packets` is keyed by index slot.
 
     `part` encodes only that run of windows, without audio, from the same cover frames a
     full encode uses. Its timestamps start at zero; see `splice_media`.
+    `blurs` softens some windows by that sigma and marks them with ROBUST_STRENGTH.
     """
+    requested = part
     seek, audio = [], ['-i', str(cover), '-map', '0:v:0', '-map', '1:a?']
     if part is not None:  # decode from a second earlier, on the cover's own clock
         seek = ['-ss', str(max(0, part.start - 1)), '-copyts', '-start_at_zero']
@@ -494,10 +507,10 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
         encoder = None
         try:
             encoder = subprocess.Popen([
-                'ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p',
+                'ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p',
                 '-s', f'{WIDTH}x{HEIGHT}', '-r', str(fps), '-i', 'pipe:0',
                 '-protocol_whitelist', 'file,pipe', *audio, '-t', str(len(part)),
-                '-c:v', 'libx264', '-preset', 'fast', '-crf', str(crf), '-threads', '2',
+                '-c:v', 'libx264', '-preset', 'fast', '-crf', str(crf), *rate_cap, '-threads', '2',
                 '-g', str(fps), '-keyint_min', str(fps), '-sc_threshold', '0',
                 '-c:a', 'aac', '-b:a', '128k', '-f', 'hls', '-hls_time', '1',
                 '-hls_playlist_type', 'vod', '-start_number', str(part.start),
@@ -510,10 +523,13 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
                     raise MediaError('Cover ended before its declared duration')
                 slot = part.start + frame_no // fps
                 if slot in codewords:
+                    window, blur = codewords[slot], (blurs or {}).get(slot)
+                    if blur:
+                        raw = _soften(raw, blur)
                     luma = np.frombuffer(raw, dtype=np.uint8, count=WIDTH * HEIGHT)
-                    window = codewords[slot]
                     marked = codec.embed(luma.reshape(HEIGHT, WIDTH),
-                                         window[0] if lanes == 1 else window)
+                                         window[0] if lanes == 1 else window,
+                                         ROBUST_STRENGTH if blur else None)
                     raw = marked.tobytes() + raw[WIDTH * HEIGHT:]
                 encoder.stdin.write(raw)
             encoder.stdin.close()
@@ -532,6 +548,78 @@ def encode_media(cover: Path, folder: Path, packets: dict[int, Packet], fps: int
                 encoder.wait()
                 if not encoder.stdin.closed:
                     encoder.stdin.close()
+    if not rate_cap and any(p.stat().st_size > MAX_SEGMENT_BYTES for p in folder.glob('*.ts')):
+        # Readers refuse such a segment, so a very detailed 60 fps cover needs the cap.
+        encode_media(cover, folder, packets, fps, slots, crf, profile, requested, blurs,
+                     SEGMENT_CAP)
+
+
+def _soften(raw: bytes, sigma: float) -> bytes:
+    """Blur one yuv420p frame, chroma as hard as luma at its half resolution or harder."""
+    frame = np.frombuffer(raw, dtype=np.uint8).astype(np.float32)
+    luma, chroma = np.split(frame, [WIDTH * HEIGHT])
+    planes = (gaussian_filter(luma.reshape(HEIGHT, WIDTH), sigma),
+              gaussian_filter(chroma.reshape(2, HEIGHT // 2, WIDTH // 2),
+                              (0, max(2.0, sigma), max(2.0, sigma))))
+    return b''.join(np.rint(plane).astype(np.uint8).tobytes() for plane in planes)
+
+
+def starved_windows(manifest: Path, packets: dict[int, Packet], fps: int, slots: int,
+                    profile: str) -> list[int]:
+    """Windows that lose data when a platform re-encodes `manifest` under a tight bitrate cap,
+    rehearsed locally with x264 set up like PeerTube's 720p rendition."""
+    codec = DCTCodec(profile)
+    expected = {}
+    for index, packet in packets.items():
+        window, lane = locate(index, codec.lanes, slots)
+        expected.setdefault(window, {})[lane] = packet
+    planes, (width, height) = luma_filter(codec, WIDTH, HEIGHT)
+    rate = REHEARSAL_KBPS_PER_FPS * fps
+    lost = []
+    with tempfile.TemporaryDirectory(prefix='video-db-rehearse-') as folder:
+        video = Path(folder) / 'rehearsal.mp4'
+        try:
+            # One thread: x264's rate control is not repeatable with more.
+            subprocess.run([
+                'ffmpeg', '-v', 'error', '-i', str(manifest), '-an', '-c:v', 'libx264',
+                '-preset', 'veryfast', '-crf', '23', '-maxrate', f'{rate}k',
+                '-bufsize', f'{2 * rate}k', '-bf', '16', '-b_strategy', '1',
+                '-g', str(2 * fps), '-threads', '1', str(video),
+            ], check=True, stdin=subprocess.DEVNULL, capture_output=True)
+            with subprocess.Popen([
+                'ffmpeg', '-v', 'error', '-i', str(video), '-vf', planes, '-f', 'rawvideo',
+                '-pix_fmt', 'gray', 'pipe:1',
+            ], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as decoder:
+                for window in range(slots):
+                    raw = decoder.stdout.read(width * height * fps)
+                    if len(raw) != width * height * fps:
+                        raise MediaError('Rehearsal ended early')
+                    if window not in expected:
+                        continue
+                    lanes = codec.decode_lanes(
+                        np.frombuffer(raw, dtype=np.uint8).reshape(fps, height, width))
+                    if any(lanes[lane] != packet for lane, packet in expected[window].items()):
+                        lost.append(window)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise MediaError('FFmpeg rehearsal failed') from exc
+    return lost
+
+
+def encode_robust(cover: Path, folder: Path, packets: dict[int, Packet], fps: int, slots: int,
+                  profile: str = 'dct-v1'):
+    """encode_media, then soften only the windows a rehearsed platform re-encode loses."""
+    levels = {}
+    while True:
+        encode_media(cover, folder, packets, fps, slots, profile=profile, blurs={
+            window: ROBUST_BLURS[level] for window, level in levels.items()})
+        lost = starved_windows(folder / 'video.m3u8', packets, fps, slots, profile)
+        if not lost:
+            return
+        for window in lost:
+            levels[window] = levels.get(window, -1) + 1
+        if max(levels.values()) >= len(ROBUST_BLURS):
+            raise MediaError(f'Cover is too detailed: seconds {lost} lose data in a platform '
+                             f're-encode even when softened; use a calmer cover')
 
 
 class SpliceUnsupported(MediaError):

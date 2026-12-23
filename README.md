@@ -139,6 +139,9 @@ access (Mux, PeerTube).
   holds at most 167 value bytes.
 - Rescaling, cropping and timeline changes break recovery. The platform rendition must keep
   1280×720.
+- A very detailed, fast-moving cover can lose records when a platform re-encodes it. Writing
+  with `robust=True` prevents that in our PeerTube tests, but visibly blurs the affected seconds
+  ([docs/robust.md](https://github.com/mohofo7/streaming-db/blob/main/docs/robust.md)).
 - Every write re-encodes the seconds of video that changed, plus the index, so writes take
   seconds and are meant to be batched. Large changes re-encode the whole video.
 - Field filters (`query`) read every record of the model; there is no field index. No joins

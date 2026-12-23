@@ -25,7 +25,6 @@ from .index import MAX_WINDOWS
 from .media import (
     MAX_MANIFEST_BYTES,
     MAX_SEGMENT_BYTES,
-    SAMPLES_PER_WINDOW,
     MediaError,
     UnsupportedRandomAccess,
     _BoundedSource,
@@ -125,10 +124,8 @@ class SegmentedSource(_BoundedSource):
             offset = slot - self.segments[start].start
             frames = self._decode_window(data, offset)
             if frames is not None:
-                indices = np.linspace(0, len(frames) - 1, min(SAMPLES_PER_WINDOW, len(frames)),
-                                      dtype=int)
                 try:
-                    return self.codec.decode(frames[indices])
+                    return self.codec.decode(frames)
                 except ValueError as exc:
                     raise MediaError(f'Window {slot} is undecodable or corrupt') from exc
         raise MediaError(f'Window {slot} has no decodable keyframe within the preroll budget')

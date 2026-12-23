@@ -10,6 +10,13 @@ or the on-video format.
 
 - Showcase page `mux.html`: plays a video from Mux and reads its records in the browser as it plays.
   `showcase/build_mux.py` builds and uploads that video.
+- Detailed covers: `encode(..., robust=True)`, `Dataset.create(robust=True)` and
+  `streaming-db encode --robust` rehearse a platform's bitrate-capped re-encode and soften the
+  seconds that would lose data. Readers now try the clean frames of a damaged window, which
+  also recovers more from existing videos. The video format is unchanged; a dataset created
+  with `robust=True` needs this version. See [docs/robust.md](docs/robust.md).
+- Snapshots whose one-second segments exceed the reader's 8 MiB limit are written again under a
+  rate cap, so very detailed 60 fps covers stay readable.
 - `ModelStore.query(where=None, *, version=None, **fields)` filters records by field equality, a
   function of the record, or both. It reads every record of the model.
 - `hide_keys=True` on `ModelStore`, `ModelDatabase` and their `open` replaces primary keys and
