@@ -75,10 +75,12 @@ def test_query_filters_one_model(hide):
 def test_hidden_keys_leave_no_trace_in_storage():
     key = generate_key()
     db = _filled(key, hide=True)
+    # A long key: three letters like 'ada' also turn up by chance in random ciphertext.
+    db.store(Actor).create(Actor('ada-lovelace', 'Ada'))
     stored = db.backend.records()
-    assert len(stored) == 4 and all(crypto.is_hidden_key(name) for name in stored)
+    assert len(stored) == 5 and all(crypto.is_hidden_key(name) for name in stored)
     raw = repr(stored)
-    assert not any(word in raw for word in ('film', 'actor', 'ada'))
+    assert not any(word in raw for word in ('film', 'actor', 'ada-lovelace'))
     assert db.store(Actor).get('ada') == RECORDS[3]
     assert _filled(generate_key(), hide=True).backend.keys() != db.backend.keys()
     with pytest.raises(MissingRecord) as missing:
