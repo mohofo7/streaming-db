@@ -25,13 +25,17 @@ class NoOrigin(IntegrityError):
     """The video carries no readable origin mark."""
 
 
-def origin_codeword(text: str) -> bytes:
+def origin_bytes(text: str, limit: int = MAX_ORIGIN) -> bytes:
     if not isinstance(text, str) or not text or not text.isprintable():
         raise ValueError('Origin must be non-empty printable text')
     raw = text.encode()
-    if len(raw) > MAX_ORIGIN:
-        raise ValueError(f'Origin must be at most {MAX_ORIGIN} UTF-8 bytes, not {len(raw)}')
-    return encode_packet(KIND, bytes(16), raw)
+    if len(raw) > limit:
+        raise ValueError(f'Origin must be at most {limit} UTF-8 bytes, not {len(raw)}')
+    return raw
+
+
+def origin_codeword(text: str) -> bytes:
+    return encode_packet(KIND, bytes(16), origin_bytes(text))
 
 
 def _votes(frame: np.ndarray) -> np.ndarray:
@@ -56,7 +60,8 @@ def _decode(scores: np.ndarray) -> str | None:
 def read_origin(video: str | Path) -> str:
     """The origin text of a local video file, or of any clip cut from it and re-encoded.
 
-    The mark is not signed: it says what the writer claimed, not who the writer was.
+    The text says what the writer claimed, not who the writer was. A signed one is read too,
+    but only `signature.check_signature` checks it.
     """
     path = Path(video).resolve(strict=True)
     width, height = CODEC.base
@@ -81,4 +86,6 @@ def read_origin(video: str | Path) -> str:
                         return text
         finally:
             decoder.kill()
-    raise NoOrigin(f'No origin mark found in {path.name}')
+    from .signature import claimed_origin  # imports this module
+
+    return claimed_origin(path)
